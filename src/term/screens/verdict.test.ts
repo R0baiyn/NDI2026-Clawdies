@@ -6,7 +6,7 @@ import { decideRaid } from '../../domain/verdict';
 import { unstyled } from '../layout';
 import { renderScreen } from '../segments';
 import { planLabel } from '../plan';
-import { REFERENCE_HOUR, screen, verdictAt } from './verdict';
+import { hourCell, REFERENCE_HOUR, screen, verdictAt } from './verdict';
 
 function render(duration: OutingDuration | '', mode: OutingMode | '') {
   const state = initialState();
@@ -54,7 +54,14 @@ describe('écran verdict', () => {
 
   it.each([0, 6, 18, 23])('prépare le verdict d’un départ à %i h', (hour) => {
     const plan = { duration: '2h', mode: 'pied' } as const;
-    const text = unstyled(verdictAt(plan, true, hour).join('\n'));
+    const text = unstyled(verdictAt(plan, hour).join('\n'));
     expect(text).toContain(`Départ à ${String(hour).padStart(2, '0')} h : ${decideRaid(MISSION, plan, hour).decision}`);
+  });
+
+  it('donne la décision par heure avant le détail, à l’heure du Namib', () => {
+    const text = render('2h', 'pied');
+    expect(text.indexOf(unstyled(hourCell({ duration: '2h', mode: 'pied' }, 0)))).toBeLessThan(text.indexOf('Détail pour un départ'));
+    expect(text).toContain('UTC+2');
+    expect(text).toContain('pas l’heure actuelle');
   });
 });

@@ -89,7 +89,7 @@ export const screen: TermScreen = {
   segments: [
     { text: `${paint(HEADING, 'bold')}  ` },
     statusSegment(),
-    { text: '\n\nDernier signe de vie : ' },
+    { text: ' (hors tâches en retard, voir plus bas)\n\nDernier signe de vie : ' },
     {
       age: 'lastSignOfLife',
       steps: LAST_SIGN_STEPS.map(([atLeast, text]) => ({ atLeast, then: text })),
@@ -110,7 +110,7 @@ export const screen: TermScreen = {
         `Envoyer un message (${HQ_MESSAGE_MAX_LENGTH} caractères au plus) :`,
         '  curl -d "texte=Tenez bon, on vous suit" ${B}qg/message/',
         '',
-        ...wrap(`Le QG compte aussi les tâches en retard (${OVERDUE_SLOW_COUNT} et plus : RALENTI), d'après l'heure du Namib. Échéances : ${dueList}. Voir taches/.`, TERM_WIDTH),
+        ...wrap(`Tâches en retard : le terminal ne connaît pas l'heure du Namib (UTC+2), donc ce statut ne les compte pas. Le web, lui, passe à RALENTI dès ${OVERDUE_SLOW_COUNT} tâches en retard sur leur échéance locale : ${dueList}. Voir taches/.`, TERM_WIDTH),
       ]),
     },
     footer('/statut'),

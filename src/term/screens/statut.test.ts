@@ -68,4 +68,11 @@ describe('écran statut', () => {
   it('donne la commande pour envoyer un message', () => {
     expect(render(initialState())).toContain('curl -d "texte=Tenez bon, on vous suit" ${B}qg/message/');
   });
+
+  it('explique que le retard des tâches se lit contre l’heure locale, hors de ce statut', () => {
+    const text = render(initialState());
+    expect(text).toContain('(hors tâches en retard, voir plus bas)');
+    expect(text).toContain("ne connaît pas l'heure du Namib (UTC+2)");
+    expect(text).toContain('citerne 8 h');
+  });
 });

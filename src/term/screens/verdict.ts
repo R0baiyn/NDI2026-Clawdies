@@ -1,8 +1,8 @@
 /**
  * Verdict de raid (`curl ADRESSE/verdict/`) pour la sortie annoncée :
  * décision, raisons, prochaine fenêtre et risques en tableau (`decideRaid`,
- * `assessRisks`). Le serveur ne connaît pas l'heure du Namib : le détail est
- * donné pour un départ à `REFERENCE_HOUR`, puis la décision pour chaque heure.
+ * `assessRisks`). Le serveur ne connaît pas l'heure du Namib : la décision
+ * est donnée pour chaque heure de départ, puis détaillée pour `REFERENCE_HOUR`.
  */
 import { MISSION } from '../../domain/mission';
 import { assessRisks, RISK_OUTCOME_LABELS, type OutingPlan } from '../../domain/risk';
@@ -45,21 +45,23 @@ function riskTable(plan: OutingPlan, hour: number): string[] {
   return table([['Issue', 'Proba', 'Facteurs principaux'], ...rows]);
 }
 
+/** Case du tableau pour un départ à `hour` : décision et risque. */
+export function hourCell(plan: OutingPlan, hour: number): string {
+  const { decision, risk } = decideRaid(MISSION, plan, hour);
+  return `${hourText(hour)} ${paint(decision.padEnd(8), DECISION_COLORS[decision])} ${percent(risk).padStart(5)}`;
+}
+
 function hourGrid(plan: OutingPlan): string[] {
-  const cells = Array.from({ length: 24 }, (_, hour) => {
-    const { decision, risk } = decideRaid(MISSION, plan, hour);
-    return `${hourText(hour)} ${paint(decision.padEnd(8), DECISION_COLORS[decision])} ${percent(risk).padStart(5)}`;
-  });
+  const cells = Array.from({ length: 24 }, (_, hour) => hourCell(plan, hour));
   return Array.from({ length: HOURS_PER_COLUMN }, (_, row) =>
     [0, 1, 2].map((column) => cells[column * HOURS_PER_COLUMN + row]).join('   '),
   );
 }
 
 /** Verdict détaillé et risques pour un départ à `hour` : une variante par heure, prête pour le segment d'heure locale (D-022). */
-export function verdictAt(plan: OutingPlan, announced: boolean, hour: number): string[] {
-  const title = `VERDICT DE RAID · ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`;
+export function verdictAt(plan: OutingPlan, hour: number): string[] {
   return [
-    ...frame(title, detail(plan, hour)),
+    ...frame(`Détail pour un départ à ${hourText(hour)}`, detail(plan, hour)),
     '',
     paint(`RISQUES POUR UN DÉPART À ${hourText(hour)}`, 'bold'),
     ...riskTable(plan, hour),
@@ -68,10 +70,13 @@ export function verdictAt(plan: OutingPlan, announced: boolean, hour: number): s
 
 function verdict(plan: OutingPlan, announced: boolean): string {
   return block([
-    ...verdictAt(plan, announced, REFERENCE_HOUR),
+    paint(`VERDICT DE RAID · ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`, 'bold'),
+    'Décision selon l’heure du DÉPART, à l’heure du Namib (UTC+2) :',
     '',
-    paint('DÉCISION SELON L’HEURE DE DÉPART (heure du Namib)', 'bold'),
     ...hourGrid(plan),
+    '',
+    `Exemple détaillé : un départ à ${hourText(REFERENCE_HOUR)} (pic de chaleur), pas l’heure actuelle.`,
+    ...verdictAt(plan, REFERENCE_HOUR),
     '',
   ]);
 }
