@@ -14,6 +14,7 @@ import {
   radioNeeded,
   batteryNeeded,
   packLevel,
+  frNumber,
   type OutingPlan,
   type RiskOutcome,
 } from './risk';
@@ -148,5 +149,14 @@ describe('besoins du raid', () => {
 
   it('un équipement absent du paquetage compte pour 0', () => {
     expect(packLevel({ ...MISSION, pack: [] }, 'radio')).toBe(0);
+  });
+});
+
+describe('frNumber', () => {
+  it.each([
+    [41.9, '41,9'],
+    [47, '47'],
+  ])('%f s’écrit %s', (value, text) => {
+    expect(frNumber(value)).toBe(text);
   });
 });

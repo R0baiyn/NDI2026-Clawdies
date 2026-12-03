@@ -12,7 +12,7 @@ Les règles qui répondent à « est-ce que je pars ? » et « ai-je tout pris ?
 
 ## Étapes
 - [x] `risk.ts` : `assessRisks(mission, sortie, heure)` renvoie la probabilité de chaque issue d'un raid (coup de chaleur, orage, panne radio, rien à signaler), de somme 1, à partir de la météo, de la physiologie, du paquetage, de la durée et du mode ; chaque probabilité porte ses facteurs, pour pouvoir l'expliquer
-- [ ] `verdict.ts` : `decideRaid(...)` renvoie PARTIR, ATTENDRE ou RENTRER, deux raisons au plus (les plus fortes), et la prochaine fenêtre favorable lue dans les prévisions
+- [x] `verdict.ts` : `decideRaid(...)` renvoie PARTIR, ATTENDRE ou RENTRER, deux raisons au plus (les plus fortes), et la prochaine fenêtre favorable lue dans les prévisions
 - [ ] `gate.ts` : `checkGate(mission, sortie)` renvoie la liste courte (eau, radio, batterie, trousse, foulard, position du camp), verte ou rouge, avec pour chaque ligne rouge une phrase comme « Radio à 18 %. Insuffisant pour 4 jours. » ; le départ est bloqué dès qu'une ligne est rouge ; un équipement absent a une conséquence chiffrée
 - [ ] Tests : tables de cas (`it.each`) pour chaque seuil, la somme des probabilités vaut 1, jamais plus de deux raisons, une ligne rouge bloque toujours le départ
 - [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`

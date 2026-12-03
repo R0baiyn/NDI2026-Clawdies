@@ -96,6 +96,9 @@ function shortfall(available: number, needed: number): number {
   return Math.min(1, Math.max(0, 1 - available / needed));
 }
 
+/** Nombre écrit à la française : virgule décimale. */
+export const frNumber = (value: number): string => String(value).replace('.', ',');
+
 const round3 = (value: number): number => Math.round(value * 1000) / 1000;
 
 /** Prévisions des heures couvertes par le raid, depuis l'heure de départ (au plus 24). */
@@ -120,7 +123,7 @@ function hazardFactors(mission: Mission, plan: OutingPlan, hour: number): Record
   return {
     'coup-de-chaleur': [
       ...base,
-      ...factor(`Air à ${maxAir} °C`, (maxAir - HEAT_AIR_THRESHOLD) * HEAT_RISK_PER_DEGREE),
+      ...factor(`Air à ${frNumber(maxAir)} °C`, (maxAir - HEAT_AIR_THRESHOLD) * HEAT_RISK_PER_DEGREE),
       ...factor(`Hydratation à ${hydration} %`, (HYDRATION_THRESHOLD - hydration) * HEAT_RISK_PER_HYDRATION_POINT),
       ...factor('Pas de foulard', packLevel(mission, 'foulard') > 0 ? 0 : NO_SCARF_RISK),
       ...factor('Raid à pied', plan.mode === 'pied' ? ON_FOOT_RISK : 0),
