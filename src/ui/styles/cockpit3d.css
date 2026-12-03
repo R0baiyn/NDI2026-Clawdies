@@ -1,0 +1,49 @@
+/*
+ * Cockpit 3D (D-031), posé sur le poste de pilotage quand la scène existe (`data-cockpit3d`).
+ * La scène remplit le poste, derrière tout ; les panneaux quittent la grille et sont plaqués
+ * sur les écrans du tableau de bord par la transformation que donne la scène ; le bandeau
+ * (état, commandes, SOS) reste par-dessus. Sans scène, ce fichier ne change rien.
+ */
+
+.cockpit3d__host {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.cockpit[data-cockpit3d] {
+  /* La perspective vient de la scène, dans chaque transformation. */
+  perspective: none;
+}
+
+/* Le décor de S024 n'est plus que le repli : la scène a son propre extérieur. */
+.cockpit[data-cockpit3d] .slot--scenery {
+  display: none;
+}
+
+/* Ailes et console ne font plus de boîte : leurs panneaux se placent par rapport au poste. */
+.cockpit[data-cockpit3d] .cockpit__wing,
+.cockpit[data-cockpit3d] .cockpit__console {
+  display: contents;
+}
+
+/* Un écran encastré : taille fixe en pixels, plaqué depuis le coin haut gauche du poste. */
+.cockpit[data-cockpit3d] .cockpit3d__display {
+  position: absolute;
+  top: 0;
+  left: 0;
+  flex: none;
+  transform-origin: 0 0;
+  box-shadow: none;
+  backface-visibility: hidden;
+}
+
+/* Le pendant accessible de la planche : lu, focalisable, invisible (la scène montre le focus). */
+.cockpit3d__proxies {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
