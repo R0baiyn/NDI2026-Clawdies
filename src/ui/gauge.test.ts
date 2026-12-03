@@ -16,6 +16,20 @@ describe('gauge', () => {
     expect(element.textContent).toBe('Eau42 %');
   });
 
+  it.each([
+    [0, -110],
+    [50, 0],
+    [100, 110],
+  ])('l’aiguille suit la valeur %s', (value, angle) => {
+    const element = gauge('Eau', value, false);
+
+    expect(element.querySelector('.dial__needle')?.getAttribute('data-angle')).toBe(String(angle));
+  });
+
+  it('borne la valeur de la jauge à 0–100', () => {
+    expect(gauge('Eau', 130, false).getAttribute('aria-valuenow')).toBe('100');
+  });
+
   it('ne dit pas « bas » pour une jauge normale', () => {
     expect(gauge('Abri', 90, false).getAttribute('aria-valuetext')).toBe('90 %');
   });

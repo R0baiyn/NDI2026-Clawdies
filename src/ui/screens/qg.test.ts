@@ -5,7 +5,7 @@ import { initialState, type SharedState } from '../../domain/state';
 import { SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { createMemoryStore } from '../../store/memory-store';
 import { isUiScreen } from '../screen';
-import { formatPoint, formatTime, screen } from './qg';
+import { formatPoint, formatTime, screen, silenceDial, statusLamps } from './qg';
 
 const NOW = Date.UTC(2026, 11, 3, 10, 7);
 const MINUTE = 60_000;
@@ -38,6 +38,39 @@ describe('écran statut QG', () => {
 
     expect(text('hq-status')).toBe(status);
     expect(root.querySelector('[data-testid="hq-status"]')?.getAttribute('data-status')).toBe(status);
+  });
+
+  it.each([
+    ['OK', allDone(NOW - MINUTE), ['on', 'off', 'off']],
+    ['RALENTI', allDone(null), ['off', 'alert', 'off']],
+    ['SILENCE', allDone(NOW - SILENCE_AFTER_MS), ['off', 'off', 'alert']],
+  ])('allume le seul voyant %s', (status, state, states) => {
+    const { root } = setup(state);
+    const lamps = [...root.querySelectorAll('[data-testid="hq-lamps"] .lamp')];
+
+    expect(lamps.map((lamp) => lamp.getAttribute('data-state'))).toEqual(states);
+    expect(lamps.map((lamp) => lamp.textContent?.split(' ')[0].toUpperCase())).toEqual(['OK', 'RALENTI', 'SILENCE']);
+    expect(statusLamps(status as 'OK')).toHaveLength(3);
+  });
+
+  it.each([
+    [10 * MINUTE, 10, 'ok', 'liaison normale'],
+    [45 * MINUTE, 45, 'warn', 'ralenti'],
+    [SILENCE_AFTER_MS, 120, 'danger', 'silence'],
+    [10 * SILENCE_AFTER_MS, 180, 'danger', 'silence'],
+  ])('le cadran de silence lit %i ms : %i min, %s', (silentFor, minutes, tone, word) => {
+    const element = silenceDial(silentFor);
+
+    expect(element?.getAttribute('aria-valuenow')).toBe(String(minutes));
+    expect(element?.getAttribute('data-tone')).toBe(tone);
+    expect(element?.querySelector('.dial__word')?.textContent).toBe(word);
+    expect(element?.querySelector('.dial__value')?.textContent).toBe(`${minutes} min`);
+  });
+
+  it('pas de cadran de silence tant qu’aucun signe de vie n’est connu', () => {
+    expect(silenceDial(null)).toBeNull();
+    expect(setup(allDone(null)).root.querySelector('[role="meter"]')).toBeNull();
+    expect(setup(allDone(NOW - MINUTE)).root.querySelector('[role="meter"]')).not.toBeNull();
   });
 
   it('montre le dernier point GPS et le dernier signe de vie', () => {
