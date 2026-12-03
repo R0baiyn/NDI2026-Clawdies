@@ -11,7 +11,7 @@ Sur grand écran, Namib 121 est une **vraie scène 3D vue depuis le siège du pi
 `AGENTS.md` ; D-025 et D-031 dans `Docs/DECISIONS.md` ; `src/ui/cockpit3d/contract.d.ts` (le contrat, à respecter) ; `src/ui/map/scene.ts` et `src/ui/cockpit/scenery.ts` (modèles d'adaptateur WebGL fin et de boucle) ; `src/ui/cockpit/sky.ts` ; les entrées PROGRESS de S023 et S024.
 
 ## Étapes
-- [ ] `cabin.ts` (données pures) : la cabine en pièces du contrat — planche de bord inclinée, casquette, montants et cadre du pare-brise, console centrale — dans le repère du tableau de bord
+- [x] `cabin.ts` (données pures) : la cabine en pièces du contrat — planche de bord inclinée, casquette, montants et cadre du pare-brise, console centrale — dans le repère du tableau de bord
 - [ ] `face.ts` : dessine un tracé `FaceMark[]` sur un canevas 2D (cadran imprimé : arcs, graduations, chiffres), contexte injecté pour le test
 - [ ] `build.ts` : fabrique les objets three d'un `InstrumentSpec` (formes, matériaux mat, métal, verre, lumineux, face imprimée) et applique une `InstrumentPose` ; fabrique three injectée
 - [ ] `rig.ts` (pur) : la caméra du pilote — regard qui suit la souris dans des limites, vue qui se penche vers un instrument ou un écran (`lookAt`), retour à la vue d'ensemble, amortissement ; immobile si mouvement réduit
