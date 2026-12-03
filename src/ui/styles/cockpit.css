@@ -1,8 +1,10 @@
 /*
  * Poste de pilotage (grand écran, D-030) : les instruments en panneaux inclinés autour du pilote,
  * devant le désert. Panneaux opaques (lisibles), cadre de métal et reflet de verre tirés des jetons.
- * Disposition : bandeau en haut ; tâche à gauche, verdict au centre, porte et QG à droite ;
- * console basse avec Toktok, la carte et le SOS.
+ * Disposition : bandeau en haut (commandes et SOS) ; tâche et QG à gauche ; verdict au centre,
+ * la carte sur la console en dessous ; la porte de sortie à droite, Toktok à ses pieds.
+ * À 1440×900 comme à 1920×1080, l'essentiel de chaque instrument tient sans défiler : les écrans
+ * y sont resserrés plus bas (« Instruments resserrés ») ; le défilement reste un repli.
  */
 
 /* Le texte grandit doucement au-delà de 1600 px de large, jusqu'à +25 % à 2560 px. */
@@ -20,12 +22,13 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(15rem, 1fr) minmax(26rem, 1.7fr) minmax(15rem, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) minmax(12rem, 32%);
+  grid-template-columns: minmax(15rem, 1fr) minmax(26rem, 1.45fr) minmax(15rem, 1fr);
+  /* Le verdict prend sa hauteur (au plus 55 %), la carte le reste. */
+  grid-template-rows: auto fit-content(55%) minmax(0, 1fr);
   grid-template-areas:
     'bar bar bar'
     'left center right'
-    'console console console';
+    'left console right';
   gap: var(--cockpit-gap);
   height: 100dvh;
   padding: var(--cockpit-gap) calc(1.5 * var(--cockpit-gap));
@@ -57,11 +60,10 @@
     linear-gradient(to bottom, var(--color-backdrop), var(--rock-950) 45%, var(--rock-800) 68%);
 }
 
-/* Bandeau : marque, horloge, mode et barre de commandes. */
+/* Bandeau : marque, horloge, mode, barre de commandes et SOS. */
 .cockpit__bar {
   grid-area: bar;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
   padding: var(--space-2) var(--space-4);
@@ -115,7 +117,7 @@
   color: var(--color-on-accent);
 }
 
-/* Ailes : inclinées vers le pilote, elles se redressent quand on y travaille. */
+/* Ailes : inclinées vers le pilote, elles se redressent quand on y travaille au clavier (un clic ne fait rien bouger sous la souris). */
 .cockpit__wing {
   display: flex;
   flex-direction: column;
@@ -138,18 +140,16 @@
 
 .cockpit__console {
   grid-area: console;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--cockpit-gap);
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   transform: rotateX(var(--console-tilt));
   transform-origin: center bottom;
   transition: transform var(--duration-theme);
 }
 
-.cockpit__wing:focus-within,
-.cockpit__console:focus-within {
+.cockpit__wing:has(:focus-visible),
+.cockpit__console:has(:focus-visible) {
   transform: none;
 }
 
@@ -176,10 +176,6 @@
   grid-area: center;
 }
 
-.cockpit__console .panel {
-  align-self: stretch;
-}
-
 .panel__title,
 .panel--center .screen__title {
   margin: 0;
@@ -204,21 +200,239 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
-/* Emplacements de la console : Toktok posé sur le tableau de bord, le SOS en gros bouton. */
+/* Emplacements : le SOS au bout du bandeau, toujours en vue ; Toktok posé au pied de la porte. */
 .cockpit .slot--mascot,
 .cockpit .slot--sos {
   position: static;
-  align-self: end;
+}
+
+.cockpit .sos {
+  grid-auto-flow: column;
+  align-items: center;
 }
 
 .cockpit .sos__button {
-  min-width: 10rem;
-  min-height: calc(var(--target-min) * 2);
+  min-width: 6rem;
   font-size: var(--text-lg);
+}
+
+.cockpit .slot--mascot {
+  flex: none;
 }
 
 .cockpit .slot--alert {
   position: fixed;
   inset: 0;
   z-index: 10;
+}
+
+/* Instruments resserrés : la même information, des marges et des chiffres à la taille d'un bureau. */
+.cockpit .big-button,
+.cockpit .porte__go {
+  min-height: var(--target-min);
+  padding-block: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.cockpit .task {
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+}
+
+.cockpit .task__title {
+  font-size: var(--text-lg);
+}
+
+.cockpit .task__gesture {
+  font-size: var(--text-md);
+}
+
+.cockpit .stepper__value {
+  font-size: var(--text-xl);
+}
+
+.cockpit [data-panel='tache'] {
+  flex: 0 1 auto;
+}
+
+.cockpit [data-panel='qg'] {
+  min-height: 9rem;
+}
+
+.cockpit .gauges .dial {
+  max-width: 7rem;
+}
+
+.cockpit .gauges {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.cockpit .qg__status {
+  font-size: var(--text-xl);
+}
+
+.cockpit .qg__lamps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.cockpit .qg__lamps .lamp {
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.cockpit .qg__reasons {
+  margin-block: var(--space-1) var(--space-2);
+}
+
+.cockpit .facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+}
+
+.cockpit .facts dd {
+  font-size: var(--text-md);
+}
+
+/* Verdict : le cadran à gauche, le mot et ses raisons à droite. */
+@container (min-width: 30rem) {
+  .cockpit .verdict {
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    column-gap: var(--space-5);
+    row-gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+  }
+
+  .cockpit .verdict > .dial {
+    grid-row: 1 / span 4;
+  }
+}
+
+.cockpit .verdict__dial {
+  max-width: 11rem;
+}
+
+.cockpit .verdict__shape,
+.cockpit .verdict__word {
+  font-size: var(--text-xl);
+}
+
+.cockpit .verdict__window {
+  font-size: var(--text-md);
+}
+
+.cockpit .verdict__plan {
+  margin-top: var(--space-3);
+}
+
+/* Porte : choix en lignes, paquetage serré, silhouette à côté de la liste quand il y a la place. */
+.cockpit .porte__instruments {
+  margin-bottom: var(--space-2);
+}
+
+.cockpit .porte__instruments .compass {
+  flex: 1 1 11rem;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: var(--space-2);
+}
+
+.cockpit .porte__instruments .compass__face {
+  grid-row: 1 / span 2;
+}
+
+.cockpit .porte__instruments .compass__label,
+.cockpit .porte__instruments .compass__readout {
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+/* La silhouette répète la liste du paquetage : elle passe après le bouton de sortie. */
+.cockpit .porte__plan {
+  display: flex;
+  flex-direction: column;
+}
+
+.cockpit .porte__group {
+  margin-bottom: var(--space-2);
+}
+
+@container (min-width: 22rem) {
+  .cockpit .porte__group {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .cockpit .porte__group legend {
+    float: left;
+    margin: 0;
+  }
+}
+
+.cockpit .porte__choice {
+  padding-block: var(--space-2);
+}
+
+.cockpit .porte__heading {
+  margin-top: var(--space-3);
+}
+
+.cockpit .porte__line {
+  padding-block: var(--space-1);
+}
+
+.cockpit .porte__figure {
+  order: 1;
+  margin-block: var(--space-3) 0;
+}
+
+.cockpit .porte__blocking {
+  margin-block: var(--space-2);
+}
+
+/* Carte : la carte à la hauteur de la console, le rejeu et ses chiffres à côté. */
+.cockpit [data-panel='carte'] {
+  container-type: size;
+}
+
+@container (min-width: 30rem) {
+  .cockpit [data-panel='carte'] .panel__body {
+    display: grid;
+    grid-template-columns: min(50cqw, (100cqh - 8rem) * 1.5) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-4);
+  }
+
+  .cockpit .carte__weather {
+    grid-column: 1 / -1;
+  }
+
+  .cockpit .carte__heading {
+    margin-top: 0;
+  }
+
+  .cockpit .carte__figures {
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  }
+}
+
+.cockpit .carte__figure {
+  padding-block: var(--space-1);
+}
+
+.cockpit .carte__figure dd {
+  font-size: var(--text-md);
 }

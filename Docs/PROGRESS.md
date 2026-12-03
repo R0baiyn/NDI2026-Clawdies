@@ -307,6 +307,21 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Pas fait** : la carte est à l'étroit dans la console (le canevas 3D ne tient pas en entier, le panneau défile).
 - **Plus tard** : 🧑 révisions de Dimitri sur le rendu ; Toktok (`watch.ts`) lit l'ancre pour savoir l'écran courant : sur le poste, l'ancre vide veut dire verdict.
 
+## S023 révision 1 — Poste de pilotage : clic stable, instruments sans défilement — 2026-12-04 00h20
+
+- **Fait** : les ailes et la console ne se redressent plus qu'au clavier (`:has(:focus-visible)`), un clic ne déplace plus sa cible. Nouvelle disposition : tâche puis QG à gauche, verdict au centre (sa hauteur, au plus 55 %) et la carte sur la console en dessous, porte de sortie sur toute la hauteur à droite avec Toktok à ses pieds, SOS au bout du bandeau. Instruments resserrés dans `cockpit.css` seulement (marges, chiffres, cadrans du camp à 7rem, verdict en deux colonnes `@container (min-width: 30rem)`, carte et rejeu côte à côte, silhouette de la porte après le bouton « Je sors », choix de la porte en lignes à partir de 22rem). Aucun fichier de `screens/`, `instruments/` ni `main.ts` touché.
+- **Vérifié** : `npm run check` vert (1704 tests) ; à l'œil, mesure du bas de l'essentiel de chaque panneau (tâche entière, formulaire du verdict, bouton « Je sors », faits du QG, chiffres de la carte) : dans le panneau sans défiler à 1440×900 et 1920×1080, aucun débordement horizontal ; à 1024×768 tout reste utilisable, le défilement sert de repli.
+- **Pas fait** : le journal du QG et la silhouette de la porte restent sous le pli à 1440×900 (secondaires).
+- **Relais S024** : l'emplacement `scenery` ne bouge pas ; `slots.sos` est maintenant dans `.cockpit__bar`, `slots.mascot` dans l'aile droite.
+
+## Orchestrateur — passage de relais — 2026-12-04 00h35
+- **Fait** : 25 plans sur 28 fusionnés sur `main` (e8c59af), Toyota vert à chaque fusion, dernière mesure SonarCloud : couverture 95 %, 3 code smells à ramasser, sécurité C (ligne du fichier Toyota). Renvois : S002 1/3, S011 1/3, corrigés.
+- **En cours** : S026 (scène), S027 (instruments, PR #38 ouverte), S028 (pilotage), lancés sur D-031 avec du HTML plaqué pour les écrans. D-032 change ce point : à réviser avant validation, aucune des trois n'est validée.
+- **Sessions** : chaque plan a déjà sa session (S026, S027, S028, S021 en attente du GO de 7h15) : les réutiliser, ne pas en relancer.
+- **Pas fait** : site de l'IUT pas redéployé depuis S003 (`npm run deploy` refusé par le mode auto, à faire lancer par Dimitri) ; `npm run e2e` contre le site en ligne ; avis de Dimitri sur le rendu 3D.
+- **Pièges vus** : chaque fusion met les autres PR en conflit sur PROGRESS, INDEX et DECISIONS (resynchroniser la PR suivante pendant le run Toyota) ; un message envoyé à une session en plein tour reste en file jusqu'à la fin du tour ; ne jamais lier le `node_modules` racine dans un worktree jetable (il a été abîmé une fois, réinstallé) ; le hook Stop des sessions tourne dans le dossier racine.
+- **Plus tard** : 404 et chemins sans `/` final en texte sur l'Apache de l'IUT (demande un `.htaccess`) ; un fichier PROGRESS par plan pour supprimer les conflits.
+
 ## S026 — Cockpit 3D : scène, cabine, caméra — 2026-12-04 00h40
 
 - **Fait** : `src/ui/cockpit3d/` : `cabin.ts` (cabine en pièces du contrat), `face.ts` (cadrans au canevas), `build.ts` (objets three d'un `InstrumentSpec`, poses, mise en avant ambre `HIGHLIGHT_COLOR`), `rig.ts` (caméra pure), `stage.ts` (`createStage`, et `mountStage` aux dépendances injectées : moteur, boucle, peintre de faces). `three.d.ts` complété (Group, Raycaster, Vector2/3, MeshStandardMaterial, ShaderMaterial, géométries de révolution, textures).
