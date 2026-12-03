@@ -129,3 +129,14 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 
 - **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
 - **Vérifié** : tests de régression qui échouent sur l'ancien code ; `npm run check` vert (606 tests, 100 % lignes) ; contre `php -S 127.0.0.1:8080 -t dist` après `npm run build` : `GET api/etat/` et `POST taches/citerne/fait/` répondent en JSON (le serveur PHP intégré ne redirige pas : la redirection Apache reste à voir sur l'IUT, S003).
+
+## S013 — Toktok : règles de réaction et réglages — 2026-12-03 22h42
+
+- **Fait** : `src/domain/mascot.ts` (module pur) et `mascot.test.ts` (82 tests).
+- **Entrée** : `react(situation, settings, history, now): Intervention | null`. `Situation` = `porte {check: GateCheck}` · `depart-bloque {check}` · `tache-reussie {task, next: NextTask|null}` (`nextTask`) · `inactivite {idleMs, vigilance}` · `alerte {alertId}`. L'appelant passe `alerte` dès que `topAlert` n'est pas `null` : Toktok se tait alors toujours.
+- **Sortie** : `Intervention { situation, text (court), help: Help|null, at }`. `Help` = `tache {taskId, label}` (raccourci) · `explication {text}` · `vigilance {game: reflexes|cartes, label}`. L'appelant garde `{ lastAt: intervention.at }` comme historique (`INITIAL_HISTORY` au départ).
+- **Réglages** : `MascotSettings { mode: normale|reduite|muette, level: discrete|moderee|bavarde|clippy }`, `DEFAULT_SETTINGS` (normale, moderee), listes `MASCOT_MODES`, `MASCOT_LEVELS`. Délai minimal / seuil d'inactivité (`LEVEL_RULES`) : discrète 10 min / 20 min · modérée 3 / 10 · bavarde 1 / 5 · Clippy 20 s / 1 min ; Clippy préfixe « Toc toc toc ! ».
+- **Règles** : muette → jamais ; réduite → seul un départ bloqué passe ; un départ bloqué échappe au délai (demandé par l'explorateur), les autres le respectent.
+- **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
+- **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
+- **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
