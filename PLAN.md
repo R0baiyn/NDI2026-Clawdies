@@ -67,7 +67,8 @@ Couches de test encore absentes, à créer par les premiers plans concernés : t
 ## Étapes humaines 🧑
 
 - **Stéban (propriétaire du dépôt)** : passer le dépôt en public ; importer le dépôt dans SonarCloud, désactiver l'analyse automatique, noter la clé d'organisation ; créer le secret `SONAR_TOKEN` ; ouvrir l'issue d'inscription Toyota et transmettre le fichier d'appel généré ; protéger `main` ; revoir les points chauds de sécurité dans SonarCloud quand il y en a.
-- **Dimitri** : fournir l'adresse du site et la façon de déposer les fichiers sur le serveur de l'IUT ; valider la direction visuelle.
+- **Le compte étudiant qui héberge** (à désigner) : sur le serveur de l'IUT, créer `~/public_html/NuitInfo`, donner les droits au serveur web (`setfacl`), puis lancer `npm run deploy` à chaque dépôt (détail dans S003).
+- **Dimitri** : valider la direction visuelle.
 - **Toute l'équipe** : remplir « Qui fait quoi » dans `AGENTS.md`.
 
 ## Hors périmètre
