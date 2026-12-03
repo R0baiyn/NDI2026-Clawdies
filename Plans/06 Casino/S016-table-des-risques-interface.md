@@ -11,14 +11,14 @@ Rendre jouable la table des risques dans le cockpit (défi CGI : intégration, q
 `AGENTS.md` ; `PLAN.md` ligne « CGI — All in sur l'expérience » ; les entrées PROGRESS de S005 et S015 ; `src/domain/casino/` ; `src/domain/actions.ts` (score de cartes).
 
 ## Étapes
-- [ ] `wheel-view.ts` : la roulette dessinée (SVG ou canvas) avec des secteurs à la taille des vrais risques, un lancer animé, et le bouton « rejouer 100 raids » qui affiche les fréquences
-- [ ] Sous la roulette, la lecture en clair : chaque risque, sa probabilité et ce qui la fait monter (les facteurs du domaine)
-- [ ] `cards-view.ts` : la partie contre le croupier, en gros boutons « je le crois » et « je le défie », avec le temps de réaction mesuré par une horloge injectée
-- [ ] `screens/casino.ts` : enchaîne roulette puis cartes, affiche les jetons, et envoie le score de vigilance par le store à la fin de la main
-- [ ] Accessibilité : jouable au clavier, résultat annoncé en texte, animation réduite à un fondu si `prefers-reduced-motion`
-- [ ] Tests du DOM : secteurs conformes aux probabilités, une partie complète avec un `Rng` fixe, le score envoyé au store, aucun symbole monétaire dans le texte de l'écran
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `wheel-view.ts` : la roulette dessinée (SVG ou canvas) avec des secteurs à la taille des vrais risques, un lancer animé, et le bouton « rejouer 100 raids » qui affiche les fréquences
+- [x] Sous la roulette, la lecture en clair : chaque risque, sa probabilité et ce qui la fait monter (les facteurs du domaine)
+- [x] `cards-view.ts` : la partie contre le croupier, en gros boutons « je le crois » et « je le défie », avec le temps de réaction mesuré par une horloge injectée
+- [x] `screens/casino.ts` : enchaîne roulette puis cartes, affiche les jetons, et envoie le score de vigilance par le store à la fin de la main
+- [x] Accessibilité : jouable au clavier, résultat annoncé en texte, animation réduite à un fondu si `prefers-reduced-motion`
+- [x] Tests du DOM : secteurs conformes aux probabilités, une partie complète avec un `Rng` fixe, le score envoyé au store, aucun symbole monétaire dans le texte de l'écran
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
