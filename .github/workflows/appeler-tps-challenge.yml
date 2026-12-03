@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "Clawdies"
+      identity-hash: "f81f372b929e0c270e9119812801c73458853f049c4c20d4f10583cf749aad26"
+      sonar-org: "stebanschrader"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
