@@ -3,12 +3,14 @@
  * temporaire, lance `php -S` et compare ses réponses au TypeScript de
  * référence (`renderScreen`, `applyAction`). Ignorés seulement si `php` est
  * absent et que `REQUIRE_PHP` n'est pas défini (la CI le définit).
+ * Si `PHP_COVERAGE_FILE` est défini, la couverture Xdebug du routeur y est
+ * écrite au format Clover, pour SonarCloud (D-019).
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyAction } from '../src/domain/actions';
 import { initialState, type SharedState } from '../src/domain/state';
@@ -20,6 +22,57 @@ const PHP = process.env.PHP_BIN ?? 'php';
 const hasPhp = spawnSync(PHP, ['-v']).status === 0;
 const MINUTE = 60_000;
 const APP_HTML = '<!doctype html><title>Namib 121</title>';
+const COVERAGE_FILE = process.env.PHP_COVERAGE_FILE;
+const ROUTER = join(import.meta.dirname, 'index.php');
+
+/** Ajouté avant chaque requête, hors du dépôt : enregistre les lignes exécutées par Xdebug. */
+const PREPEND = `<?php
+xdebug_start_code_coverage(XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE);
+register_shutdown_function(static function (): void {
+    file_put_contents(__DIR__ . '/couverture/' . uniqid('', true) . '.json', json_encode(xdebug_get_code_coverage()));
+});
+`;
+
+/** Options de `php -S` pour mesurer la couverture, ou aucune si elle n'est pas demandée. */
+function coverageArgs(root: string): string[] {
+  if (!COVERAGE_FILE) return [];
+  writeFileSync(join(root, 'prepend.php'), PREPEND);
+  mkdirSync(join(root, 'couverture'));
+  const probe = "echo function_exists('xdebug_start_code_coverage') ? 'oui' : 'non';";
+  const xdebug = [[], ['-d', 'zend_extension=xdebug']].find(
+    (extra) => spawnSync(PHP, [...extra, '-d', 'xdebug.mode=coverage', '-r', probe]).stdout?.toString() === 'oui',
+  );
+  if (!xdebug) throw new Error('PHP_COVERAGE_FILE est défini mais Xdebug est introuvable.');
+  return [...xdebug, '-d', 'xdebug.mode=coverage', '-d', `auto_prepend_file=${join(root, 'prepend.php')}`];
+}
+
+/** Réunit les relevés de chaque requête en un rapport Clover sur `server/index.php`. */
+function writeClover(root: string, served: string): void {
+  const hits = new Map<number, number>();
+  for (const name of readdirSync(join(root, 'couverture'))) {
+    const runs = JSON.parse(readFileSync(join(root, 'couverture', name), 'utf8')) as Record<string, Record<string, number>>;
+    for (const [line, status] of Object.entries(runs[served] ?? {})) {
+      if (status !== -2) hits.set(Number(line), Math.max(hits.get(Number(line)) ?? 0, status === 1 ? 1 : 0));
+    }
+  }
+  if (hits.size === 0) throw new Error(`Aucune couverture relevée pour ${served}.`);
+  const lines = [...hits]
+    .sort(([a], [b]) => a - b)
+    .map(([num, count]) => `      <line num="${num}" type="stmt" count="${count}"/>`);
+  const report = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<coverage generated="0">',
+    '  <project timestamp="0">',
+    `    <file name="${ROUTER}">`,
+    ...lines,
+    '    </file>',
+    '  </project>',
+    '</coverage>',
+  ];
+  const target = resolve(COVERAGE_FILE ?? '');
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, report.map((line) => `${line}\n`).join(''));
+}
 
 /** Écran d'essai qui emploie chaque type de segment, pour comparer le PHP au TypeScript. */
 const FIXTURE: TermScreen = {
@@ -75,11 +128,11 @@ function freePort(): Promise<number> {
 }
 
 /** Lance `php -S` et attend qu'il annonce son démarrage. */
-function startPhp(port: number, root: string): Promise<ChildProcess> {
-  return new Promise((resolve, reject) => {
-    const php = spawn(PHP, ['-S', `127.0.0.1:${port}`, '-t', root]);
+function startPhp(port: number, root: string, extra: string[]): Promise<ChildProcess> {
+  return new Promise((done, reject) => {
+    const php = spawn(PHP, [...extra, '-S', `127.0.0.1:${port}`, '-t', root]);
     const onOutput = (chunk: Buffer) => {
-      if (chunk.toString().includes('started')) resolve(php);
+      if (chunk.toString().includes('started')) done(php);
     };
     php.stdout.on('data', onOutput);
     php.stderr.on('data', onOutput);
@@ -119,11 +172,12 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     writeSite(site, import.meta.dirname, bundle);
     const port = await freePort();
     base = `http://127.0.0.1:${port}/`;
-    php = await startPhp(port, site);
+    php = await startPhp(port, site, coverageArgs(root));
   });
 
   afterAll(() => {
     php?.kill();
+    if (COVERAGE_FILE && php) writeClover(root, realpathSync(join(site, 'index.php')));
     rmSync(root, { recursive: true, force: true });
   });
 
