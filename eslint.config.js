@@ -15,7 +15,7 @@ const forbidImports = (files, folders, message) => ({
 });
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/worktrees/'] },
   js.configs.recommended,
   tseslint.configs.strict,
   sonarjs.configs.recommended,
