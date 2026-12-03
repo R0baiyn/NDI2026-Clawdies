@@ -18,8 +18,8 @@ const render = (segment: Segment, state: unknown = initialState()) =>
 const LAST_SIGN = {
   age: 'lastSignOfLife',
   steps: [
-    { atLeast: 0, then: 'récent' },
-    { atLeast: 30 * MINUTE, then: 'inquiétant' },
+    { atLeast: 0, show: 'récent' },
+    { atLeast: 30 * MINUTE, show: 'inquiétant' },
   ],
   otherwise: 'jamais',
 } as const;
@@ -63,9 +63,9 @@ describe('renderScreen — choix des segments', () => {
     const segment: Segment = {
       range: 'vigilance.reflexes',
       steps: [
-        { atLeast: 0, then: 'faible' },
-        { atLeast: 40, then: 'moyen' },
-        { atLeast: 80, then: 'excellent' },
+        { atLeast: 0, show: 'faible' },
+        { atLeast: 40, show: 'moyen' },
+        { atLeast: 80, show: 'excellent' },
       ],
       otherwise: 'non noté',
     };
