@@ -11,6 +11,7 @@ import { MISSION, type Task } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
 import { nextTask, overdueTasks } from '../../domain/tasks';
 import { byLocalHour, hourText, instantAtLocalHour } from '../clock';
+import { duneRule } from '../art';
 import { block, gauge, padEnd, paint } from '../layout';
 import { baseLine, footer } from '../nav';
 import type { Segment, Step, TermScreen, Variant } from '../segments';
@@ -114,7 +115,7 @@ function gaugeText(id: GaugeId, state: SharedState): string {
   const level = campGauges(state)[id];
   const low = level < GAUGE_LOW_THRESHOLD;
   const bar = paint(gauge(level, 100, GAUGE_BAR_WIDTH), low ? 'red' : 'green');
-  return `${padEnd(GAUGE_LABELS[id], 8)} ${bar} ${String(level).padStart(3)} %${low ? paint('  basse', 'red') : ''}\n`;
+  return `${padEnd(GAUGE_LABELS[id], 8)} ${bar} ${String(level).padStart(3)} %  ${low ? paint('basse', 'red') : paint('ok', 'green')}\n`;
 }
 
 /** Jauge selon que sa tâche d'entretien est faite ou non. */
@@ -148,7 +149,8 @@ export const screen: TermScreen = {
   path: '/taches',
   title: 'Tâches du camp et jauges',
   segments: [
-    { text: `${paint('TÂCHES DU CAMP', 'bold')} · jour ${MISSION.day} sur ${MISSION.totalDays} · ` },
+    { text: `${duneRule()}
+${paint('TÂCHES DU CAMP', 'bold')} · jour ${MISSION.day} sur ${MISSION.totalDays} · ` },
     byLocalHour((hour) => `il est ${hourText(hour)} au Namib (UTC+2)\n\n`),
     ...baseLine(),
     nextTaskBlock(),

@@ -3,6 +3,7 @@
  * des autres écrans et de la table des actions pour ne jamais se périmer.
  */
 import { ACTIONS, type ActionSpec, type ValueSource } from '../../domain/actions';
+import { banner } from '../art';
 import { block, frame, paint, table, TERM_WIDTH, wrap } from '../layout';
 import { BASE_ADDRESS, type TermScreen } from '../segments';
 
@@ -61,6 +62,7 @@ export function homeScreen(screens: readonly TermScreen[], actions = ACTIONS): T
     path: '/',
     title: 'Accueil',
     segments: [
+      { text: block(banner()) },
       { text: block(frame('NAMIB 121 · cockpit de poche', PURPOSE)) },
       { text: 'Adresse : ' },
       { insert: BASE_ADDRESS, width: BASE_WIDTH },

@@ -5,6 +5,7 @@
 import { checkGate, type GateLine } from '../../domain/gate';
 import { MISSION } from '../../domain/mission';
 import type { OutingPlan } from '../../domain/risk';
+import { duneRule } from '../art';
 import { block, frame, padEnd, paint, TERM_WIDTH, wrap } from '../layout';
 import { baseLine, footer } from '../nav';
 import { ANNOUNCE_HELP, byOuting, planLabel, RETURN_COMMAND } from '../plan';
@@ -45,7 +46,8 @@ export const screen: TermScreen = {
   path: '/porte',
   title: 'Porte de sortie : le paquetage',
   segments: [
-    { text: `${paint('PORTE DE SORTIE', 'bold')} · ai-je tout pris ?
+    { text: `${duneRule()}
+${paint('PORTE DE SORTIE', 'bold')} · ai-je tout pris ?
 
 ` },
     ...baseLine(),

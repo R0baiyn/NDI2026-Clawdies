@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIONS } from '../../domain/actions';
 import { initialState } from '../../domain/state';
-import { TERM_WIDTH, visibleWidth } from '../layout';
+import { TERM_WIDTH, unstyled, visibleWidth } from '../layout';
 import { renderScreen, type TermScreen } from '../segments';
 import { homeScreen } from './accueil';
 
@@ -34,6 +34,19 @@ describe('accueil', () => {
     ['les identifiants permis', '{id} : citerne, panneaux, toile, sol, qrx16, ch2019, journal'],
   ])('décrit %s', (_, text) => {
     expect(render()).toContain(text);
+  });
+
+  it('reste lisible sans couleurs : bandeau, nom, propos et commandes y sont encore', () => {
+    const bare = unstyled(render());
+
+    expect(bare).not.toContain('');
+    for (const text of ['QrX16', 'NAMIB 121 · cockpit de poche', 'ÉCRANS', 'ACTIONS', 'curl -d champ=valeur']) {
+      expect(bare).toContain(text);
+    }
+  });
+
+  it('ne joue aucune animation sur la racine', () => {
+    expect(homeScreen([VERDICT]).animation).toBeUndefined();
   });
 
   it('ne contient aucune balise', () => {
