@@ -17,7 +17,7 @@ Le terminal ne connaît pas l'heure qu'il est : `curl` ne peut ni donner le verd
 - [x] Écran verdict : la décision de maintenant en tête (variante de l'heure locale pour le plan en cours), le tableau des 24 heures de S011 conservé dessous
 - [x] Écrans tâches et statut : les tâches en retard et les alertes actives à l'heure locale, pré-rendues avec `overdueTasks`, `activeAlerts` et `decideRaid`, sans recopier une règle du domaine
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, `npm run build`, puis `curl.exe` contre `php -S`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe avec `REQUIRE_PHP=1` ; `npm run check` est vert.
