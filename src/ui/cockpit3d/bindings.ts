@@ -17,10 +17,11 @@ import type { LampState } from '../instruments/lamp';
 import { SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
 import type { Instrument, InstrumentPose } from './contract';
 
-/** Ce que le cockpit garde pour lui : le raid envisagé et le capot du SOS levé. */
+/** Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours de saisie. */
 export interface Local {
   readonly plan: OutingPlan;
   readonly sosArmed: boolean;
+  readonly draft: { readonly taskId: string; readonly value: number } | null;
 }
 
 /** Ce que lit la planche. */
@@ -32,10 +33,11 @@ export interface Inputs {
   readonly local: Local;
 }
 
-/** Ce que déclenche une commande : un nouvel état local, une action du store, ou les deux. */
+/** Ce que déclenche une commande : un nouvel état local, une action du store, le poste classique. */
 export interface Command {
   readonly local?: Local;
   readonly send?: ActionRequest;
+  readonly view?: 'classic';
 }
 
 /** `null` : la commande ne fait rien en ce moment. */
@@ -80,8 +82,8 @@ export function currentPlan({ outing }: SharedState, chosen: OutingPlan): Outing
   return outing.active && outing.duration && outing.mode ? { duration: outing.duration, mode: outing.mode } : chosen;
 }
 
-const planOf = ({ state, local }: Inputs): OutingPlan => currentPlan(state, local.plan);
-const verdictOf = (inputs: Inputs) => decideRaid(inputs.mission, planOf(inputs), localHour(inputs.now));
+export const planOf = ({ state, local }: Inputs): OutingPlan => currentPlan(state, local.plan);
+export const verdictOf = (inputs: Inputs) => decideRaid(inputs.mission, planOf(inputs), localHour(inputs.now));
 const gauge = (id: GaugeId) => ({ state }: Inputs) => campGauges(state)[id];
 
 export type SosStage = 'ready' | 'armed' | 'sent';
@@ -109,6 +111,8 @@ export const VALUES = {
     if (state.sos.active) return 'sent';
     return local.sosArmed ? 'armed' : 'ready';
   },
+  /** L'interrupteur du poste classique : toujours sur « cockpit » tant que la scène est là. */
+  view: (): 'cockpit' => 'cockpit',
 };
 
 const choosePlan =
@@ -132,6 +136,7 @@ export const COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf
       local.sosArmed && !state.sos.active ? { local: { ...local, sosArmed: false }, send: SOS_REQUEST } : null,
     cancel: ({ state }) => (state.sos.active ? { send: SOS_CANCEL_REQUEST } : null),
   },
+  view: { classic: () => ({ view: 'classic' }) },
 };
 
 /** Relie chaque instrument de la planche à sa valeur et à ses commandes. */

@@ -1,23 +1,32 @@
 /**
- * Le pendant accessible de la planche 3D : pour chaque instrument, un groupe nommé qui dit sa
- * valeur, et pour chaque commande un vrai bouton HTML, masqué à l'œil mais pas aux lecteurs
- * d'écran. Le focus clavier met l'instrument en avant dans la scène ; Entrée ou Espace presse.
+ * Le pendant accessible du cockpit 3D : pour chaque instrument et chaque écran, un groupe nommé
+ * qui dit ce qu'il montre, et pour chaque commande (pièce cliquable ou bouton dessiné sur un
+ * écran) un vrai bouton HTML, masqué à l'œil mais pas aux lecteurs d'écran. Le focus clavier
+ * met la cible en avant dans la scène ; Entrée ou Espace presse ; un changement est dit à voix haute.
  */
 import { h } from '../screen';
-import type { Instrument, Stage } from './contract';
+import type { DisplayContent, DisplaySlot, Instrument, Stage } from './contract';
 
 export interface ProxyOptions {
   readonly instruments: readonly Instrument<unknown>[];
+  readonly displays: readonly DisplaySlot[];
   readonly stage: Pick<Stage, 'highlight' | 'lookAt'>;
-  /** Vrai : la vue ne se penche pas vers l'instrument visé. */
+  /** Vrai : la vue ne se tourne pas vers la cible. */
   readonly reducedMotion: boolean;
-  readonly onPress: (instrument: string, control: string) => void;
+  readonly onPress: (target: string, control: string) => void;
 }
 
 export interface Proxies {
   readonly element: HTMLElement;
   /** Nouvelle valeur d'un instrument, en mots ; dite à voix haute si elle a changé. */
   update(instrument: string, description: string): void;
+  /** Nouveau contenu d'un écran : ses boutons suivent, son texte est dit s'il a changé. */
+  showDisplay(display: string, content: DisplayContent): void;
+}
+
+interface ProxyControl {
+  readonly id: string;
+  readonly label: string;
 }
 
 const isActivation = (event: KeyboardEvent): boolean => event.key === 'Enter' || event.key === ' ';
@@ -40,24 +49,66 @@ function proxyButton(label: string, press: () => void): HTMLButtonElement {
   return button;
 }
 
-export function createProxies({ instruments, stage, reducedMotion, onPress }: ProxyOptions): Proxies {
-  const readings = new Map<string, HTMLElement>();
-  const live = h('p', { class: 'cockpit3d__live', 'aria-live': 'polite' });
-  const groups = instruments.map(({ spec, controls }) => {
-    const reading = h('p', { class: 'cockpit3d__reading' });
-    readings.set(spec.id, reading);
-    const buttons = controls.map((control) => {
-      const button = proxyButton(control.label, () => onPress(spec.id, control.id));
-      button.addEventListener('focus', () => {
-        stage.highlight(spec.id, control.id);
-        if (!reducedMotion) stage.lookAt(spec.id);
-      });
-      return button;
-    });
-    return h('div', { role: 'group', 'aria-label': spec.label, 'data-instrument': spec.id }, reading, ...buttons);
+/** Le texte d'un écran tel qu'un lecteur d'écran le dit : titre, puis lignes de texte et de niveau. */
+export function displayText({ title, lines }: DisplayContent): string {
+  const parts = lines.flatMap((line) => {
+    if (line.kind === 'text') return [line.text];
+    if (line.kind === 'meter') return [`${line.label} : ${line.text}`];
+    return [];
   });
+  return [title, ...parts].join('. ');
+}
 
-  const element = h('section', { class: 'cockpit3d__proxies', 'aria-label': 'Tableau de bord' }, ...groups, live);
+export function createProxies({ instruments, displays, stage, reducedMotion, onPress }: ProxyOptions): Proxies {
+  const live = h('p', { class: 'cockpit3d__live', 'aria-live': 'polite' });
+
+  const group = (target: string, label: string) => {
+    const reading = h('p', { class: 'cockpit3d__reading' });
+    const buttons = h('div', { class: 'cockpit3d__buttons' });
+    const element = h('div', { role: 'group', 'aria-label': label, 'data-target': target }, reading, buttons);
+    let shown = '';
+    return {
+      element,
+      /** Change les boutons seulement si la liste change : le focus d'un bouton gardé n'est pas perdu. */
+      setControls(controls: readonly ProxyControl[]): void {
+        const key = JSON.stringify(controls.map(({ id, label: name }) => [id, name]));
+        if (key === shown) return;
+        const hadFocus = buttons.contains(document.activeElement);
+        shown = key;
+        buttons.replaceChildren(
+          ...controls.map((control) => {
+            const button = proxyButton(control.label, () => onPress(target, control.id));
+            button.addEventListener('focus', () => {
+              stage.highlight(target, control.id);
+              if (!reducedMotion) stage.lookAt(target);
+            });
+            return button;
+          }),
+        );
+        if (hadFocus) (buttons.querySelector('button') ?? element.closest('section'))?.focus();
+      },
+      say(description: string): void {
+        if (reading.textContent === description) return;
+        if (reading.textContent) live.textContent = `${label} : ${description}`;
+        reading.textContent = description;
+      },
+    };
+  };
+
+  const groups = new Map<string, ReturnType<typeof group>>();
+  for (const { spec, controls } of instruments) {
+    const created = group(spec.id, spec.label);
+    created.setControls(controls);
+    groups.set(spec.id, created);
+  }
+  for (const { id, label } of displays) groups.set(id, group(id, label));
+
+  const element = h(
+    'section',
+    { class: 'cockpit3d__proxies', 'aria-label': 'Tableau de bord', tabindex: '-1' },
+    ...[...groups.values()].map(({ element: groupElement }) => groupElement),
+    live,
+  );
   element.addEventListener('focusout', (event) => {
     if (element.contains(event.relatedTarget as Node | null)) return;
     stage.highlight(null);
@@ -67,11 +118,13 @@ export function createProxies({ instruments, stage, reducedMotion, onPress }: Pr
   return {
     element,
     update(instrument, description) {
-      const reading = readings.get(instrument);
-      if (!reading || reading.textContent === description) return;
-      const label = instruments.find(({ spec }) => spec.id === instrument)?.spec.label;
-      if (reading.textContent) live.textContent = `${label} : ${description}`;
-      reading.textContent = description;
+      groups.get(instrument)?.say(description);
+    },
+    showDisplay(display, content) {
+      const target = groups.get(display);
+      if (!target) return;
+      target.setControls(content.lines.flatMap((line) => (line.kind === 'button' ? [{ id: line.control, label: line.label }] : [])));
+      target.say(displayText(content));
     },
   };
 }

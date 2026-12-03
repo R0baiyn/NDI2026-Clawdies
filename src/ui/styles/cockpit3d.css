@@ -1,48 +1,32 @@
 /*
- * Cockpit 3D (D-031), posé sur le poste de pilotage quand la scène existe (`data-cockpit3d`).
- * La scène remplit le poste, derrière le bandeau ; les panneaux passent dans son hôte et sont
- * plaqués sur les écrans du tableau de bord par la transformation qu'elle donne (perspective
- * comprise). Sans scène, ce fichier ne change rien.
+ * Cockpit 3D (D-031, D-032), posé sur le poste de pilotage quand la scène existe
+ * (`data-cockpit3d`) : la scène remplit le poste et dessine elle-même ses écrans ; aucun panneau
+ * HTML ne passe au-dessus. Seuls restent la planche accessible (masquée à l'œil) et l'alerte
+ * plein écran. Sans scène, ce fichier ajoute seulement le bouton « Retour au cockpit ».
  */
 
 .cockpit3d__host {
   position: absolute;
   inset: 0;
-  z-index: -1;
   overflow: hidden;
 }
 
-/* Le décor de S024 n'est plus que le repli : la scène a son propre extérieur. */
-.cockpit[data-cockpit3d] .slot--scenery {
+.cockpit3d__host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Le poste à panneaux reste monté (formulaires, état), mais caché derrière la scène. */
+.cockpit[data-cockpit3d] {
+  padding: 0;
+}
+
+.cockpit[data-cockpit3d] > :not(.cockpit3d__host, .cockpit3d__proxies, .slot--alert) {
   display: none;
 }
 
-/* Ailes et console vidées de leurs panneaux : elles laissent passer les clics vers la scène. */
-.cockpit[data-cockpit3d] .cockpit__wing,
-.cockpit[data-cockpit3d] .cockpit__console {
-  pointer-events: none;
-}
-
-.cockpit[data-cockpit3d] .cockpit__wing > *,
-.cockpit[data-cockpit3d] .cockpit__console > * {
-  pointer-events: auto;
-}
-
-/* Un écran encastré : taille fixe en pixels (1 m = 1000 px), plaqué depuis le coin haut gauche de l'hôte. */
-.cockpit3d__host > .cockpit3d__display {
-  position: absolute;
-  top: 0;
-  left: 0;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  transform-origin: 0 0;
-  box-shadow: none;
-  backface-visibility: hidden;
-}
-
-/* Le pendant accessible de la planche : lu, focalisable, invisible (la scène montre le focus). */
+/* La planche accessible : lue, focalisable, invisible (la scène montre le focus). */
 .cockpit3d__proxies {
   position: absolute;
   width: 1px;
@@ -52,17 +36,15 @@
   white-space: nowrap;
 }
 
-/*
- * Ce que les instruments 3D montrent déjà n'est pas dessiné une seconde fois sur les écrans :
- * risque et verdict (cadran, forme, mot), jauges du camp, statut et silence du QG, voyant de
- * la porte et compas du dernier raid. Leurs valeurs restent lues par la planche accessible.
- */
-.cockpit3d__display .verdict__dial,
-.cockpit3d__display .verdict__shape,
-.cockpit3d__display .verdict__word,
-.cockpit3d__display .gauges,
-.cockpit3d__display .qg__lamps,
-.cockpit3d__display[data-panel='qg'] .dial,
-.cockpit3d__display .porte__instruments {
-  display: none;
+/* Dans le poste classique, le chemin du retour vers la scène. */
+.cockpit3d__return {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: var(--rule);
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
