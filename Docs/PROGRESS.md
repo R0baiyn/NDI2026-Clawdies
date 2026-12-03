@@ -125,6 +125,16 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **À aligner** : `src/store/http-store.ts` (S004) appelle `api/etat` et `.<chemin>` sans `/` final ; sur Apache, ses `POST` seraient sans doute redirigés en `GET` (405). Il faut ajouter le `/` final (D-021).
 - **Plus tard** : page 404 en texte via `.htaccess` si `AllowOverride` le permet (à sonder, une directive refusée met tout le dossier en erreur 500).
 
+## S003 — Déploiement sur le serveur de l'IUT — 2026-12-03 22h57
+
+- **Fait** : site en ligne sur https://webinfo.iutmontp.univ-montp2.fr/~paped/NuitInfo/ (premier dépôt par `scp`, clé SSH du poste) ; `npm run deploy` (= `npm run build` puis `scp -r -P 6666 dist/. paped@162.38.222.93:public_html/NuitInfo/`) ; `Docs/DEPLOIEMENT.md` ; harnais `npm run e2e` ; AGENTS.md §2 et §5, README.
+- **Commande de dépôt** : `npm run deploy`. Le login `paped` est écrit dans `package.json` (pas une variable d'environnement : npm sous Windows lance `cmd.exe`, la syntaxe `$VAR` ne marcherait pas partout ; ce n'est pas un secret). `etat/etat.json` n'est jamais dans `dist/`, donc jamais écrasé. Rien n'est supprimé sur le serveur.
+- **Forme du harnais e2e** : un flux = un fichier `tests/e2e/<flux>.e2e.ts` (hors `npm test`, config `vitest.e2e.config.ts`, fichiers en série). Il importe `tests/e2e/support.ts` : `call(chemin, champs?)` (GET, ou POST de formulaire si `champs` ; ne suit pas les redirections ; rend `{status, type, text, ms, location}`), `lineWidths(texte)` (largeur sans ANSI), `readState()` (`api/etat/`). Un flux qui écrit remet l'état comme il l'a trouvé (`afterAll`). Lancer : `SITE_URL=https://webinfo.iutmontp.univ-montp2.fr/~paped/NuitInfo/ npm run e2e` (PowerShell : `$env:SITE_URL = '…'`).
+- **Constaté sur le vrai Apache** (PHP 8.5.4, Apache 2.4.67) : (1) `etat/etat.json` → 403 ✔ ; (2) chemin sans `/` final → **301 HTML** vers le chemin avec `/` ; `POST` sans `-X` suivi par `-L` redevient `GET` (« Méthode non permise »), `--post301` le garde ; (3) chemin inconnu → **404 HTML d'Apache** (`text/html`), pas le 404 texte du routeur ; (4) racine 0,1 s, 80 colonnes, sans `<`. Le routeur tourne sous le compte `paped`.
+- **Vérifié** : `curl.exe -sL --max-time 10 <adresse>` (nom, propos, commandes, sans `<`) ; `npm run e2e` contre le site en ligne (3 fichiers, 8 tests) ; `npm test` vert sans `SITE_URL` ; `npm run check` vert.
+- **Pas fait** : 404 HTML d'Apache non corrigé (`server/` figé, plan dédié) ; pas testé depuis un autre réseau que celui de la machine de dev.
+- **Plus tard** : (a) un `.htaccess` à la racine (`ErrorDocument 404 "…"` texte, `DirectorySlash Off` à sonder : une directive refusée donne une 500 sur tout le site) ; (b) fait depuis par S004 (`/` final dans `http-store.ts`) ; (c) S011 ajoute ses flux dans `tests/e2e/`.
+
 ## S004 (suite) — `/` final sur les appels au serveur — 2026-12-03 22h55
 
 - **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
@@ -166,6 +176,20 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 S022 (préparation) — 2026-12-03 23h08 : la clé des paliers (`range`, `age`) s'appelle désormais `show` au lieu de `then`, dans `src/term/segments.ts`, `server/index.php` et les tests (D-023).
 S022 (préparation) : vérifié par `REQUIRE_PHP=1 npx vitest run src/term server` (129 tests), `npm run check`, `npm run build` et `curl.exe` contre `php -S` ; `git grep` ne trouve plus aucune clé `then` dans le code.
 S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans) ; le segment « heure locale » reste à faire, sur GO de l'orchestrateur.
+
+## S010 — Écrans Prochaine tâche, jauges du camp et statut QG — 2026-12-03 22h46
+
+- **Fait** : `src/ui/gauge.ts` (`gauge(label, valeur, basse)` : `role="meter"`, `aria-valuenow/min/max/valuetext`, `data-low` ; `campGaugesPanel(jauges)` : énergie, eau, abri + annonce `role="status"` des jauges basses), `screens/tache.ts` (`order: 0`, accueil), `screens/qg.ts` (`order: 90`), `styles/tache.css` (jetons seuls, classe `.big-button`).
+- **Tâche** : `nextTask` du domaine ; preuve « Fait » ou pas de valeur (−/+ selon l'unité : 10 L, 1 °C, 5 %, puis Valider → `/taches/{id}/valeur`), aucun champ de saisie. « Pas fait » envoie `/defait` (signe de vie) et montre la suivante pour la visite ; quand toutes les restantes sont passées, on revient à la première. En fatigue, seuls la tâche et son bouton principal restent (`data-detail` sur « Pas fait » et les jauges).
+- **Pour la mascotte** : l'écran émet `tache-reussie` (`TASK_SUCCESS_EVENT`, remonte le DOM, `detail.taskId`) à chaque tâche réussie.
+- **QG** : statut `hqReport` (`data-status`), raisons, dernier point de `mission.gpsTrace`, dernier signe de vie à l'heure du Namib, message du QG en texte seul, journal `Titre : taskResult` (pas d'heure par tâche : l'état n'en garde pas).
+- **Identifiants de test** : `task` (`data-task-id`, `data-reason`), `task-done`, `task-skip`, `task-plus`, `task-minus`, `task-value`, `task-submit`, `task-error`, `task-none`, `gauges`, `gauges-status`, `hq-status`, `hq-gps`, `hq-life`, `hq-message`, `hq-journal`.
+- **Sans recharger** : les deux écrans s'abonnent au store (le store HTTP relit le serveur tant qu'il a un abonné) ; un test prouve qu'une tâche faite dans le store disparaît de l'écran.
+- **Test modifié** : `src/main.test.ts` attendait « Mission » en premier écran ; il vérifie désormais que le titre est celui du premier onglet (le plan met Tâche en premier), sans rien assouplir d'autre.
+- **Vérifié** : commande du plan (29 tests) ; `npm run check` vert (403 tests, 100 % lignes) ; app regardée (`vite`, nuit) : Valider passe à la tâche suivante, QG à jour, console sans erreur.
+- **Pas fait** : le statut QG ne se recalcule qu'à chaque événement du store (pas de minuteur propre) ; en mémoire (`npm run dev`), il ne bascule pas seul en SILENCE.
+- **Plus tard** : garder l'heure de chaque tâche dans l'état pour un vrai journal horodaté (`formatJournalEntry`).
+
 ## S011 — Écrans curl du cockpit et actions — 2026-12-03 23h07
 
 - **Fait** : `src/term/screens/verdict.ts`, `porte.ts`, `taches.ts`, `statut.ts` ; `src/term/nav.ts` (`baseLine()` = `B=<adresse du serveur>`, `footer(chemin)` = navigation) ; `src/term/plan.ts` (`byPlan(render)` choisit la variante d'après `outing.duration`/`outing.mode`, 2 h à pied par défaut ; `OUTING_PLANS`, `planLabel`) ; `unstyled()` dans `layout.ts` ; cas ajoutés à `server/server.test.ts`.
@@ -174,4 +198,5 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Relais S022/S012** : `verdictAt(plan, hour): string[]` (cadre de détail + tableau des risques) et `hourCell(plan, hour): string` (case du tableau) dans `screens/verdict.ts` : une variante par heure, prête pour un `match` sur l'heure locale ; `STATUS_REFERENCE_NOW` et `statusSegment()` dans `screens/statut.ts`.
 - **Vérifié** : `REQUIRE_PHP=1 npx vitest run src/term server` (dont 4 écrans identiques octet pour octet via `php -S`, et `POST taches/panneaux/fait/` qui change l'écran et `api/etat`) ; `npm run check` vert ; `curl.exe` contre `php -S` : 5 chemins en 200, < 30 ms, 80 colonnes, aucune balise.
 - **Pas fait** : flux e2e des écrans du cockpit, repris par S022 (chemins : `verdict/`, `porte/`, `taches/`, `statut/`, puis `POST taches/<id>/fait/` relu sur `taches/` et `api/etat/`). Écarts terminal ↔ web restants : pas de verdict « maintenant » (tableau des 24 h + détail à 14 h), statut sans le RALENTI dû aux tâches en retard (dit sur l'écran), aucune alerte déclenchée par l'heure affichée.
+- **Revue (correctif)** : une commande `curl` complète par ligne (pied de page compris) ; `B=` (bash) et `$B='…'` (PowerShell 7) en tête de chaque écran ; `porte/` et `verdict/` disent « SORTIE EN COURS » quand `outing.active` ; « jauge basse » de la prochaine tâche suit le relevé (`range` calculé par `nextTask`) ; relevés d'exemple dans les commandes. Test commun : chaque commande de chaque écran se copie telle quelle, `B` défini avant.
 - **Plus tard** : un texte accentué envoyé par `curl.exe` depuis Git Bash part dans un encodage non UTF-8 et est refusé ; l'exemple affiché reste en ASCII.
