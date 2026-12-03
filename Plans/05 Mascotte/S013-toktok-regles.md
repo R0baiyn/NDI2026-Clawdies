@@ -11,13 +11,13 @@ Le cerveau de la mascotte du défi CESI : savoir quand intervenir, quoi dire d'u
 `AGENTS.md` ; `PLAN.md` ligne « CESI — mascotte d'antan » ; `src/domain/gate.ts`, `tasks.ts`, `vigilance.ts`, `alerts.ts`.
 
 ## Étapes
-- [ ] Type `Situation` pour au moins cinq situations réelles : arrivée sur la porte de sortie, départ bloqué par une ligne rouge, tâche réussie, inactivité prolongée, alerte active
-- [ ] `react(situation, reglages, historique, maintenant)` renvoie une intervention ou rien : un texte court, et quand c'est possible une aide concrète (un raccourci vers la tâche qui corrige la ligne rouge, une explication ciblée, une proposition de test de vigilance après une inactivité)
-- [ ] Réglages : réduite, muette, et un niveau de « discrète » à « bavarde » qui règle la fréquence par un délai minimal entre deux interventions ; un niveau « mode Clippy » volontairement insistant
-- [ ] Une alerte active fait taire la mascotte : l'alerte passe toujours devant
-- [ ] Tests : chaque situation à chaque niveau (`it.each`), le silence quand elle est muette, le délai respecté avec une heure injectée
-- [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Type `Situation` pour au moins cinq situations réelles : arrivée sur la porte de sortie, départ bloqué par une ligne rouge, tâche réussie, inactivité prolongée, alerte active
+- [x] `react(situation, reglages, historique, maintenant)` renvoie une intervention ou rien : un texte court, et quand c'est possible une aide concrète (un raccourci vers la tâche qui corrige la ligne rouge, une explication ciblée, une proposition de test de vigilance après une inactivité)
+- [x] Réglages : réduite, muette, et un niveau de « discrète » à « bavarde » qui règle la fréquence par un délai minimal entre deux interventions ; un niveau « mode Clippy » volontairement insistant
+- [x] Une alerte active fait taire la mascotte : l'alerte passe toujours devant
+- [x] Tests : chaque situation à chaque niveau (`it.each`), le silence quand elle est muette, le délai respecté avec une heure injectée
+- [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
