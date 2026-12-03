@@ -53,4 +53,57 @@ describe('main', () => {
     expect(fetchSpy).toHaveBeenCalledWith('api/etat/', expect.anything());
     shell.destroy();
   });
+
+  describe('décor 3D', () => {
+    const fakeScenery = () => {
+      const stop = vi.fn();
+      const mountScenery = vi.fn(() => stop);
+      return { stop, mountScenery, load: () => Promise.resolve({ mountScenery } as never) };
+    };
+
+    it('monte le décor dans son emplacement et le nettoie', async () => {
+      const { mountSceneryLater } = await import('./main');
+      const { stop, mountScenery, load } = fakeScenery();
+      const host = document.createElement('div');
+
+      const cleanup = mountSceneryLater(host, load);
+      await Promise.resolve();
+
+      expect(mountScenery).toHaveBeenCalledWith(host, { hour: expect.any(Function) });
+      const hour = (mountScenery.mock.calls[0] as unknown as [HTMLElement, { hour: () => number }])[1].hour();
+      expect(hour).toBeGreaterThanOrEqual(0);
+      expect(hour).toBeLessThan(24);
+      cleanup();
+      expect(stop).toHaveBeenCalledOnce();
+    });
+
+    it('ne monte rien si on nettoie avant la fin du chargement', async () => {
+      const { mountSceneryLater } = await import('./main');
+      const { mountScenery, load } = fakeScenery();
+
+      mountSceneryLater(document.createElement('div'), load)();
+      await Promise.resolve();
+
+      expect(mountScenery).not.toHaveBeenCalled();
+    });
+
+    it('laisse le repli CSS quand le chargement échoue', async () => {
+      const { mountSceneryLater } = await import('./main');
+
+      const cleanup = mountSceneryLater(document.createElement('div'), () => Promise.reject(new Error('réseau')));
+      await Promise.resolve();
+
+      expect(() => cleanup()).not.toThrow();
+    });
+
+    it('ne charge le décor que dans le poste de pilotage', async () => {
+      const { start } = await import('./main');
+      const media = { matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+      const compact = start(appRoot(), true, media);
+
+      expect(compact.shell.layout).toBe('compact');
+      expect(document.querySelector('.scenery')).toBeNull();
+      compact.destroy();
+    });
+  });
 });

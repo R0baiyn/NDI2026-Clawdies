@@ -11,13 +11,13 @@ Derrière les instruments du poste de pilotage (S023, D-030), le Namib en 3D vu 
 `AGENTS.md` ; D-025 et D-030 dans `Docs/DECISIONS.md` ; `src/ui/map/scene.ts`, `src/ui/map/terrain.ts`, `src/ui/map/three.d.ts`, `src/ui/mode.ts` ; l'entrée PROGRESS de S019.
 
 ## Étapes
-- [ ] `cockpit/sky.ts` (pur, heure passée en paramètre) : hauteur du soleil, couleurs du ciel, du sable et de la brume, étoiles visibles ou non, pour le jour, le crépuscule et la nuit du Namib
-- [ ] `cockpit/scenery.ts` : scène three.js avec les dunes de `terrain.ts`, le ciel de `sky.ts`, des étoiles tirées d'un hasard à graine, et les montants du pare-brise ; le rendu WebGL passe par une fabrique injectée, comme `map/scene.ts`
-- [ ] `mountScenery(host, options)` rend un nettoyage : boucle d'animation arrêtée quand l'onglet est caché, une seule image fixe si `prefers-reduced-motion`, redimensionnement suivi, tout libéré au nettoyage
-- [ ] Sans WebGL : aucune erreur, on laisse le repli CSS de l'emplacement
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur, de jour et de nuit
-- [ ] Quand S023 est sur `main` : fusionner `origin/main`, brancher `mountScenery` sur l'emplacement `scenery` dans `src/main.ts` par un import dynamique (le téléphone ne charge rien), revérifier
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `cockpit/sky.ts` (pur, heure passée en paramètre) : hauteur du soleil, couleurs du ciel, du sable et de la brume, étoiles visibles ou non, pour le jour, le crépuscule et la nuit du Namib
+- [x] `cockpit/scenery.ts` : scène three.js avec les dunes de `terrain.ts`, le ciel de `sky.ts`, des étoiles tirées d'un hasard à graine, et les montants du pare-brise ; le rendu WebGL passe par une fabrique injectée, comme `map/scene.ts`
+- [x] `mountScenery(host, options)` rend un nettoyage : boucle d'animation arrêtée quand l'onglet est caché, une seule image fixe si `prefers-reduced-motion`, redimensionnement suivi, tout libéré au nettoyage
+- [x] Sans WebGL : aucune erreur, on laisse le repli CSS de l'emplacement
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur, de jour et de nuit
+- [x] Quand S023 est sur `main` : fusionner `origin/main`, brancher `mountScenery` sur l'emplacement `scenery` dans `src/main.ts` par un import dynamique (le téléphone ne charge rien), revérifier
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
