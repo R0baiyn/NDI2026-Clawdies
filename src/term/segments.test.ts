@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialState, type SharedState } from '../domain/state';
-import { ANIMATION_MAX_MS, BASE_ADDRESS, CLEAR, renderScreen, type Segment, type TermScreen } from './segments';
+import { ANIMATION_MAX_MS, BASE_ADDRESS, CLEAR, collapse, renderScreen, type Segment, type TermScreen, type Variant } from './segments';
 
 const NOW = Date.UTC(2026, 11, 3, 23, 0);
 const MINUTE = 60_000;
@@ -152,5 +152,48 @@ describe('renderScreen — animation', () => {
 
   it('sans image, rend seulement l’écran', () => {
     expect(renderScreen(screen(0, []), initialState(), context)).toBe('fin\n');
+  });
+});
+
+describe('renderScreen — heure locale', () => {
+  const HOURS = Array.from({ length: 24 }, (_, hour) => `h${hour}`);
+  const at = (utcHour: number, minute = 0) => Date.UTC(2026, 11, 3, utcHour, minute);
+  const renderAt = (segment: Segment, now: number) =>
+    renderScreen({ path: '/essai', title: 'Essai', segments: [segment] }, initialState(), { now, base: context.base });
+
+  it.each([
+    [at(14), 0, 'h14'],
+    [at(12), 2, 'h14'],
+    [at(21, 59), 2, 'h23'],
+    [at(22), 2, 'h0'],
+    [at(23, 59), 2, 'h1'],
+    [at(2), -5, 'h21'],
+  ])('à %i, décalage %i : %s', (now, utcOffset, expected) => {
+    expect(renderAt({ hours: HOURS, utcOffset }, now)).toBe(expected);
+  });
+
+  it('ne rend rien pour une heure sans variante, et accepte des segments imbriqués', () => {
+    expect(renderAt({ hours: ['minuit'], utcOffset: 0 }, at(5))).toBe('');
+    expect(renderAt({ hours: [[{ text: 'à ' }, { insert: BASE_ADDRESS, width: 4 }]], utcOffset: 0 }, at(0))).toBe('à http');
+  });
+});
+
+describe('collapse', () => {
+  it.each<[string, Segment, Variant]>([
+    ['match aux variantes égales', { match: 'sos.active', cases: { true: 'x' }, otherwise: 'x' }, 'x'],
+    ['first sans cas', { first: 'tasksDone', equals: false, cases: {}, otherwise: 'fini' }, 'fini'],
+    ['range aux paliers égaux', { range: 'vigilance.cards', steps: [{ atLeast: 0, show: 'y' }], otherwise: 'y' }, 'y'],
+    ['age aux paliers égaux', { age: 'sos.at', steps: [{ atLeast: 0, show: 'z' }], otherwise: 'z' }, 'z'],
+  ])('réduit un %s à son texte', (_, segment, expected) => {
+    expect(collapse(segment)).toBe(expected);
+  });
+
+  it.each<[string, Segment]>([
+    ['des variantes différentes', { match: 'sos.active', cases: { true: 'x' }, otherwise: 'y' }],
+    ['une variante en segments', { match: 'sos.active', cases: { true: [{ text: 'x' }] }, otherwise: 'x' }],
+    ['un texte fixe', { text: 'x' }],
+    ['une heure locale', { hours: ['x'], utcOffset: 0 }],
+  ])('garde le segment quand il a %s', (_, segment) => {
+    expect(collapse(segment)).toEqual([segment]);
   });
 });
