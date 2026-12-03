@@ -10,7 +10,7 @@ export const GAUGE_LABELS: Readonly<Record<GaugeId, string>> = {
   shelter: 'Abri',
 };
 
-const GAUGE_ZONES: readonly DialZone[] = [
+export const GAUGE_ZONES: readonly DialZone[] = [
   { from: 0, to: GAUGE_LOW_THRESHOLD, tone: 'danger', word: 'bas' },
   { from: GAUGE_LOW_THRESHOLD, to: GAUGE_FULL, tone: 'ok', word: '' },
 ];

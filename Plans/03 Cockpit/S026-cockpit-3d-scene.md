@@ -45,7 +45,7 @@ Décision de Dimitri : cockpit en **première personne**, affichages **dessinés
 - [x] `screen.ts` (pur, contexte 2D injecté comme `face.ts`) : met en page et dessine un `DisplayContent` — titre, textes repliés aux mots, barres de niveau, tracé, filets, boutons ; rend le rectangle de chaque bouton ; ce qui dépasse est coupé proprement
 - [x] `stage.ts` : chaque `DisplaySlot` est un appareil (boîtier, écran lumineux) dont la face est une texture de canevas ; `setDisplay` ne redessine que si le contenu change ; visée par coordonnées UV : un clic sur un bouton d'écran appelle `onPress(écran, commande)`, le survol donne le curseur main, `highlight(écran, commande)` entoure le bouton
 - [x] Première personne : œil à la place du pilote assis ; la souris tourne la tête dans des limites (de l'ordre de ±35° en lacet, ±20° en tangage), `lookAt` tourne la tête vers un appareil ; à 1440×900 chaque écran se lit sans se pencher ; une vitre (pare-brise, vitres latérales) montre la planète aride
-- [ ] Revérifier : tests ciblés, `npm run check`, à l'œil ; PROGRESS, push, PR
+- [x] Revérifier : tests ciblés, `npm run check`, à l'œil ; PROGRESS, push, PR
 
 Critères ajoutés :
 - Un test prouve que `setDisplay` dessine chaque ligne du contenu sur le canevas de son écran, ne redessine pas un contenu identique, et qu'un clic dans le rectangle d'un bouton d'écran appelle `onPress(écran, commande)` (un clic à côté n'appelle rien).

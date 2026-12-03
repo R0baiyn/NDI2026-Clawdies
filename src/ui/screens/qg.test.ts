@@ -5,7 +5,7 @@ import { initialState, type SharedState } from '../../domain/state';
 import { SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { createMemoryStore } from '../../store/memory-store';
 import { isUiScreen } from '../screen';
-import { formatPoint, formatTime, screen, silenceDial, statusLamps } from './qg';
+import { formatPoint, formatTime, screen, silenceDial, statusLampStates, statusLamps } from './qg';
 
 const NOW = Date.UTC(2026, 11, 3, 10, 7);
 const MINUTE = 60_000;
@@ -128,5 +128,15 @@ describe('formats du QG', () => {
     [Date.UTC(2026, 11, 3, 23, 5), '01:05'],
   ])('formatTime(%s)', (at, expected) => {
     expect(formatTime(at)).toBe(expected);
+  });
+});
+
+describe('états des voyants du QG', () => {
+  it.each([
+    ['OK', ['on', 'off', 'off']],
+    ['RALENTI', ['off', 'alert', 'off']],
+    ['SILENCE', ['off', 'off', 'alert']],
+  ] as const)('seul le voyant du statut %s est allumé', (status, states) => {
+    expect(statusLampStates(status)).toEqual(states);
   });
 });

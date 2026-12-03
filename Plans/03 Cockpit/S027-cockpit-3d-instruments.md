@@ -11,14 +11,14 @@ Les **vrais compteurs** du cockpit 3D (D-031) : des objets réalistes, faits de 
 `AGENTS.md` ; D-031 dans `Docs/DECISIONS.md` ; `src/ui/cockpit3d/contract.d.ts` (le contrat, à respecter) ; `src/ui/instruments/dial.ts`, `compass.ts`, `lamp.ts` (angles et seuils déjà écrits, à réutiliser) ; `src/ui/screens/verdict.ts`, `porte.ts`, `qg.ts`, `tache.ts` pour les valeurs montrées ; l'entrée PROGRESS de S025.
 
 ## Étapes
-- [ ] `instruments/gauge.ts` : cadran à aiguille — boîtier, lunette métal, cadran imprimé (graduations, chiffres, zones verte, ocre, rouge), aiguille, axe, verre ; `pose` tourne l'aiguille, bornée
-- [ ] `instruments/compass.ts` : compas — rose imprimée qui tourne sous un repère fixe, distance sur un compteur
-- [ ] `instruments/lamp.ts` et `instruments/annunciator.ts` : voyant sous verre et rangée de voyants étiquetés ; `pose` règle la lueur et la couleur
-- [ ] `instruments/switches.ts` : interrupteur à bascule, sélecteur rotatif cranté, bouton-poussoir, et bouton SOS rouge sous capot de sécurité ; `pose` montre l'état, `controls` nomme chaque commande
-- [ ] `panel.ts` : la planche de bord de Namib 121 — quels instruments, où (dans le repère du contrat, sans chevauchement), et les emplacements `DisplaySlot` des écrans de texte : risque du raid, jauges du camp (énergie, eau, abri), compas de la porte de sortie, voyants du QG, silence radio, sélecteurs de durée et de mode du raid, SOS
-- [ ] Pour chaque instrument, `describe` dit la valeur en une phrase française
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `instruments/gauge.ts` : cadran à aiguille — boîtier, lunette métal, cadran imprimé (graduations, chiffres, zones verte, ocre, rouge), aiguille, axe, verre ; `pose` tourne l'aiguille, bornée
+- [x] `instruments/compass.ts` : compas — rose imprimée qui tourne sous un repère fixe, distance sur un compteur
+- [x] `instruments/lamp.ts` et `instruments/annunciator.ts` : voyant sous verre et rangée de voyants étiquetés ; `pose` règle la lueur et la couleur
+- [x] `instruments/switches.ts` : interrupteur à bascule, sélecteur rotatif cranté, bouton-poussoir, et bouton SOS rouge sous capot de sécurité ; `pose` montre l'état, `controls` nomme chaque commande
+- [x] `panel.ts` : la planche de bord de Namib 121 — quels instruments, où (dans le repère du contrat, sans chevauchement), et les emplacements `DisplaySlot` des écrans de texte : risque du raid, jauges du camp (énergie, eau, abri), compas de la porte de sortie, voyants du QG, silence radio, sélecteurs de durée et de mode du raid, SOS
+- [x] Pour chaque instrument, `describe` dit la valeur en une phrase française
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
@@ -40,10 +40,10 @@ La liste des instruments avec le type de leur valeur, les identifiants des comma
 ## Révision D-032 / D-033 (fait foi sur ce qui précède)
 Décision de Dimitri : cockpit en **première personne**, affichages **dessinés dans la scène** sur l'écran de chaque appareil. Les instruments sont gardés tels quels ; les cinq écrans sont à revoir.
 
-- [ ] Fusionner `origin/main` (contrat révisé, D-033 : `DisplaySlot.label` obligatoire)
-- [ ] `panel.ts` : les cinq écrans deviennent des **écrans d'appareils**, chacun nommé (`label`) et posé là où un pilote assis le lit sans se pencher : ordinateur de bord (`center` : verdict), carnet de tâches (`tache`), traceur de carte (`carte`), navigateur de la porte de sortie (`porte`), radio du QG (`qg`) ; tailles d'écrans d'appareils crédibles, plus des surfaces de panneau HTML à 1000 px par mètre ; mêmes identifiants
-- [ ] `instruments/switches.ts` et `panel.ts` : interrupteur « Poste classique » (instrument `view`, commande `classic`, étiquette imprimée), sans valeur à montrer
-- [ ] Revérifier : tests ciblés, `npm run check` ; PROGRESS, push, PR #38 à jour
+- [x] Fusionner `origin/main` (contrat révisé, D-033 : `DisplaySlot.label` obligatoire)
+- [x] `panel.ts` : les cinq écrans deviennent des **écrans d'appareils**, chacun nommé (`label`) et posé là où un pilote assis le lit sans se pencher : ordinateur de bord (`center` : verdict), carnet de tâches (`tache`), traceur de carte (`carte`), navigateur de la porte de sortie (`porte`), radio du QG (`qg`) ; tailles d'écrans d'appareils crédibles, plus des surfaces de panneau HTML à 1000 px par mètre ; mêmes identifiants
+- [x] `instruments/switches.ts` et `panel.ts` : interrupteur « Poste classique » (instrument `view`, commande `classic`, étiquette imprimée), sans valeur à montrer
+- [x] Revérifier : tests ciblés, `npm run check` ; PROGRESS, push, PR #38 à jour
 
 Critère ajouté :
 - Un test prouve que chaque écran a un `label` non vide et que l'instrument `view` déclare la commande `classic` portée par une pièce.
