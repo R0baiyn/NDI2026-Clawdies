@@ -16,7 +16,7 @@ Les règles qui répondent à « est-ce que je pars ? » et « ai-je tout pris ?
 - [x] `gate.ts` : `checkGate(mission, sortie)` renvoie la liste courte (eau, radio, batterie, trousse, foulard, position du camp), verte ou rouge, avec pour chaque ligne rouge une phrase comme « Radio à 18 %. Insuffisant pour 4 jours. » ; le départ est bloqué dès qu'une ligne est rouge ; un équipement absent a une conséquence chiffrée
 - [x] Tests : tables de cas (`it.each`) pour chaque seuil, la somme des probabilités vaut 1, jamais plus de deux raisons, une ligne rouge bloque toujours le départ
 - [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
