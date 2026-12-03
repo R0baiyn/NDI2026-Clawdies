@@ -118,7 +118,7 @@ const HEX_PATTERN = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/;
 
 function channels(hex: Hex): [number, number, number] {
   const [, red = '0', green = '0', blue = '0'] = HEX_PATTERN.exec(hex) ?? [];
-  return [parseInt(red, 16), parseInt(green, 16), parseInt(blue, 16)];
+  return [Number.parseInt(red, 16), Number.parseInt(green, 16), Number.parseInt(blue, 16)];
 }
 
 /** Mélange deux couleurs : `t` = 0 donne `from`, `t` = 1 donne `to`. */
