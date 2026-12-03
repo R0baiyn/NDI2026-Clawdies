@@ -54,12 +54,12 @@ const MAX_STEP_SECONDS = 0.1;
 /** Le désert de `terrain.ts` est en kilomètres de carte : on l'agrandit en mètres de cabine. */
 const WORLD_SCALE = 120;
 /** Les dunes vues du sol sont moins exagérées que sur la carte : des croupes, pas des pointes. */
-const DUNE_RELIEF = 0.6;
+const DUNE_RELIEF = 0.4;
 const DUNES_BOUNDS: Bounds = { minX: -16, maxX: 16, minZ: -18, maxZ: 6 };
 const DUNES_COLUMNS = 128;
 const DUNES_ROWS = 96;
 /** Hauteur du sable sous le véhicule, dans la cabine (le plancher est à 0). */
-const GROUND_LEVEL = -1.1;
+const GROUND_LEVEL = -8;
 const FOG_NEAR = 120;
 const FOG_FAR = 2000;
 const SKY_RADIUS = 3000;
@@ -68,6 +68,8 @@ const STAR_COUNT = 600;
 const STARS_SEED = 2026;
 const SUN_DISTANCE = 2600;
 const SUN_RADIUS = 45;
+const CABIN_FILL = 0.7;
+const CABIN_FILL_COLOR = '#ffe2bf';
 
 /** Le moteur de rendu, remplaçable par un double dans les tests (celui de la carte suffit). */
 export type StageRenderer = MapRenderer;
@@ -308,7 +310,10 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
   const displays = options.displays.map((slot) => createDisplay(slot, bezels, bezelMaterial));
   for (const built of [...cabin, ...instruments.values()]) dash.add(built.root);
   for (const display of displays) dash.add(display.anchor);
-  scene.add(...world.objects, dash, camera);
+  // Lumière d'appoint venue de derrière le siège : le soleil est devant, la planche serait à contre-jour.
+  const fill = new DirectionalLight(new Color(CABIN_FILL_COLOR), CABIN_FILL);
+  fill.position.set(0, 2.2, 1.6);
+  scene.add(...world.objects, dash, camera, fill);
 
   // Le verre ne se vise pas : un clic sur la vitre d'un cadran vise ce qu'il y a derrière.
   const pickable = [...cabin, ...instruments.values()].flatMap((built) =>

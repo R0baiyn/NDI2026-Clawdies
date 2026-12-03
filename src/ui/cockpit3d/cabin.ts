@@ -19,7 +19,7 @@ export const DASH_MOUNT: { readonly position: Vec3; readonly rotation: Vec3 } = 
 
 /** Œil du pilote dans la cabine, et le point qu'il regarde au repos (un peu sous l'horizon). */
 export const EYE: Vec3 = [0, 1.4, 0];
-export const HOME_TARGET: Vec3 = [0, 1.22, -1];
+export const HOME_TARGET: Vec3 = [0, 1.15, -1];
 
 /** Rotation qui annule l'inclinaison de la planche : une pièce ainsi tournée est droite dans la cabine. */
 const UPRIGHT: Vec3 = [-DASH_TILT, 0, 0];
@@ -37,8 +37,8 @@ export function toDash([x, y, z]: Vec3): Vec3 {
   return [x - mx, dy * cos + dz * sin, -dy * sin + dz * cos];
 }
 
-const PANEL: PartMaterial = { color: '#2b2722', finish: 'matte' };
-const TRIM: PartMaterial = { color: '#1a1815', finish: 'matte' };
+const PANEL: PartMaterial = { color: '#3a352e', finish: 'matte' };
+const TRIM: PartMaterial = { color: '#24211d', finish: 'matte' };
 const FRAME: PartMaterial = { color: '#3a3631', finish: 'metal' };
 const WALL: PartMaterial = { color: '#4a4136', finish: 'matte' };
 const GLASS: PartMaterial = { color: '#c8dce8', finish: 'glass' };
@@ -55,8 +55,8 @@ function upright(name: string, size: Vec3, cabinPosition: Vec3, material: PartMa
 }
 
 /** Pare-brise : vitre inclinée vers l'avant, montants, traverse haute ; son bas repose sur la casquette. */
-const WINDSHIELD_RAKE = 0.55;
-const WINDSHIELD_HEIGHT = 0.75;
+const WINDSHIELD_RAKE = 0.5;
+const WINDSHIELD_HEIGHT = 0.62;
 const WINDSHIELD_WIDTH = 1.9;
 const WINDSHIELD_BASE: Vec3 = [0, 1.2, -0.95];
 /** Un point du pare-brise à `along` mètres de sa base, le long de sa pente (vers le haut et vers le pilote). */
@@ -73,17 +73,17 @@ export const CABIN: readonly InstrumentSpec[] = [
     position: [0, 0, 0],
     parts: [
       // La face de la planche affleure z = 0 : les instruments se posent dessus.
-      { name: 'panel', shape: { kind: 'box', size: [1.76, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
-      { name: 'lip', shape: { kind: 'box', size: [1.8, 0.04, 0.1] }, position: [0, -0.32, 0.02], material: TRIM },
+      { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
+      { name: 'lip', shape: { kind: 'box', size: [2.02, 0.04, 0.1] }, position: [0, -0.32, 0.02], material: TRIM },
       // Casquette : l'auvent qui protège les cadrans du soleil, en surplomb vers le pilote.
       {
         name: 'glareshield',
-        shape: { kind: 'box', size: [1.84, 0.035, 0.24] },
-        position: [0, 0.3, 0.07],
+        shape: { kind: 'box', size: [2.04, 0.03, 0.15] },
+        position: [0, 0.29, 0.05],
         rotation: [0.12, 0, 0],
         material: TRIM,
       },
-      { name: 'glareshield-edge', shape: { kind: 'box', size: [1.84, 0.05, 0.03] }, position: [0, 0.3, 0.19], material: TRIM },
+      { name: 'glareshield-edge', shape: { kind: 'box', size: [2.04, 0.04, 0.025] }, position: [0, 0.285, 0.12], material: TRIM },
     ],
   },
   {
@@ -103,8 +103,8 @@ export const CABIN: readonly InstrumentSpec[] = [
       upright('glass', [WINDSHIELD_WIDTH, WINDSHIELD_HEIGHT, 0.008], windshieldAt(WINDSHIELD_HEIGHT / 2), GLASS, WINDSHIELD_RAKE),
       upright('sill', [WINDSHIELD_WIDTH + 0.1, 0.06, 0.08], windshieldAt(0), FRAME, WINDSHIELD_RAKE),
       upright('header', [WINDSHIELD_WIDTH + 0.1, 0.08, 0.1], windshieldAt(WINDSHIELD_HEIGHT), FRAME, WINDSHIELD_RAKE),
-      upright('pillar-left', [0.07, WINDSHIELD_HEIGHT + 0.08, 0.09], windshieldAt(WINDSHIELD_HEIGHT / 2, -0.98), FRAME, WINDSHIELD_RAKE),
-      upright('pillar-right', [0.07, WINDSHIELD_HEIGHT + 0.08, 0.09], windshieldAt(WINDSHIELD_HEIGHT / 2, 0.98), FRAME, WINDSHIELD_RAKE),
+      upright('pillar-left', [0.05, WINDSHIELD_HEIGHT + 0.08, 0.07], windshieldAt(WINDSHIELD_HEIGHT / 2, -0.97), FRAME, WINDSHIELD_RAKE),
+      upright('pillar-right', [0.05, WINDSHIELD_HEIGHT + 0.08, 0.07], windshieldAt(WINDSHIELD_HEIGHT / 2, 0.97), FRAME, WINDSHIELD_RAKE),
     ],
   },
   {
@@ -112,10 +112,12 @@ export const CABIN: readonly InstrumentSpec[] = [
     label: 'Habitacle',
     position: [0, 0, 0],
     parts: [
-      upright('roof', [2.1, 0.05, 1.3], [0, 1.88, -0.05], WALL),
-      upright('wall-left', [0.05, 1.3, 1.6], [-1.05, 1.15, -0.2], WALL),
-      upright('wall-right', [0.05, 1.3, 1.6], [1.05, 1.15, -0.2], WALL),
+      upright('roof', [2.1, 0.05, 1.4], [0, 1.76, 0], WALL),
+      upright('wall-left', [0.05, 1.6, 1.6], [-1.02, 1, -0.2], WALL),
+      upright('wall-right', [0.05, 1.6, 1.6], [1.02, 1, -0.2], WALL),
       upright('floor', [2.1, 0.05, 1.6], [0, 0.3, -0.3], TRIM),
+      // Tablier sous la planche : ferme le plancher, on ne voit pas le sable sous le véhicule.
+      upright('footwell', [2.04, 0.5, 0.05], [0, 0.55, -0.92], TRIM),
     ],
   },
 ];
