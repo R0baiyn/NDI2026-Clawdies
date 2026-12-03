@@ -318,6 +318,7 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Pas fait** : rendu jamais vu (pas de scène avant S026 ; aperçu local refusé) ; textes imprimés très petits (lisibles après `lookAt`) ; pas de bouton « Je sors / Je suis rentré » sur la planche (restent sur l'écran `porte`).
 - **Contrat** : rien à changer ; manque seulement un texte dynamique sur une face, d'où la rampe de voyants du compas pour la distance (paliers 0,5/1/2/5/10 km, échelle imprimée).
 - **Révision D-032/D-033** : les cinq écrans sont des écrans d'appareils nommés (`label` : Carnet de tâches, Traceur de carte, Navigateur de la porte de sortie, Radio du QG, Ordinateur de bord), dessinés par la scène, ids inchangés ; nouvel instrument `view` (`pushButton` de `switches.ts`, valeur `null`, commande `classic`, étiquette « POSTE CLASSIQUE ») ; tests : labels non vides, `view` déclare `classic` portée par une pièce. `npm run check` vert (1910 tests).
+- **Correctif capot SOS** : le capot était `glass`, que la scène exclut du clic (le clic tombait sur le bouton, commande `press`) ; il est maintenant opaque, et levé à -1,5 rad pour dégager le bouton. Tests : fermé, il porte `cover`, passe devant le bouton et le recouvre ; levé, le bouton est dégagé.
 - **Plus tard** : 🧑 Dimitri : révisions du rendu (tailles, couleurs, plus de pièces).
 
 ## S023 révision 1 — Poste de pilotage : clic stable, instruments sans défilement — 2026-12-04 00h20

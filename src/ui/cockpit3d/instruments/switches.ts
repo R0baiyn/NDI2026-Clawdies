@@ -127,7 +127,8 @@ export interface SosConfig {
 
 const SOS_HINGE: Vec3 = [0, 0.038, 0.03];
 const COVER_DROP = 0.03;
-const COVER_OPEN = -1.3;
+/** Capot levé presque à plat vers le pilote : son ombre ne recouvre plus le bouton. */
+const COVER_OPEN = -1.5;
 const BUTTON_Z = { up: 0.014, pressed: 0.01 } as const;
 const BUTTON_COLORS: Readonly<Record<SosState, string>> = { ready: '#7a2018', armed: '#e04a38', sent: '#ff5a44' };
 const BUTTON_GLOW: Readonly<Record<SosState, number>> = { ready: 0, armed: 0.4, sent: 1 };
@@ -155,7 +156,8 @@ export function sosButton({ id, label, position }: SosConfig): Instrument<SosSta
     },
     { name: 'ring', shape: { kind: 'ring', inner: 0.02, outer: 0.028, depth: 0.012 }, position: [0, 0.008, 0.006], material: { color: COLORS.metal, finish: 'metal' } },
     { name: 'button', shape: { kind: 'cylinder', radius: 0.02, depth: 0.016 }, position: [0, 0.008, BUTTON_Z.up], material: { color: BUTTON_COLORS.ready, finish: 'lit' }, control: 'press' },
-    { name: 'cover', shape: { kind: 'box', size: [0.064, 0.06, 0.004] }, ...flap(SOS_HINGE, COVER_DROP, 0), material: { color: COLORS.danger, finish: 'glass' }, control: 'cover' },
+    // Opaque : la scène ne vise pas les pièces `glass`, un capot en verre laisserait le clic au bouton.
+    { name: 'cover', shape: { kind: 'box', size: [0.064, 0.06, 0.004] }, ...flap(SOS_HINGE, COVER_DROP, 0), material: { color: COLORS.danger, finish: 'matte' }, control: 'cover' },
     { name: 'cancel', shape: { kind: 'cylinder', radius: 0.008, depth: 0.01 }, position: [-0.015, -0.04, 0.005], material: { color: COLORS.steel, finish: 'lit' }, control: 'cancel' },
   ];
   const controls: Control[] = [

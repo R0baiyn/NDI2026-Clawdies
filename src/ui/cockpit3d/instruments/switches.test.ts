@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { instrumentProblems } from './check';
-import { COLORS } from './geometry';
+import { COLORS, halfExtent } from './geometry';
 import { pushButton, rotarySelector, sosButton, toggleSwitch, type SosState } from './switches';
 
 const mode = toggleSwitch<'pied' | 'qrx16'>({
@@ -94,6 +94,38 @@ describe('bouton SOS sous capot', () => {
     expect(sos.pose('sent').cover.rotation?.[0]).toBeLessThan(-1);
     const closed = sos.spec.parts.find((part) => part.name === 'cover');
     expect(closed?.position).toEqual(sos.pose('ready').cover.position);
+  });
+
+  /** Pièces du SOS dans une pose : centre, demi-étendue vue de face et face la plus proche du pilote. */
+  const placed = (state: SosState, name: 'cover' | 'button') => {
+    const part = sos.spec.parts.find((candidate) => candidate.name === name);
+    if (!part) throw new Error(`pièce absente : ${name}`);
+    const pose = sos.pose(state);
+    const at = (name === 'cover' ? pose.cover.position : pose.button.position) ?? [0, 0, 0];
+    const rotation = name === 'cover' ? pose.cover.rotation : undefined;
+    const [hx, hy] = halfExtent(part.shape, rotation);
+    const depth = part.shape.kind === 'box' ? part.shape.size[2] : part.shape.kind === 'cylinder' ? part.shape.depth : 0;
+    return { part, x: at[0], y: at[1], hx, hy, front: at[2] + depth / 2 };
+  };
+
+  it('capot fermé : il porte la commande cover, il est cliquable, devant le bouton et le recouvre', () => {
+    const cover = placed('ready', 'cover');
+    const button = placed('ready', 'button');
+    expect(cover.part.control).toBe('cover');
+    expect(button.part.control).toBe('press');
+    // la scène ne vise pas les pièces `glass` : un capot en verre laisserait le clic au bouton
+    expect(cover.part.material.finish).not.toBe('glass');
+    expect(cover.front).toBeGreaterThan(button.front);
+    expect(cover.x - cover.hx).toBeLessThanOrEqual(button.x - button.hx);
+    expect(cover.x + cover.hx).toBeGreaterThanOrEqual(button.x + button.hx);
+    expect(cover.y - cover.hy).toBeLessThanOrEqual(button.y - button.hy);
+    expect(cover.y + cover.hy).toBeGreaterThanOrEqual(button.y + button.hy);
+  });
+
+  it.each(['armed', 'sent'] as const)('capot levé (%s) : le bouton est dégagé', (state) => {
+    const cover = placed(state, 'cover');
+    const button = placed(state, 'button');
+    expect(cover.y - cover.hy).toBeGreaterThanOrEqual(button.y + button.hy);
   });
 
   it('allume le bouton en rouge et l’enfonce une fois envoyé, et allume Annuler', () => {
