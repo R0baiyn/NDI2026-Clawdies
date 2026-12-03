@@ -50,7 +50,7 @@ describe('main', () => {
 
     const shell = start(appRoot(), false);
 
-    expect(fetchSpy).toHaveBeenCalledWith('api/etat', expect.anything());
+    expect(fetchSpy).toHaveBeenCalledWith('api/etat/', expect.anything());
     shell.destroy();
   });
 });
