@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { activeAlerts } from '../../domain/alerts';
+import { MISSION } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
+import { overdueTasks } from '../../domain/tasks';
 import { hqReport } from '../../domain/vigilance';
+import { instantAtLocalHour } from '../clock';
 import { unstyled } from '../layout';
 import { renderScreen } from '../segments';
-import { screen, STATUS_REFERENCE_NOW } from './statut';
+import { screen } from './statut';
 
 const MINUTE = 60_000;
-const NOW = STATUS_REFERENCE_NOW;
+/** Minuit au Namib : aucune tâche en retard, seuls âge et scores jouent. */
+const NOW = instantAtLocalHour(0);
 
 const render = (state: SharedState, now = NOW) =>
   unstyled(renderScreen(screen, state, { now, base: 'https://h/' }));
@@ -69,10 +74,57 @@ describe('écran statut', () => {
     expect(render(initialState())).toContain('curl -d "texte=Tenez bon, on vous suit" ${B}qg/message/');
   });
 
-  it('explique que le retard des tâches se lit contre l’heure locale, hors de ce statut', () => {
-    const text = render(initialState());
-    expect(text).toContain('(hors tâches en retard, voir plus bas)');
-    expect(text).toContain("ne connaît pas l'heure du Namib (UTC+2)");
-    expect(text).toContain('citerne 8 h');
+  it('dit l’heure locale qu’il a utilisée', () => {
+    expect(render(initialState(), instantAtLocalHour(14))).toContain('à 14 h, heure du Namib (UTC+2)');
+  });
+});
+
+/** État où seules les tâches de `late` restent à faire. */
+function withLate(late: readonly string[], change: (state: SharedState) => void = () => undefined): SharedState {
+  const state = initialState();
+  for (const id of Object.keys(state.tasksDone)) state.tasksDone[id] = !late.includes(id);
+  change(state);
+  return state;
+}
+
+const TASK_IDS = MISSION.tasks.map((task) => task.id);
+const HOURS = [0, 7, 8, 9, 10, 14, 19, 20, 23];
+const LATE_SETS: readonly (readonly string[])[] = [[], ['citerne'], ['panneaux'], ['citerne', 'panneaux'], ['toile', 'journal'], ['citerne', 'sol', 'journal'], TASK_IDS];
+
+describe('écran statut à l’heure du Namib', () => {
+  it.each(HOURS.flatMap((hour) => LATE_SETS.map((late) => [hour, late] as const)))(
+    'compte les tâches en retard dans le statut de hqReport (%i h, %j à faire)',
+    (hour, late) => {
+      const now = instantAtLocalHour(hour);
+      for (const [reflexes, age] of [[null, 0], [80, 0], [10, 0], [80, 40], [80, 200]] as const) {
+        const state = withLate(late, (s) => {
+          s.vigilance.reflexes = reflexes;
+          s.lastSignOfLife = now - age * MINUTE;
+        });
+        expect(render(state, now)).toContain(`STAR COMMAND   ${hqReport(state, now).status} `);
+      }
+    },
+  );
+
+  it.each(HOURS)('liste les tâches en retard d’overdueTasks à %i h, et « aucune » sinon', (hour) => {
+    const now = instantAtLocalHour(hour);
+    const state = withLate(['citerne', 'toile', 'journal']);
+    const late = overdueTasks(state, now);
+    const text = render(state, now);
+    for (const task of MISSION.tasks) expect(text.includes(`  - ${task.title} (`)).toBe(late.includes(task));
+    expect(text.includes(`Tâches en retard à ${String(hour).padStart(2, '0')} h :\n  aucune`)).toBe(late.length === 0);
+  });
+
+  it.each([3, 14, 17, 19, 21, 23])('liste les alertes d’activeAlerts à %i h, avec leur commande d’acquittement', (hour) => {
+    const now = instantAtLocalHour(hour);
+    const state = initialState();
+    state.alertsAcknowledged.chaleur = true;
+    const active = activeAlerts(state, now);
+    const text = render(state, now);
+    for (const alert of MISSION.alerts) {
+      expect(text.includes(`curl -X POST ${'${B}'}alertes/${alert.id}/acquitter/`)).toBe(active.includes(alert));
+    }
+    expect(text).toContain('Alertes actives');
+    expect(text.includes(`à ${String(hour).padStart(2, '0')} h :\n  aucune\n\nMessage`)).toBe(active.length === 0);
   });
 });
