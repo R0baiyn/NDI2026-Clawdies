@@ -1,11 +1,12 @@
 /**
  * La planche de bord de Namib 121 : quels instruments, où, et où s'encastrent les écrans de texte.
- * Tout est dans le repère du contrat (`contract.d.ts`) : origine au centre, `x` à droite, `y` en
- * haut, planche utile de -0,8 à 0,8 en `x` et de -0,25 à 0,25 en `y`, mètres.
+ * Tout est dans le repère du contrat (`contract.d.ts`), en mètres, sur deux zones : la planche
+ * (`x` de -0,8 à 0,8, `y` de -0,25 à 0,25) et la console centrale sous elle (`x` de -0,35 à 0,35,
+ * `y` de -0,70 à -0,25).
  *
- *   haut  : jauges du camp · voyants du verdict · risque · compas · silence radio · voyants du QG · porte
- *   milieu: écrans de texte (tâches à gauche, verdict au centre, porte et QG à droite)
- *   bas   : commandes sous le verdict (durée, mode, SOS)
+ *   planche, haut : jauges du camp · voyants du verdict · risque · compas · silence radio · voyants du QG · porte
+ *   planche, bas  : écrans de texte `tache`, `carte`, `porte`, `qg`
+ *   console       : commandes (durée, mode, SOS) puis le grand écran `center`
  *
  * Les seuils, les zones et les libellés viennent de `src/domain/` et des calculs de S025 ; rien
  * n'est inventé ici.
@@ -28,8 +29,10 @@ import { lampInstrument } from './instruments/lamp';
 import { rotarySelector, sosButton, toggleSwitch, type Choice, type SosState } from './instruments/switches';
 import type { DisplaySlot, Instrument } from './contract';
 
-/** Planche utile : rien ne dépasse de ce rectangle. */
-export const USABLE_AREA: Bounds = { minX: -0.8, maxX: 0.8, minY: -0.25, maxY: 0.25 };
+/** La planche et la console : chaque instrument et chaque écran tient entièrement dans l'une des deux. */
+export const DASHBOARD_AREA: Bounds = { minX: -0.8, maxX: 0.8, minY: -0.25, maxY: 0.25 };
+export const CONSOLE_AREA: Bounds = { minX: -0.35, maxX: 0.35, minY: -0.7, maxY: -0.25 };
+export const ZONES: readonly Bounds[] = [DASHBOARD_AREA, CONSOLE_AREA];
 
 const NBSP = String.fromCodePoint(0xa0);
 
@@ -141,7 +144,7 @@ const choice = <V extends string>(value: V, label: string, tag: string): Choice<
 const duration = rotarySelector<OutingDuration>({
   id: 'duration',
   label: 'Durée',
-  position: [-0.14, -0.19, 0],
+  position: [-0.2, -0.335, 0],
   choices: OUTING_DURATIONS.map((value) => choice(value, DURATION_LABELS[value], DURATION_TAGS[value])),
 });
 
@@ -149,14 +152,14 @@ const duration = rotarySelector<OutingDuration>({
 const mode = toggleSwitch<OutingMode>({
   id: 'mode',
   label: 'Mode',
-  position: [0, -0.19, 0],
+  position: [0, -0.335, 0],
   choices: [
     choice(OUTING_MODES[0], MODE_LABELS[OUTING_MODES[0]], MODE_TAGS[OUTING_MODES[0]]),
     choice(OUTING_MODES[1], MODE_LABELS[OUTING_MODES[1]], MODE_TAGS[OUTING_MODES[1]]),
   ],
 });
 
-const sos = sosButton({ id: 'sos', label: 'SOS', position: [0.16, -0.19, 0] });
+const sos = sosButton({ id: 'sos', label: 'SOS', position: [0.2, -0.335, 0] });
 
 /**
  * Les instruments de la planche, par identifiant, avec le type de leur valeur :
@@ -199,12 +202,16 @@ export const INSTRUMENTS: readonly Instrument<never>[] = Object.values(COCKPIT);
 
 // ── Écrans de texte encastrés ─────────────────────────────────────────────
 
-/** Un écran par panneau permanent du poste (`PANELS` de S023) : le HTML de l'écran du même nom. */
+/**
+ * Un écran par panneau HTML du poste, à 1000 px par mètre : `center` (le grand écran central :
+ * verdict, mission, jeux), `tache`, `carte`, `porte` et `qg`, tous d'au moins 0,30 m de large.
+ */
 export const DISPLAYS: readonly DisplaySlot[] = [
-  { id: 'tache', position: [-0.52, -0.1, 0], size: [0.5, 0.3] },
-  { id: 'verdict', position: [0, -0.04, 0], size: [0.46, 0.18] },
-  { id: 'porte', position: [0.385, -0.1, 0], size: [0.24, 0.3] },
-  { id: 'qg', position: [0.64, -0.1, 0], size: [0.25, 0.3] },
+  { id: 'tache', position: [-0.585, -0.1, 0], size: [0.37, 0.28] },
+  { id: 'carte', position: [-0.195, -0.1, 0], size: [0.37, 0.28] },
+  { id: 'porte', position: [0.195, -0.1, 0], size: [0.37, 0.28] },
+  { id: 'qg', position: [0.585, -0.1, 0], size: [0.37, 0.28] },
+  { id: 'center', position: [0, -0.55, 0], size: [0.62, 0.26] },
 ];
 
 export const displayBounds = (slot: DisplaySlot): Bounds => slotBounds(slot.position, slot.size);

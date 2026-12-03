@@ -4,7 +4,7 @@ import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { RAID_DECISIONS } from '../../domain/verdict';
 import { instrumentProblems } from './instruments/check';
 import { isInside, overlaps, specBounds } from './instruments/geometry';
-import { COCKPIT, DISPLAYS, displayBounds, INSTRUMENTS, USABLE_AREA, type CockpitValues } from './panel';
+import { COCKPIT, DISPLAYS, displayBounds, INSTRUMENTS, ZONES, type CockpitValues } from './panel';
 
 const SAMPLES: { readonly [K in keyof CockpitValues]: readonly CockpitValues[K][] } = {
   energy: [null, 0, 55, 100, 250],
@@ -48,8 +48,15 @@ describe('planche de bord', () => {
     ...DISPLAYS.map((slot) => ({ id: slot.id, bounds: displayBounds(slot) })),
   ];
 
-  it.each(boxes)('$id reste dans la planche utile', ({ bounds }) => {
-    expect(isInside(bounds, USABLE_AREA)).toBe(true);
+  it.each(boxes)('$id tient entièrement dans la planche ou dans la console', ({ bounds }) => {
+    expect(ZONES.some((zone) => isInside(bounds, zone))).toBe(true);
+  });
+
+  it('les deux zones sont la planche et la console centrale sous elle', () => {
+    expect(ZONES).toEqual([
+      { minX: -0.8, maxX: 0.8, minY: -0.25, maxY: 0.25 },
+      { minX: -0.35, maxX: 0.35, minY: -0.7, maxY: -0.25 },
+    ]);
   });
 
   it('aucun instrument ni écran n’en recouvre un autre', () => {
@@ -66,8 +73,9 @@ describe('planche de bord', () => {
     );
   });
 
-  it('les écrans de texte portent l’identifiant d’un panneau du poste', () => {
-    expect(DISPLAYS.map((slot) => slot.id)).toEqual(['tache', 'verdict', 'porte', 'qg']);
+  it('les cinq écrans de texte portent l’identifiant d’un panneau du poste et restent lisibles', () => {
+    expect(DISPLAYS.map((slot) => slot.id).sort()).toEqual(['carte', 'center', 'porte', 'qg', 'tache']);
+    expect(DISPLAYS.every((slot) => slot.size[0] >= 0.3 && slot.size[1] >= 0.2)).toBe(true);
   });
 
   it('la durée et le mode disent leur valeur en toutes lettres', () => {

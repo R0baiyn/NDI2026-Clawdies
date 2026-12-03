@@ -49,7 +49,7 @@ export function toggleSwitch<V extends string>({ id, label, position, choices }:
   const capPose = (value: V) => lever(LEVER_PIVOT, LEVER_LENGTH * 2, tilt(value));
 
   const parts: PartSpec[] = [
-    { name: 'plate', shape: { kind: 'box', size: [0.06, 0.1, 0.01] }, position: [0, 0, -0.005], material: { color: COLORS.case, finish: 'matte', face: [captionFace(label, -0.86, 0.14)] } },
+    { name: 'plate', shape: { kind: 'box', size: [0.06, 0.1, 0.01] }, position: [0, 0, -0.005], material: { color: COLORS.case, finish: 'matte', face: [captionFace(label, -0.86, 0.23)] } },
     tagPart('tag-up', up, [0, 0.03, 0.002], 0.05),
     tagPart('tag-down', down, [0, -0.03, 0.002], 0.05),
     { name: 'collar', shape: { kind: 'ring', inner: 0.005, outer: 0.012, depth: 0.008 }, position: [0, 0, 0.004], material: { color: COLORS.metal, finish: 'metal' } },
@@ -148,8 +148,8 @@ export function sosButton({ id, label, position }: SosConfig): Instrument<SosSta
         color: COLORS.case,
         finish: 'matte',
         face: [
-          { kind: 'text', text: 'SOS', x: 0, y: 0.86, size: 0.16, color: COLORS.danger },
-          { kind: 'text', text: 'ANNULER', x: 0.3, y: -0.78, size: 0.1, color: COLORS.print },
+          { kind: 'text', text: 'SOS', x: 0, y: 0.86, size: 0.22, color: COLORS.danger },
+          { kind: 'text', text: 'ANNULER', x: 0.3, y: -0.78, size: 0.14, color: COLORS.print },
         ],
       },
     },
