@@ -15,7 +15,7 @@ Faire vivre le cockpit 3D (D-031) : les aiguilles suivent l'état partagé, un c
 - [x] `proxies.ts` : pour chaque commande, un vrai bouton HTML masqué à l'œil mais pas aux lecteurs d'écran ; le focus clavier met l'instrument en avant (`highlight`, `lookAt`), Entrée ou Espace presse ; une zone `aria-live` dit la valeur quand elle change (`describe`)
 - [x] `displays.ts` : plaque les panneaux HTML existants du poste de S023 sur les écrans encastrés (`onDisplayMove` → `transform`), lisibles et cliquables ; ce que les objets 3D montrent déjà n'y est plus dessiné en double
 - [x] `mount.ts` : `mountCockpit3d(shell, context, { createStage, panel })` — s'abonne au store, pose les instruments à chaque changement, relie presses et actions, rend un nettoyage complet ; si la fabrique rend `null`, ne fait rien
-- [ ] `src/main.ts` : dans `decorate`, seulement en coque `cockpit`, par import dynamique ; le décor de S024 derrière les panneaux reste le repli
+- [x] `src/main.ts` : dans `decorate`, seulement en coque `cockpit`, par import dynamique ; le décor de S024 derrière les panneaux reste le repli
 - [ ] D'abord contre des doublures du contrat ; quand S026 et S027 sont sur `main`, fusionner `origin/main`, brancher la vraie scène et la vraie planche, revérifier à l'œil à 1440×900 et 1920×1080
 - [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, clavier seul de bout en bout
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
