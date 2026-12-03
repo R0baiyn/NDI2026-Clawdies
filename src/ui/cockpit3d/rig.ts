@@ -1,6 +1,6 @@
 /**
- * La caméra du pilote, en calculs purs : le regard suit la souris dans des limites, se penche vers
- * un instrument ou un écran, revient à la vue d'ensemble, toujours amorti. En mouvement réduit,
+ * La caméra du pilote, en première personne et en calculs purs (D-032) : la tête suit la souris dans
+ * des limites, se tourne vers un appareil, revient au regard libre, toujours amortie. En mouvement réduit,
  * le regard ne suit pas la souris et chaque changement de vue est immédiat.
  * Repère de la cabine (voir `cabin.ts`), en mètres et en radians.
  */
@@ -18,10 +18,10 @@ export interface Aim {
   readonly pitch: number;
 }
 
-/** On tourne la tête, sans se retourner : de quoi balayer le pare-brise, la planche et, en bas, la console. */
-export const AIM_LIMITS = { yaw: 0.5, up: 0.22, down: 0.45 } as const;
-/** Part du chemin vers l'objet regardé que l'œil parcourt en se penchant, et distance minimale. */
-export const LEAN = 0.55;
+/** On tourne la tête, sans se retourner (±35° en lacet, ±20° en tangage) : pare-brise, planche et console. */
+export const AIM_LIMITS = { yaw: 0.61, up: 0.35, down: 0.35 } as const;
+/** Part du chemin vers l'objet regardé que l'œil parcourt : la tête tourne et s'avance à peine. */
+export const LEAN = 0.2;
 export const MIN_DISTANCE = 0.32;
 /** Vitesse de l'amortissement, par seconde : environ 0,3 s pour faire l'essentiel du chemin. */
 const DAMPING_RATE = 8;

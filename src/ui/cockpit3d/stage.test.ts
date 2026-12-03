@@ -2,16 +2,15 @@
 import { Texture, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HIGHLIGHT_COLOR } from './build';
-import type { DisplaySlot, InstrumentSpec, StageOptions } from './contract';
+import type { DisplayContent, DisplaySlot, InstrumentSpec, StageOptions } from './contract';
+import { drawScreen, screenSize, type ScreenContext } from './screen';
 import {
   canvasFacePainter,
+  canvasScreen,
   createStage,
-  cssMatrix,
-  DISPLAY_PX_PER_METER,
-  homography,
   localHour,
   mountStage,
-  type Quad,
+  type ScreenFactory,
   type StageDeps,
   type StageRenderer,
 } from './stage';
@@ -43,9 +42,29 @@ const gauge: InstrumentSpec = {
   ],
 };
 const screens: DisplaySlot[] = [
-  { id: 'log', position: [-0.4, 0, 0.005], size: [0.3, 0.16] },
-  { id: 'side', position: [0.6, 0.1, 0.005], rotation: [0, -0.3, 0], size: [0.2, 0.12] },
+  { id: 'log', label: 'Journal', position: [-0.4, 0, 0.005], size: [0.3, 0.16] },
+  { id: 'side', label: 'Côté', position: [0.6, 0.1, 0.005], rotation: [0, -0.3, 0], size: [0.2, 0.12] },
 ];
+
+/** Contexte 2D d'écran simulé : retient les textes écrits ; chaque caractère mesure 0,6 fois la police. */
+function screenContext() {
+  const texts: string[] = [];
+  const noop = () => undefined;
+  const context = {
+    font: '10px x',
+    measureText: (text: string) => ({ width: text.length * 0.6 * Number.parseInt(context.font.split('px')[0]?.split(' ').at(-1) ?? '10', 10) }),
+    fillText: (text: string) => texts.push(text),
+    fillRect: noop,
+    strokeRect: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    arc: noop,
+    fill: noop,
+    stroke: noop,
+  };
+  return { context: context as unknown as ScreenContext, texts };
+}
 
 /** Tous les descendants d'un objet. */
 const descendants = (object: Object3D): Object3D[] => object.children.flatMap((child) => [child, ...descendants(child)]);
@@ -107,7 +126,12 @@ function setup(overrides: Partial<StageOptions> = {}) {
   const renderer = fakeRenderer();
   const { state, loop, tick } = fakeLoop();
   const onPress = vi.fn();
-  const onDisplayMove = vi.fn();
+  const surfaces: ReturnType<typeof screenContext>[] = [];
+  const createScreen: ScreenFactory = () => {
+    const surface = screenContext();
+    surfaces.push(surface);
+    return { context: surface.context, texture: new Texture() };
+  };
   const stage = mountStage(
     {
       host,
@@ -116,10 +140,9 @@ function setup(overrides: Partial<StageOptions> = {}) {
       now: () => new Date(2026, 11, 4, 14, 30).getTime(),
       reducedMotion: false,
       onPress,
-      onDisplayMove,
       ...overrides,
     },
-    { createRenderer: () => renderer, loop, paintFace: () => new Texture() },
+    { createRenderer: () => renderer, loop, paintFace: () => new Texture(), createScreen },
   );
   if (!stage) throw new Error('scène attendue');
   const canvas = host.querySelector('canvas') as HTMLCanvasElement;
@@ -133,20 +156,30 @@ function setup(overrides: Partial<StageOptions> = {}) {
     const point = part(name).getWorldPosition(new Vector3()).project(last().camera);
     return { clientX: ((point.x + 1) / 2) * WIDTH, clientY: ((1 - point.y) / 2) * HEIGHT };
   };
-  return { host, canvas, stage, renderer, state, tick, onPress, onDisplayMove, last, part, onScreen };
+  const glass = (id: string) => descendants(last().scene).find((object) => object.userData.display === id) as Mesh;
+  /** Où apparaît un point d'un écran donné en pixels de son canevas. */
+  const onDisplay = (id: string, x: number, y: number) => {
+    const slot = screens.find((candidate) => candidate.id === id) as DisplaySlot;
+    const size = screenSize(...slot.size);
+    const local = new Vector3((x / size.width - 0.5) * slot.size[0], (0.5 - y / size.height) * slot.size[1], 0);
+    const point = local.applyMatrix4(glass(id).matrixWorld).project(last().camera);
+    return { clientX: ((point.x + 1) / 2) * WIDTH, clientY: ((1 - point.y) / 2) * HEIGHT };
+  };
+  return { host, canvas, stage, renderer, state, tick, onPress, surfaces, last, part, onScreen, glass, onDisplay };
 }
 
 describe('montage', () => {
   it('rend null sans WebGL et ne laisse rien dans la page', () => {
     const host = document.createElement('div');
     const stage = mountStage(
-      { host, instruments: [gauge], displays: [], now: () => 0, reducedMotion: false, onPress: vi.fn(), onDisplayMove: vi.fn() },
+      { host, instruments: [gauge], displays: [], now: () => 0, reducedMotion: false, onPress: vi.fn() },
       {
         createRenderer: () => {
           throw new Error('pas de WebGL');
         },
         loop: fakeLoop().loop,
         paintFace: () => new Texture(),
+        createScreen: () => ({ context: null, texture: new Texture() }),
       },
     );
     expect(stage).toBeNull();
@@ -156,7 +189,7 @@ describe('montage', () => {
   it('rend null avec la vraie fabrique quand le navigateur n’a pas WebGL', () => {
     const host = document.createElement('div');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const stage = createStage({ host, instruments: [], displays: [], now: () => 0, reducedMotion: false, onPress: vi.fn(), onDisplayMove: vi.fn() });
+    const stage = createStage({ host, instruments: [], displays: [], now: () => 0, reducedMotion: false, onPress: vi.fn() });
     expect(stage).toBeNull();
   });
 
@@ -237,24 +270,30 @@ describe('visée', () => {
 describe('caméra', () => {
   const distanceTo = (eye: Vector3, target: Vector3) => eye.distanceTo(target);
 
-  it('se penche vers un instrument, puis revient', () => {
+  /** Où un point du monde tombe dans la vue (coordonnées normalisées, 0 au centre). */
+  const inView = (point: Vector3, camera: PerspectiveCamera) => point.clone().project(camera);
+
+  it('tourne la tête vers un instrument, puis rend le regard', () => {
     const { stage, tick, last, part } = setup();
     const home = last().eye.clone();
     const target = part('case').getWorldPosition(new Vector3());
     stage.lookAt('gauge');
     for (let time = 16; time < 3000; time += 16) tick(time);
-    expect(distanceTo(last().eye, target)).toBeLessThan(distanceTo(home, target) * 0.6);
+    const centered = inView(target, last().camera);
+    expect(Math.hypot(centered.x, centered.y)).toBeLessThan(0.01);
+    expect(distanceTo(last().eye, target)).toBeLessThan(distanceTo(home, target));
     stage.lookAt(null);
     for (let time = 3000; time < 6000; time += 16) tick(time);
     expect(last().eye.distanceTo(home)).toBeLessThan(1e-3);
   });
 
-  it('se penche vers un écran encastré, et ignore une cible inconnue', () => {
-    const { stage, tick, last } = setup();
+  it('tourne la tête vers un écran d’appareil, et ignore une cible inconnue', () => {
+    const { stage, tick, last, glass } = setup();
     const home = last().eye.clone();
     stage.lookAt('log');
     for (let time = 16; time < 2000; time += 16) tick(time);
-    expect(last().eye.distanceTo(home)).toBeGreaterThan(0.1);
+    const centered = inView(glass('log').getWorldPosition(new Vector3()), last().camera);
+    expect(Math.hypot(centered.x, centered.y)).toBeLessThan(0.01);
     stage.lookAt('inconnu');
     for (let time = 2000; time < 5000; time += 16) tick(time);
     expect(last().eye.distanceTo(home)).toBeLessThan(1e-3);
@@ -277,45 +316,89 @@ describe('caméra', () => {
   });
 });
 
-describe('écrans encastrés', () => {
-  const MATRIX = /^matrix3d\(([^)]+)\)$/;
+describe('écrans d’appareil', () => {
+  const content: DisplayContent = {
+    title: 'Journal',
+    lines: [
+      { kind: 'text', text: 'Citerne à vérifier', tone: 'warn' },
+      { kind: 'meter', label: 'Eau', ratio: 0.6, text: '60 %' },
+      { kind: 'button', control: 'done', label: 'Fait' },
+    ],
+  };
+  /** Le rectangle du bouton « done » sur le canevas de l'écran `log`. */
+  const doneButton = () => {
+    const size = screenSize(0.3, 0.16);
+    const [button] = drawScreen(screenContext().context, size, content);
+    if (!button) throw new Error('bouton attendu');
+    return button;
+  };
 
-  it('donne à chaque écran déclaré une transformation matrix3d finie', () => {
-    const { onDisplayMove } = setup();
-    const ids = new Set(onDisplayMove.mock.calls.map(([id]) => id));
-    expect(ids).toEqual(new Set(['log', 'side']));
-    for (const [, transform] of onDisplayMove.mock.calls) {
-      const values = (MATRIX.exec(transform as string)?.[1] ?? '').split(',').map(Number);
-      expect(values).toHaveLength(16);
-      expect(values.every(Number.isFinite)).toBe(true);
-    }
+  it('dessine chaque écran à vide, titré du nom de l’appareil, sans élément HTML sur le canevas', () => {
+    const { host, surfaces } = setup();
+    expect(surfaces.map((surface) => surface.texts)).toEqual([['JOURNAL'], ['CÔTÉ']]);
+    expect(host.children).toHaveLength(1);
   });
 
-  it('plaque l’écran sous les coins projetés de son cadre', () => {
-    const { onDisplayMove, last } = setup();
-    const transform = onDisplayMove.mock.calls.filter(([id]) => id === 'log').at(-1)?.[1] as string;
-    const m = (MATRIX.exec(transform)?.[1] ?? '').split(',').map(Number);
-    const at = (x: number, y: number) => {
-      const w = (m[3] as number) * x + (m[7] as number) * y + (m[15] as number);
-      return [((m[0] as number) * x + (m[4] as number) * y + (m[12] as number)) / w, ((m[1] as number) * x + (m[5] as number) * y + (m[13] as number)) / w];
-    };
-    // Le coin bas droit de l'élément (300 × 160 px) tombe à droite et sous son coin haut gauche, dans la vue.
-    const [left, top] = at(0, 0) as [number, number];
-    const [right, bottom] = at(0.3 * DISPLAY_PX_PER_METER, 0.16 * DISPLAY_PX_PER_METER) as [number, number];
-    expect(right).toBeGreaterThan(left);
-    expect(bottom).toBeGreaterThan(top);
-    for (const value of [left, right]) expect(value).toBeGreaterThan(0);
-    for (const value of [left, right]) expect(value).toBeLessThan(WIDTH);
-    expect(last()).toBeDefined();
-  });
-
-  it('se recalcule quand la vue bouge', () => {
-    const { stage, tick, onDisplayMove } = setup();
-    const before = onDisplayMove.mock.calls.length;
-    stage.lookAt('log');
+  it('dessine chaque ligne du contenu, et ne redessine pas un contenu identique', () => {
+    const { stage, surfaces, tick, renderer } = setup();
+    const log = surfaces[0] as ReturnType<typeof screenContext>;
+    stage.setDisplay('log', content);
+    expect(log.texts.slice(1)).toEqual(['JOURNAL', 'Citerne à vérifier', 'Eau', '60 %', 'Fait']);
     tick(16);
+    const frames = renderer.frames.length;
+    stage.setDisplay('log', { ...content, lines: [...content.lines] });
+    expect(log.texts).toHaveLength(6);
     tick(32);
-    expect(onDisplayMove.mock.calls.length).toBeGreaterThan(before);
+    expect(renderer.frames).toHaveLength(frames);
+    expect(() => stage.setDisplay('inconnu', content)).not.toThrow();
+  });
+
+  it('un clic sur un bouton d’écran appelle onPress(écran, commande), un clic à côté rien', () => {
+    const { stage, canvas, onPress, onDisplay } = setup();
+    stage.setDisplay('log', content);
+    const button = doneButton();
+    canvas.dispatchEvent(new MouseEvent('click', onDisplay('log', button.x + 4, button.y + button.height / 2)));
+    expect(onPress).toHaveBeenCalledExactlyOnceWith('log', 'done');
+    canvas.dispatchEvent(new MouseEvent('click', onDisplay('log', button.x + 4, button.y - 4)));
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('montre la main au survol d’un bouton d’écran seulement', () => {
+    const { stage, canvas, onDisplay } = setup();
+    stage.setDisplay('log', content);
+    const button = doneButton();
+    canvas.dispatchEvent(new MouseEvent('pointermove', onDisplay('log', button.x + 4, button.y + 4)));
+    expect(canvas.style.cursor).toBe('pointer');
+    canvas.dispatchEvent(new MouseEvent('pointermove', onDisplay('log', 4, 4)));
+    expect(canvas.style.cursor).toBe('');
+  });
+
+  it('redessine l’écran mis en avant, et lui seul', () => {
+    const { stage, surfaces } = setup();
+    const [log, side] = surfaces as [ReturnType<typeof screenContext>, ReturnType<typeof screenContext>];
+    stage.setDisplay('log', content);
+    const drawn = log.texts.length;
+    stage.highlight('log', 'done');
+    expect(log.texts.length).toBeGreaterThan(drawn);
+    expect(side.texts).toHaveLength(1);
+    stage.setDisplay('log', content);
+    stage.highlight(null);
+    expect(log.texts.length).toBeGreaterThan(drawn + 5);
+  });
+
+  it('ne dessine rien sans contexte 2D', () => {
+    const host = document.createElement('div');
+    const stage = mountStage(
+      { host, instruments: [], displays: screens, now: () => 0, reducedMotion: true, onPress: vi.fn() },
+      {
+        createRenderer: () => fakeRenderer(),
+        loop: fakeLoop().loop,
+        paintFace: () => new Texture(),
+        createScreen: () => ({ context: null, texture: new Texture() }),
+      },
+    );
+    expect(() => stage?.setDisplay('log', content)).not.toThrow();
+    stage?.destroy();
   });
 });
 
@@ -372,45 +455,15 @@ describe('calculs de la scène', () => {
     expect(localHour(new Date(2026, 11, 4, 14, 30).getTime())).toBe(14.5);
   });
 
-  it.each<[string, Quad]>([
-    [
-      'un rectangle déplacé',
-      [
-        [10, 20],
-        [110, 20],
-        [110, 70],
-        [10, 70],
-      ],
-    ],
-    [
-      'un trapèze en perspective',
-      [
-        [0, 0],
-        [200, 30],
-        [180, 120],
-        [20, 100],
-      ],
-    ],
-  ])('envoie les coins du rectangle sur ceux de %s', (_, quad) => {
-    const m = homography(100, 50, quad);
-    const at = (x: number, y: number) => {
-      const w = (m[3] as number) * x + (m[7] as number) * y + (m[15] as number);
-      return [((m[0] as number) * x + (m[4] as number) * y + (m[12] as number)) / w, ((m[1] as number) * x + (m[5] as number) * y + (m[13] as number)) / w];
-    };
-    [at(0, 0), at(100, 0), at(100, 50), at(0, 50)].forEach((point, index) => {
-      expect(point[0]).toBeCloseTo(quad[index]?.[0] as number, 6);
-      expect(point[1]).toBeCloseTo(quad[index]?.[1] as number, 6);
-    });
-  });
-
-  it('écrit la matrice CSS, ou cache l’écran si un coin est perdu', () => {
-    expect(cssMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 0, 1])).toBe('matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,5,6,0,1)');
-    expect(cssMatrix([Number.NaN, ...Array.from({ length: 15 }, () => 0)])).toBe('matrix3d(0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1)');
-  });
-
   it('dessine les faces au canevas du document, en couleurs sRGB', () => {
     const texture = canvasFacePainter(document)([], '#000000', 2);
     expect(texture.colorSpace).toBe('srgb');
     texture.dispose();
+  });
+
+  it('donne à chaque écran un canevas du document à sa taille, en couleurs sRGB', () => {
+    const surface = canvasScreen(document)({ width: 320, height: 200 });
+    expect(surface.texture.colorSpace).toBe('srgb');
+    surface.texture.dispose();
   });
 });
