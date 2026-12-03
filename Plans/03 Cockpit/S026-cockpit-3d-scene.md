@@ -1,8 +1,8 @@
 # S026 — Cockpit 3D : scène, cabine, caméra
 
 > Catégorie 03 Cockpit · Modèle : Opus · Effort : élevé · Risque : élevé · Dépend de : S023, S024 · Taille : L · Humain : 🧑 avis de Dimitri sur le rendu (non bloquant)
-> Fichiers touchés : `src/ui/cockpit3d/stage.ts`, `build.ts`, `cabin.ts`, `rig.ts`, `face.ts` et leurs tests ; `src/ui/cockpit3d/contract.d.ts` ; `src/ui/map/three.d.ts`
-> Tests : `npx vitest run src/ui/cockpit3d/stage.test.ts src/ui/cockpit3d/build.test.ts src/ui/cockpit3d/cabin.test.ts src/ui/cockpit3d/rig.test.ts src/ui/cockpit3d/face.test.ts`
+> Fichiers touchés : `src/ui/cockpit3d/stage.ts`, `build.ts`, `cabin.ts`, `rig.ts`, `face.ts`, `screen.ts` et leurs tests ; `src/ui/cockpit3d/contract.d.ts` ; `src/ui/map/three.d.ts`
+> Tests : `npx vitest run src/ui/cockpit3d/stage.test.ts src/ui/cockpit3d/build.test.ts src/ui/cockpit3d/cabin.test.ts src/ui/cockpit3d/rig.test.ts src/ui/cockpit3d/face.test.ts src/ui/cockpit3d/screen.test.ts`
 
 ## But
 Sur grand écran, Namib 121 est une **vraie scène 3D vue depuis le siège du pilote** (D-031, décision de Dimitri) : le désert derrière le pare-brise, une cabine, un tableau de bord couvert d'objets réels qu'on regarde, survole et clique. Ce plan fait la scène ; les instruments viennent de S027, le pilotage de S028.
@@ -37,3 +37,17 @@ Sur grand écran, Namib 121 est une **vraie scène 3D vue depuis le siège du pi
 
 ## Passage de relais (→ PROGRESS.md)
 Tout écart au contrat, la place exacte de la planche de bord et des écrans, le coût en images par seconde, ce qui reste à embellir.
+
+## Révision D-032 / D-033 (fait foi sur ce qui précède)
+Décision de Dimitri : cockpit en **première personne**, affichages **dessinés dans la scène**. L'étape `onDisplayMove` de `stage.ts` et le critère `matrix3d(...)` sont retirés (raison : D-032, plus de HTML plaqué) ; « écran encastré » se lit « écran d'appareil ».
+
+- [ ] Fusionner `origin/main` (contrat révisé, D-033) ; retirer `onDisplayMove`, l'homographie et les matrices CSS
+- [ ] `screen.ts` (pur, contexte 2D injecté comme `face.ts`) : met en page et dessine un `DisplayContent` — titre, textes repliés aux mots, barres de niveau, tracé, filets, boutons ; rend le rectangle de chaque bouton ; ce qui dépasse est coupé proprement
+- [ ] `stage.ts` : chaque `DisplaySlot` est un appareil (boîtier, écran lumineux) dont la face est une texture de canevas ; `setDisplay` ne redessine que si le contenu change ; visée par coordonnées UV : un clic sur un bouton d'écran appelle `onPress(écran, commande)`, le survol donne le curseur main, `highlight(écran, commande)` entoure le bouton
+- [ ] Première personne : œil à la place du pilote assis ; la souris tourne la tête dans des limites (de l'ordre de ±35° en lacet, ±20° en tangage), `lookAt` tourne la tête vers un appareil ; à 1440×900 chaque écran se lit sans se pencher ; une vitre (pare-brise, vitres latérales) montre la planète aride
+- [ ] Revérifier : tests ciblés, `npm run check`, à l'œil ; PROGRESS, push, PR
+
+Critères ajoutés :
+- Un test prouve que `setDisplay` dessine chaque ligne du contenu sur le canevas de son écran, ne redessine pas un contenu identique, et qu'un clic dans le rectangle d'un bouton d'écran appelle `onPress(écran, commande)` (un clic à côté n'appelle rien).
+- Un test prouve qu'un texte trop long est replié sans sortir de l'écran.
+- La scène ne pose aucun élément HTML au-dessus de son canevas.
