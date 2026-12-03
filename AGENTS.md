@@ -1,47 +1,99 @@
-# AGENTS.md — Équipe Clawdies, Nuit de l'Info 2026
+# AGENTS.md — Clawdies, Nuit de l'Info 2026
 
-Ce fichier est lu par **toutes les IA de l'équipe** (Cursor le lit tout seul, Claude Code via `CLAUDE.md`).
-Gardez-le court et à jour : c'est la mémoire commune du projet. Une décision prise sur Discord = une ligne ici.
+Lu par **toutes les IA de l'équipe** (Cursor directement, Claude Code via `CLAUDE.md`). Court et à jour.
 
-## Contexte
+**Namib 121** (nom de travail) : le cockpit numérique de poche d'un explorateur seul dans le désert du Namib (sujet NDI 2018, rejoué pour la 20e édition). Il l'aide à décider de partir ou non, à vérifier son paquetage, à enchaîner ses tâches et à rester suivi par le QG, même épuisé. Livrable final : le site en ligne sur le serveur de l'IUT (navigateur **et** `curl`), dépôt GitHub public au Quality Gate vert, pour le **vendredi 4 décembre à 8h01**. Vision : [PLAN.md](PLAN.md).
 
-- Événement : Nuit de l'Info 2026 — une nuit, rendu au petit matin. **La vitesse et un rendu qui marche passent avant la perfection.**
-- Sujet : _à remplir au lancement_
-- Défis choisis : _à remplir (nom du défi → qui s'en occupe)_
-- URL de déploiement : _à remplir_
+## 0. Règles de session — à lire d'abord
 
-## Stack
+1. Tu démarres avec **un plan** : `Plans/<NN Catégorie>/SNNN-*.md`. Lis seulement : ce fichier, **ton plan**, les **3 dernières entrées** de `Docs/PROGRESS.md`, et les fichiers ou sections que ton plan nomme.
+2. **N'ouvre pas les autres fichiers de `Plans/`** (ni `ORCHESTRATOR.md`, ni tout `PLAN.md`).
+3. **Coche chaque case de ton plan dès qu'elle est faite**, une par une, jamais par lots, puis synchronise le tracker (voir Tracker). Un plan interrompu reprend à sa première case vide.
+4. **Reste dans ton périmètre.** Les idées hors plan vont dans `Docs/PROGRESS.md` (« Plus tard »), pas dans le code.
+5. **N'invente rien** : vérifie dans le code et les docs. S'il manque un fait, demande à l'**orchestrateur** si c'est lui qui t'a lancé (jamais directement à l'humain), sinon à l'humain. **Avance sans déranger l'humain** : décide d'après le code, les docs et `Docs/DECISIONS.md`, note ton choix, continue. Ne t'arrête que pour une étape 🧑, une action irréversible ou visible de l'extérieur, ou une décision qui change le but.
+6. **Qualité du code** : applique `.claude/skills/code-principles/SKILL.md` (KISS > DRY > SOLID) au code que tu écris ou touches, et relis ton diff avec avant de committer.
+7. **Prouve en exécutant** (`.claude/skills/verify/SKILL.md`) : tests de la zone pendant le travail, `npm run check` avant chaque commit.
+8. **3 essais** : le même contrôle échoue encore après 3 corrections → arrête d'éditer et rapporte ce qui échoue, ce que tu as tenté, quelle hypothèse est peut-être fausse.
+9. **N'affaiblis jamais un juge** : pas de test supprimé, sauté ou assoupli, pas de seuil baissé, pas de critère de fin modifié, sauf raison écrite dans ton entrée PROGRESS.
+10. **Fin de session** : (a) critères de fin vérifiés **par commande** ; (b) entrée dans `Docs/PROGRESS.md` (≤ 15 lignes : fait, vérifié comment, pas fait, plus tard) ; (c) `Docs/DECISIONS.md` si une décision engage les plans suivants ; (d) coche ta ligne dans `Plans/INDEX.md` ; (e) commit, push de ta branche et PR (§6) ; (f) court rapport : fait, pas fait, ce que l'humain ou l'orchestrateur doit faire.
+11. **Langues** : réponds en français. Docs, commentaires, messages de commit et textes de l'interface en français. Identifiants de code en anglais.
 
-_À remplir dès qu'elle est choisie (langage, framework, comment lancer, comment déployer)._
+**Tracker** https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR — après chaque case cochée : `ArtifactData update` (à charger une fois : ToolSearch `select:ArtifactData`), `collection: "plans"`, `doc_id: "SNNN"`, `data: {"status": "running"|"done", "items": [{"text", "done"} pour chaque case, dans l'ordre], "updated": ISO}`, `if_version` = version de ton écriture précédente (la première fois, un `get`). En cas d'échec (autre compte Claude, autre outil) continue et dis-le dans ton rapport : le fichier du plan fait foi.
+
+## 1. Arborescence
 
 ```
-# installer :
-# lancer en local :
-# déployer :
+src/domain/   règles pures (verdict, paquetage, tâches, jauges, vigilance, jeux) — ne dépend de rien
+src/term/     rendu texte 80 colonnes pour curl (dépend de domain)
+src/ui/       écrans web, mascotte, 3D (dépend de domain et store)
+src/store/    accès à l'état partagé (HTTP vers le serveur, mémoire pour les tests)
+server/       PHP minimal du serveur IUT : stockage de l'état et envoi des écrans pré-rendus
+public/       images, sons, polices
+Plans/ Docs/  plans de session, journaux PROGRESS et DECISIONS
+.github/workflows/  ci.yml (nos contrôles de PR) + call-tps-challenge.yml (Toyota)
 ```
+Ne jamais modifier : `.github/workflows/call-tps-challenge.yml` (fichier Toyota, vérifié par empreinte : la moindre modification disqualifie), les PDF du sujet.
 
-## Règles pour les IA (et les humains)
+## 2. Faits
 
-1. **Ne jamais casser `main`.** `main` doit toujours se lancer et pouvoir être déployé. Travailler sur une branche `prenom/sujet`, ouvrir une PR, la fusionner vite.
-2. **Petits changements.** Une PR = une fonctionnalité ou un correctif. Pas de gros refactor sans en parler sur Discord.
-3. **Ne pas toucher au travail des autres** sans prévenir : regarder qui est dessus (tableau ci-dessous).
-4. **Pas de nouvelle dépendance ou de changement de stack** sans accord de l'équipe.
-5. **Pas de secrets dans le dépôt** (clés d'API, mots de passe) : utiliser `.env`, qui est ignoré par git, et un `.env.example`.
-6. **Tester avant de pousser** : au minimum lancer l'app et vérifier que la page / la fonctionnalité marche.
-7. **Code et commentaires** : noms clairs, commentaires seulement là où c'est utile. Messages de commit courts, en français.
-8. **Accessibilité et éco-conception** comptent souvent dans les défis de la NDI : HTML sémantique, contrastes, textes alternatifs, pages légères.
-9. En cas de doute sur ce que veut l'équipe : **demander à l'humain** plutôt que deviner.
+- **Nuit** : jeudi 3 décembre 16h39 → vendredi 4 décembre 8h01. Le site reste en ligne jusqu'au 11 décembre.
+- **Sujet** : NDI 2018, « l'assistance numérique d'un explorateur en conditions extrêmes » (`NI2018.pdf`), suivi fidèlement : désert du Namib, robot mule QrX16, robot capteur CH2019, QG « Star Command ».
+- **Stack** : TypeScript strict + Vite, sans framework d'interface, CSS écrit à la main (ni Tailwind ni Bootstrap), Vitest, ESLint. Dépendances déjà acceptées pour le jour où un plan en a besoin : `three` (3D), `happy-dom` (tests du DOM). Toute autre dépendance : accord de l'équipe.
+- **Serveur** : Apache + PHP du serveur de l'IUT, public en HTTPS. Pas de Node côté serveur.
+- **IA** : embarquée, sans clé d'API ni appel réseau.
+- **Commandes** : installer `npm ci` · lancer `npm run dev` · tout vérifier `npm run check` · construire `npm run build`. Déploiement : défini par le plan de déploiement (catégorie 02).
+- **Défis** (détails et critères dans PLAN.md) : Toyota « Développez façon TPS » (01) · CGI « All in sur l'expérience utilisateur » (06) · Capgemini « Casse-site » (07) · Othila « curl-moi ça » (04) · CESI « Faire revenir une mascotte d'antan » (05).
+- **Score Toyota** : Quality Gate vert 20, maintenabilité A 15, sécurité A 10, couverture ≥ 60 % 10, zéro vulnérabilité haute ou critique 5, progression 20, redressements 10, régularité des commits 10. Éligible seulement avec ≥ 20 commits sur la nuit et le gate vert à la fin. Classement : https://haingue.github.io/nuitdelinfo2026/
+
+## 3. Règles de code
+
+- Écris comme le code voisin. KISS, DRY, YAGNI ; pas d'abstraction sans 2 usages réels (on factorise au 3e doublon).
+- Petits changements réversibles. Toute logique nouvelle a son test ; toute correction de bug a son test de régression.
+- Architecture (vérifiée par `npm run lint` et `src/architecture.test.ts`) :
+  - `src/domain/` n'importe ni `ui`, ni `term`, ni `store`, et ne touche ni au DOM, ni à l'horloge, ni au hasard : l'heure et le hasard lui sont passés en paramètre.
+  - `src/term/` et `src/ui/` importent `domain`, jamais l'un l'autre. L'état partagé passe toujours par `src/store/`.
+  - `server/` (PHP) ne contient aucune règle métier et reste figé après le socle ; le modifier demande un plan dédié.
+  - Chaque `src/**/x.ts` a son `x.test.ts` voisin. Module de référence à copier : `src/domain/rng.ts`.
+- HTML sémantique, contrastes suffisants, tout utilisable au clavier, `prefers-reduced-motion` respecté, pages légères.
+- Pas de secret dans le dépôt, même factice. Noms clairs, commentaires seulement là où ils aident.
+
+## 4. Pièges (toutes les IA)
+
+1. **SonarCloud scanne tout le dépôt, tests compris.** Pas de `// NOSONAR`, pas de `sonar-project.properties`, pas de dossier nommé `model`, `dto`, `entity` ou `vendor` (exclus du scan, donc tricherie).
+2. **`Math.random()` est interdit** (point chaud de sécurité qui fait tomber le gate) : passe par `Rng` de `src/domain/rng.ts`.
+3. **Couverture du nouveau code ≥ 80 %** et duplication ≤ 3 % : le code impossible à tester (WebGL, canvas) reste dans des adaptateurs très fins ; dans les tests, `it.each` plutôt que des blocs copiés.
+4. **Un run rouge sur `main` passe avant tout** : on arrête, on corrige en moins de 30 minutes, on ne pousse rien d'autre entre-temps.
+5. **Régularité** : des commits à chaque heure de la nuit, en nombre comparable d'une heure à l'autre. Pas de squash, pas de gros lot final.
+6. **Gel à 7h15** : après, uniquement des corrections. Dernier push sur `main` avant 7h40 : le dernier scan doit être vert et sans régression.
+7. **curl** : chaque écran répond en moins de 10 s, 80 colonnes au plus, UTF-8, aucune balise HTML, aucune authentification. Sous Windows, tester avec `curl.exe`.
+8. **L'envoi de données au serveur est public et sans mot de passe** : valider par liste blanche, borner les tailles, ne jamais renvoyer une saisie brute vers le terminal (retirer les caractères de contrôle).
+9. Aucun argent réel dans le casino, aucune mascotte reprise d'une œuvre existante, aucun contenu choquant.
+
+## 5. Outils de vérification
+
+| Outil | Rôle | Disponible depuis |
+|---|---|---|
+| `.claude/skills/verify/SKILL.md` | commandes, règles de test, règles de revue | S000 |
+| `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
+| Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
+| `.github/workflows/ci.yml` | types, lint, tests et couverture sur chaque PR | S000 |
+
+Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
+
+## 6. Git
+
+`main` doit toujours se lancer et se déployer. Travaille sur une branche `prenom/SNNN-sujet`, un commit par étape logique, message `SNNN: phrase courte en français`. Pousse ta branche, ouvre une PR, **surveille la CI jusqu'au vert**, puis fusion par **commit de fusion, jamais de squash** (l'orchestrateur fusionne après validation ; hors orchestrateur, dès que la CI est verte). Après chaque fusion, surveille le run Toyota sur `main` jusqu'à son résultat. Pas de `reset --hard` ni de push forcé sans demande explicite. Ne touche pas au travail des autres sans prévenir (tableau ci-dessous).
+
+## 7. Définition de terminé
+
+Un plan est terminé quand : tous ses critères de fin sont **vérifiés par commande ou test** ; `npm run check` est vert ; rien n'a régressé ; aucun test ni critère n'a été affaibli sans raison écrite ; `PROGRESS` et `DECISIONS` sont à jour ; la ligne d'INDEX et le tracker sont cochés ; le travail est committé, poussé, et sa PR est verte. Dis explicitement ce qui n'a **pas** été fait ou vérifié.
 
 ## Qui fait quoi
 
-| Personne | Partie / défi | Branche |
-|----------|---------------|---------|
-| _..._    | _..._         | _..._   |
-
-## Arborescence
-
-_À remplir quand la structure existe (dossier → rôle)._
-
-## Décisions prises
-
-_Une ligne par décision, avec l'heure. Ex. : `22h10 — on part sur React + Vite, déploiement Vercel.`_
+| Personne (GitHub) | Partie | Branche |
+|---|---|---|
+| Stéban (`StebanSchrader`, propriétaire du dépôt) | étapes 🧑 Toyota : dépôt public, SonarCloud, secret, inscription, protection de `main` | — |
+| Dimitri (`Bourinou`) | orchestrateur des plans, direction visuelle | `dimitri/*` |
+| Lucie (`lucie-valette`) | _à remplir_ | `lucie/*` |
+| Alexis (`Alex060822`) | _à remplir_ | `alexis/*` |
+| Robin (`R0baiyn`) | _à remplir_ | `robin/*` |
