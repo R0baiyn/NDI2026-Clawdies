@@ -11,8 +11,8 @@ Rendre le casse-briques jouable dans le cockpit, avec le plaisir de casser quelq
 `AGENTS.md` ; `PLAN.md` ligne « Capgemini — Casse-site » ; les entrées PROGRESS de S005 et S017 ; `src/domain/breakout.ts` ; `src/domain/actions.ts` (score de réflexes).
 
 ## Étapes
-- [ ] `breakout-view.ts` : dessin du jeu sur canvas à partir de l'état du domaine ; chaque brique porte son étiquette (l'heure et sa température, ou la tâche en retard) ; un effet sobre quand une brique casse
-- [ ] `screens/reflexes.ts` : écran d'entrée qui dit à quoi sert le test, partie de 30 secondes pilotée par une boucle d'animation injectée, résultat en clair, et envoi du score par le store
+- [x] `breakout-view.ts` : dessin du jeu sur canvas à partir de l'état du domaine ; chaque brique porte son étiquette (l'heure et sa température, ou la tâche en retard) ; un effet sobre quand une brique casse
+- [x] `screens/reflexes.ts` : écran d'entrée qui dit à quoi sert le test, partie de 30 secondes pilotée par une boucle d'animation injectée, résultat en clair, et envoi du score par le store
 - [ ] Commandes : flèches ou A et D au clavier, souris, doigt ; pause avec Échap ou quand l'onglet perd le focus
 - [ ] Accessibilité : avec `prefers-reduced-motion`, pas de secousse ni de particules ; le résultat est annoncé en texte ; une issue de secours pour passer le test sans jouer
 - [ ] Tests du DOM : une partie déroulée avec une boucle simulée, les trois modes de commande, la pause, le score envoyé au store
