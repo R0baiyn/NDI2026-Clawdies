@@ -19,6 +19,36 @@ import { mountSos } from './ui/sos';
 
 const now = (): number => Date.now();
 
+/** Heure locale décimale (14,5 = 14 h 30) : le ciel du décor suit l'heure du désert. */
+const localHour = (): number => {
+  const date = new Date(now());
+  return date.getHours() + date.getMinutes() / 60;
+};
+
+type SceneryModule = typeof import('./ui/cockpit/scenery');
+
+/**
+ * Monte le décor 3D dans son emplacement. `three` est chargé à la demande : la coque compacte n'en charge rien.
+ * Rend le nettoyage, valable même si le chargement n'est pas fini ; un chargement raté laisse le repli CSS.
+ */
+export function mountSceneryLater(
+  host: HTMLElement,
+  load: () => Promise<SceneryModule> = () => import('./ui/cockpit/scenery'),
+): () => void {
+  let cancelled = false;
+  let stop: (() => void) | undefined;
+  load().then(
+    ({ mountScenery }) => {
+      if (!cancelled) stop = mountScenery(host, { hour: localHour });
+    },
+    () => undefined,
+  );
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
+}
+
 export function createStore(inMemory: boolean): StateStore {
   return inMemory ? createMemoryStore({ now }) : createHttpStore({ fetch: window.fetch.bind(window) });
 }
@@ -33,8 +63,13 @@ export function start(
     root,
     context,
     media,
-    decorate: ({ slots }) => {
-      const stops = [mountSos(slots.sos, context), mountToktok(slots.mascot, context), mountAlertOverlay(slots.alert, context)];
+    decorate: ({ layout: kind, slots }) => {
+      const stops = [
+        mountSos(slots.sos, context),
+        mountToktok(slots.mascot, context),
+        mountAlertOverlay(slots.alert, context),
+      ];
+      if (kind === 'cockpit') stops.push(mountSceneryLater(slots.scenery));
       return () => {
         for (const stop of stops) stop();
       };
