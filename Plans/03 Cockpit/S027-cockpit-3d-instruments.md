@@ -36,3 +36,14 @@ Les **vrais compteurs** du cockpit 3D (D-031) : des objets réalistes, faits de 
 
 ## Passage de relais (→ PROGRESS.md)
 La liste des instruments avec le type de leur valeur, les identifiants des commandes, les emplacements des écrans, et ce que le contrat ne permet pas encore de dessiner.
+
+## Révision D-032 / D-033 (fait foi sur ce qui précède)
+Décision de Dimitri : cockpit en **première personne**, affichages **dessinés dans la scène** sur l'écran de chaque appareil. Les instruments sont gardés tels quels ; les cinq écrans sont à revoir.
+
+- [ ] Fusionner `origin/main` (contrat révisé, D-033 : `DisplaySlot.label` obligatoire)
+- [ ] `panel.ts` : les cinq écrans deviennent des **écrans d'appareils**, chacun nommé (`label`) et posé là où un pilote assis le lit sans se pencher : ordinateur de bord (`center` : verdict), carnet de tâches (`tache`), traceur de carte (`carte`), navigateur de la porte de sortie (`porte`), radio du QG (`qg`) ; tailles d'écrans d'appareils crédibles, plus des surfaces de panneau HTML à 1000 px par mètre ; mêmes identifiants
+- [ ] `instruments/switches.ts` et `panel.ts` : interrupteur « Poste classique » (instrument `view`, commande `classic`, étiquette imprimée), sans valeur à montrer
+- [ ] Revérifier : tests ciblés, `npm run check` ; PROGRESS, push, PR #38 à jour
+
+Critère ajouté :
+- Un test prouve que chaque écran a un `label` non vide et que l'instrument `view` déclare la commande `classic` portée par une pièce.
