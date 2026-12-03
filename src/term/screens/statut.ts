@@ -12,6 +12,7 @@ import { initialState } from '../../domain/state';
 import { overdueTasks, TASK_DUE_HOUR } from '../../domain/tasks';
 import { hqReport, OVERDUE_SLOW_COUNT, SCORE_SLOW_THRESHOLD, SILENCE_AFTER_MS, SLOW_AFTER_MS, type HqStatus } from '../../domain/vigilance';
 import { byLocalHour, hourText, instantAtLocalHour } from '../clock';
+import { duneRule } from '../art';
 import { block, paint, type Color } from '../layout';
 import { baseLine, footer } from '../nav';
 import { collapse, type Segment, type TermScreen, type Variant } from '../segments';
@@ -136,7 +137,8 @@ export const screen: TermScreen = {
   path: '/statut',
   title: 'Statut vu du QG',
   segments: [
-    { text: `${paint(HEADING, 'bold')}  ` },
+    { text: `${duneRule()}
+${paint(HEADING, 'bold')}  ` },
     byLocalHour(statusAt),
     byLocalHour((hour) => `  à ${hourText(hour)}, heure du Namib (UTC+2)\n\n`),
     ...baseLine(),

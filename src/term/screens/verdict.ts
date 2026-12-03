@@ -7,6 +7,7 @@
 import { MISSION } from '../../domain/mission';
 import { assessRisks, RISK_OUTCOME_LABELS, type OutingPlan } from '../../domain/risk';
 import { decideRaid, type RaidDecision } from '../../domain/verdict';
+import { duneRule } from '../art';
 import { block, frame, paint, table, TERM_WIDTH, wrap, type Color } from '../layout';
 import { byLocalHour, hourText } from '../clock';
 import { baseLine, footer } from '../nav';
@@ -90,7 +91,8 @@ export const screen: TermScreen = {
   path: '/verdict',
   title: 'Verdict de raid : partir ou non',
   segments: [
-    { text: `${paint('VERDICT DE RAID', 'bold')} · partir ou non ?
+    { text: `${duneRule()}
+${paint('VERDICT DE RAID', 'bold')} · partir ou non ?
 
 ` },
     ...baseLine(),
