@@ -212,3 +212,13 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : `npx vitest run src/ui/screens/reflexes.test.ts src/ui/breakout-view.test.ts` (32 tests, dont le score arrivé dans `vigilance.reflexes`) ; `npm run check` vert (638 tests, 100 % lignes) ; `npm run build` ; une vraie partie dans le navigateur (pause Échap, score 32 envoyé, le cockpit passe en mode fatigue), console sans erreur.
 - **Pas fait** : canvas à résolution fixe 600 px (pas de `devicePixelRatio`) ; pas regardé sur un vrai téléphone tactile.
 - **Plus tard** : garder le meilleur score plutôt que le dernier (l'action écrase la valeur).
+
+## S019 — Carte du raid et trace en 3D — 2026-12-03 23h13
+
+- **Fait** : `src/domain/track.ts` (distance, montée, descente, pauses, eau bue, état à une minute du rejeu ; marche simulée à 3,5 km/h, pause de 15 min par heure, 0,8 L/h en marche et 0,3 L/h à l'ombre, altitude lue sur le relief passé en paramètre) ; `src/ui/map/terrain.ts` (dunes à graine fixe, grilles, projections 2D et 3D, caméra) ; `src/ui/map/scene.ts` (adaptateur `three`, rendu sur demande, sans boucle) ; écran `carte` (order 60) : météo de l'heure, carte, curseur de rejeu, chiffres. **3D et repli 2D livrés.**
+- **Repli 2D (SVG)** quand WebGL manque, quand `prefers-reduced-motion` est actif, ou si le chargement de la scène échoue.
+- **Poids** : premier JS 35,9 kB (14,4 kB gzip) sans `three` ; `scene-*.js` 534 kB (132 kB gzip) chargé seulement à l'ouverture de la carte en 3D (pas de `modulepreload` dans `app.html`).
+- **Types de `three`** : le paquet n'en fournit pas ; `src/ui/map/three.d.ts` déclare le seul sous-ensemble utilisé (D-025).
+- **Vérifié** : commande de l'en-tête (43 tests carte + trace) ; `npm run check` vert (796 tests, 99,8 % lignes) ; `npm run build` puis `grep` : aucun marqueur `three` dans `index-*.js` ; app regardée (3D de nuit, rejeu à 100 min : 5 km, 1 pause, 1,2 L ; repli 2D en coupant WebGL ; console sans erreur).
+- **Pas fait** : pas de sous-agents (modules enchaînés) ; la 3D ne suit pas un changement de mode jour/nuit sans rouvrir l'écran ; pas de repère du camp en 3D (la trace part du camp et y revient).
+- **Plus tard** : relier la position à `state.outing` (sortie en cours) ; regard 🧑 de Dimitri sur le rendu 3D.

@@ -1,0 +1,274 @@
+/**
+ * Carte du raid : relief des dunes, camp, météo de l'heure, et la trace du dernier raid
+ * qu'un curseur rejoue avec ses chiffres utiles (distance, dénivelé, pauses, eau bue).
+ * La 3D (`three`) n'est chargée qu'ici et à la demande ; sans WebGL, ou quand l'utilisateur
+ * demande moins d'animations, une vue 2D en SVG la remplace.
+ */
+import { forecastAt, type GeoPoint, type Mission } from '../../domain/mission';
+import { buildTrack, stateAt, type Track, type TrackState } from '../../domain/track';
+import {
+  boundsOf,
+  cameraPose,
+  createDunes,
+  gridTriangles,
+  gridVertices,
+  heightGrid,
+  pathVertices,
+  toScene,
+  toView,
+  VERTICAL_EXAGGERATION,
+  type Bounds,
+} from '../map/terrain';
+import type { MapView } from '../map/scene';
+import { h, type UiScreen } from '../screen';
+import '../styles/carte.css';
+
+const NBSP = String.fromCodePoint(0xa0);
+const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+/** Marge autour de la trace, en km. */
+const MAP_MARGIN_KM = 0.8;
+/** Définition du relief : points par côté, en 3D et dans le repli 2D. */
+const GRID_3D: [number, number] = [72, 48];
+const GRID_2D: [number, number] = [36, 24];
+/** Taille de la vue 2D, en unités SVG ; la 3D garde les mêmes proportions. */
+const VIEW_WIDTH = 360;
+const VIEW_HEIGHT = 240;
+
+export function formatDuration(minutes: number): string {
+  const total = Math.round(minutes);
+  return `${Math.floor(total / 60)}${NBSP}h${NBSP}${String(total % 60).padStart(2, '0')}`;
+}
+
+function formatCoordinate({ lat, lon }: GeoPoint): string {
+  const latitude = `${decimal.format(Math.abs(lat))}°${NBSP}${lat < 0 ? 'S' : 'N'}`;
+  const longitude = `${decimal.format(Math.abs(lon))}°${NBSP}${lon < 0 ? 'O' : 'E'}`;
+  return `${latitude} ${longitude}`;
+}
+
+/** Chiffres du rejeu, dans l'ordre d'affichage : [libellé, valeur, détail masqué en fatigue]. */
+export function trackFigures(state: TrackState): [string, string, boolean][] {
+  return [
+    ['Temps', formatDuration(state.minute), false],
+    ['Distance', `${decimal.format(state.distanceKm)}${NBSP}km`, false],
+    ['Eau bue', `${decimal.format(state.waterL)}${NBSP}L`, false],
+    ['Pauses', integer.format(state.pauses), false],
+    ['Montée', `${integer.format(state.climbM)}${NBSP}m`, true],
+    ['Descente', `${integer.format(state.descentM)}${NBSP}m`, true],
+  ];
+}
+
+/** Vrai si la 3D peut et doit s'afficher : WebGL présent et animations acceptées. */
+export function canShow3D(canvas: HTMLCanvasElement): boolean {
+  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+  return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svg(tag: string, attributes: Readonly<Record<string, string | number>>): SVGElement {
+  const element = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+  return element;
+}
+
+const toFixed = (value: number): string => value.toFixed(1);
+
+interface MapDrawing {
+  readonly element: Element;
+  /** Légende propre à la vue. */
+  readonly legend: string;
+  place(state: TrackState): void;
+  dispose(): void;
+}
+
+/** Vue 2D : relief en aplats (plus sombre = plus haut), trace, camp et position. */
+function draw2D(track: Track, bounds: Bounds, elevation: ReturnType<typeof createDunes>): MapDrawing {
+  const [columns, rows] = GRID_2D;
+  const grid = heightGrid(elevation, bounds, columns, rows);
+  const range = grid.maxAltitude - grid.minAltitude || 1;
+  const [cellWidth, cellHeight] = [VIEW_WIDTH / columns, VIEW_HEIGHT / rows];
+  const view = (point: { x: number; z: number }) => toView(point, bounds, VIEW_WIDTH, VIEW_HEIGHT);
+
+  const root = svg('svg', { viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`, class: 'carte__svg', 'data-testid': 'carte-2d' });
+  root.setAttribute('role', 'img');
+  root.setAttribute('aria-label', 'Carte en 2D : relief des dunes, trace du raid et position');
+  const relief = svg('g', { class: 'carte__relief' });
+  grid.points.forEach((point, index) => {
+    const [x, y] = view(point);
+    const height = ((grid.altitudes[index] as number) - grid.minAltitude) / range;
+    relief.append(
+      svg('rect', {
+        x: toFixed(x - cellWidth / 2),
+        y: toFixed(y - cellHeight / 2),
+        width: toFixed(cellWidth + 0.5),
+        height: toFixed(cellHeight + 0.5),
+        'fill-opacity': (0.1 + 0.6 * height).toFixed(2),
+      }),
+    );
+  });
+  const path = svg('polyline', {
+    class: 'carte__path',
+    points: track.points.map((point) => view(point).map(toFixed).join(',')).join(' '),
+  });
+  const [campX, campY] = view({ x: 0, z: 0 });
+  const camp = svg('rect', { class: 'carte__camp', x: toFixed(campX - 5), y: toFixed(campY - 5), width: 10, height: 10 });
+  const marker = svg('circle', { class: 'carte__marker', r: 6, cx: toFixed(campX), cy: toFixed(campY) });
+  root.append(relief, path, camp, marker);
+  return {
+    element: root,
+    legend: 'carré : camp · rond : position au rejeu',
+    place(state) {
+      const [x, y] = view(state.position);
+      marker.setAttribute('cx', toFixed(x));
+      marker.setAttribute('cy', toFixed(y));
+    },
+    dispose: () => undefined,
+  };
+}
+
+function cssColor(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/** Vue 3D : charge `three` à la demande ; rejette si le chargement ou WebGL échoue. */
+async function draw3D(
+  canvas: HTMLCanvasElement,
+  track: Track,
+  bounds: Bounds,
+  elevation: ReturnType<typeof createDunes>,
+): Promise<MapDrawing> {
+  const { createMapView } = await import('../map/scene');
+  const grid = heightGrid(elevation, bounds, ...GRID_3D);
+  const mapView: MapView = createMapView(canvas, {
+    terrain: gridVertices(grid),
+    triangles: gridTriangles(...GRID_3D),
+    path: pathVertices(track.points, elevation, grid.minAltitude),
+    camera: cameraPose(bounds),
+    colors: {
+      ground: cssColor('--color-rule'),
+      path: cssColor('--color-accent'),
+      marker: cssColor('--color-info'),
+      sky: cssColor('--color-surface'),
+    },
+  });
+  const resize = (): void => {
+    const width = canvas.clientWidth || VIEW_WIDTH;
+    mapView.resize(width, Math.round((width * VIEW_HEIGHT) / VIEW_WIDTH));
+  };
+  resize();
+  globalThis.addEventListener('resize', resize);
+  return {
+    element: canvas,
+    legend: `rond : position au rejeu · relief exagéré ×${VERTICAL_EXAGGERATION}`,
+    place: (state) => mapView.setPosition(...toScene(state.position, state.altitude, grid.minAltitude)),
+    dispose() {
+      globalThis.removeEventListener('resize', resize);
+      mapView.dispose();
+    },
+  };
+}
+
+function weatherLine(mission: Mission, hour: number): HTMLElement {
+  const weather = mission.forecast.find((forecast) => forecast.hour === hour) ?? forecastAt(hour);
+  return h(
+    'p',
+    { class: 'carte__weather readout', 'data-testid': 'carte-weather' },
+    `${hour}${NBSP}h · air ${decimal.format(weather.airTemp)}${NBSP}°C · sol ${decimal.format(weather.groundTemp)}${NBSP}°C`,
+    h('span', { 'data-detail': '' }, ` · vent ${decimal.format(weather.wind)}${NBSP}km/h`),
+    ` · orage ${weather.stormRisk}${NBSP}%`,
+  );
+}
+
+export const screen: UiScreen = {
+  id: 'carte',
+  label: 'Carte',
+  order: 60,
+  mount(root, { mission, now }) {
+    const elevation = createDunes();
+    const track = buildTrack(mission.camp.position, mission.gpsTrace, elevation);
+    const bounds = boundsOf(track.points, MAP_MARGIN_KM);
+    const end = Math.round(track.durationMin);
+
+    const figure = h('figure', { class: 'carte__map' });
+    const slider = h('input', {
+      type: 'range',
+      id: 'carte-replay',
+      class: 'carte__slider',
+      min: '0',
+      max: String(end),
+      step: '1',
+      value: String(end),
+    });
+    const figures = h('dl', { class: 'carte__figures', 'aria-live': 'polite' });
+    let drawing: MapDrawing | undefined;
+    let disposed = false;
+
+    const update = (): void => {
+      const state = stateAt(track, Number(slider.value));
+      if (!state) return;
+      slider.setAttribute('aria-valuetext', `${formatDuration(state.minute)}, ${decimal.format(state.distanceKm)} km`);
+      figures.replaceChildren(
+        ...trackFigures(state).map(([label, value, detail]) =>
+          h(
+            'div',
+            detail ? { class: 'carte__figure', 'data-detail': '' } : { class: 'carte__figure' },
+            h('dt', { class: 'label' }, label),
+            h('dd', { class: 'readout' }, value),
+          ),
+        ),
+        h(
+          'div',
+          { class: 'carte__figure carte__status' },
+          h('dt', { class: 'label' }, 'Allure'),
+          h('dd', { class: 'readout' }, state.resting ? 'À l’ombre' : 'En marche'),
+        ),
+      );
+      drawing?.place(state);
+    };
+
+    const show = (next: MapDrawing): void => {
+      drawing = next;
+      figure.replaceChildren(next.element, h('figcaption', { class: 'label' }, `${mission.camp.name} · ${formatCoordinate(mission.camp.position)} · ${next.legend}`));
+      update();
+    };
+    const show2D = (): void => show(draw2D(track, bounds, elevation));
+
+    const canvas = h('canvas', { class: 'carte__canvas', 'data-testid': 'carte-3d' });
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Carte en 3D : relief des dunes, trace du raid et position');
+    if (canShow3D(canvas)) {
+      figure.append(h('p', { class: 'label' }, 'Chargement du relief…'));
+      draw3D(canvas, track, bounds, elevation)
+        .then((view) => {
+          if (disposed) view.dispose();
+          else show(view);
+        })
+        .catch(() => {
+          if (!disposed) show2D();
+        });
+    } else {
+      show2D();
+    }
+    slider.addEventListener('input', update);
+
+    root.append(
+      weatherLine(mission, new Date(now()).getHours()),
+      figure,
+      h(
+        'section',
+        { class: 'carte__replay', 'aria-labelledby': 'carte-replay-title' },
+        h('h2', { id: 'carte-replay-title', class: 'carte__heading' }, 'Dernier raid'),
+        h('label', { class: 'label', for: 'carte-replay' }, 'Rejouer la trace'),
+        slider,
+        figures,
+      ),
+    );
+    update();
+    return () => {
+      disposed = true;
+      drawing?.dispose();
+    };
+  },
+};
