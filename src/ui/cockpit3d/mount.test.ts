@@ -1,66 +1,47 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISSION } from '../../domain/mission';
-import { initialState, OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
+import { initialState } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore } from '../../store/store';
 import { h, type ScreenContext } from '../screen';
 import { screen as verdictScreen } from '../screens/verdict';
 import { createSlots, type Shell } from '../shell';
-import { mountSos, SOS_CANCEL_REQUEST } from '../sos';
-import { type Binding, type Inputs, nextOf, send, sos } from './bindings';
+import { mountSos, SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
+import { bindCockpit } from './bindings';
 import type { Instrument, InstrumentPose, Stage, StageFactory, StageOptions } from './contract';
 import { COCKPIT3D_TICK_MS, type Dashboard, mountCockpit3d } from './mount';
 
 const NOW = Date.UTC(2026, 11, 4, 8, 0);
 
-/** Doublure d'instrument : un voyant SOS qui a deux commandes. */
-const sosLamp: Instrument<boolean> = {
-  spec: { id: 'sos', label: 'Appel au QG', position: [0, 0, 0], parts: [] },
-  controls: [
-    { id: 'press', label: 'SOS', kind: 'button' },
-    { id: 'cancel', label: 'Annuler le SOS', kind: 'button' },
-  ],
-  pose: (on) => ({ bulb: { glow: on ? 1 : 0 } }),
-  describe: (on) => (on ? 'SOS envoyé' : 'aucun SOS'),
-};
+type Controls = Instrument<unknown>['controls'];
+const control = (id: string, label: string, kind: Controls[number]['kind'] = 'button') => ({ id, label, kind });
 
-const clockDial: Instrument<number> = {
-  spec: { id: 'clock', label: 'Horloge', position: [0, 0, 0], parts: [] },
-  controls: [],
-  pose: (now) => ({ hand: { rotation: [0, 0, now] } }),
-  describe: (now) => `${now}`,
-};
-
-/** Doublure du sélecteur de raid : montre le raid envisagé, deux commandes rotatives. */
-const planKnob: Instrument<string> = {
-  spec: { id: 'plan', label: 'Raid envisagé', position: [0, 0, 0], parts: [] },
-  controls: [
-    { id: 'duration', label: 'Durée', kind: 'selector' },
-    { id: 'mode', label: 'Moyen', kind: 'selector' },
-  ],
-  pose: (text) => ({ knob: { color: text } }),
-  describe: (text) => text,
-};
+/** Doublure d'instrument de S027 : sa pose et sa phrase montrent la valeur reçue. */
+const instrument = (id: string, label: string, controls: Controls = []): Instrument<unknown> => ({
+  spec: { id, label, position: [0, 0, 0], parts: [] },
+  controls,
+  pose: (value) => ({ face: { color: String(value) } }),
+  describe: (value) => String(value),
+});
 
 const PANEL: Dashboard = {
-  bindings: [
-    { instrument: sosLamp, value: ({ state }: Inputs) => state.sos.active, commands: { press: sos, cancel: send(SOS_CANCEL_REQUEST) } },
-    { instrument: clockDial, value: ({ now }: Inputs) => now },
-    {
-      instrument: planKnob,
-      value: ({ plan }: Inputs) => `${plan.duration} ${plan.mode}`,
-      commands: {
-        duration: ({ plan }: Inputs) => ({ kind: 'plan', plan: { ...plan, duration: nextOf(OUTING_DURATIONS, plan.duration) } }),
-        mode: ({ plan }: Inputs) => ({ kind: 'plan', plan: { ...plan, mode: nextOf(OUTING_MODES, plan.mode) } }),
-      },
-    },
-  ] as Binding<unknown>[],
+  bindings: bindCockpit([
+    instrument('sos', 'Appel au QG', [
+      control('cover', 'Capot du SOS', 'toggle'),
+      control('press', 'SOS'),
+      control('cancel', 'Annuler le SOS'),
+    ]),
+    instrument('silence', 'Sans signe de vie'),
+    instrument('duration', 'Durée du raid', [control('2h', '2 h'), control('4j', '4 jours'), control('next', 'Durée suivante', 'selector')]),
+    instrument('mode', 'Moyen du raid', [control('qrx16', 'Avec QrX16'), control('toggle', 'Changer de moyen', 'selector')]),
+  ]),
   displays: [
     { id: 'tache', position: [0, 0, 0], size: [0.4, 0.25] },
     { id: 'center', position: [0, 0, 0], size: [0.6, 0.4] },
   ],
 };
+const face = (value: unknown): InstrumentPose => ({ face: { color: String(value) } });
 
 /** Doublure de scène : retient les poses et les appels. */
 function fakeStage() {
@@ -160,7 +141,7 @@ describe('cockpit 3D', () => {
     expect(options.host.parentElement).toBe(cockpit);
     expect(options.host.previousElementSibling?.className).toBe('cockpit__bar');
     expect([...options.host.children].map((element) => (element as HTMLElement).dataset.panel)).toEqual(['tache', 'center']);
-    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'clock', 'plan']);
+    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'silence', 'duration', 'mode']);
     expect(options.displays).toBe(PANEL.displays);
     expect(options.now()).toBe(NOW);
     expect(cockpit.dataset.cockpit3d).toBe('on');
@@ -169,50 +150,49 @@ describe('cockpit 3D', () => {
   it('pose chaque instrument au montage, puis à chaque changement d’état et à chaque battement', async () => {
     const fake = fakeStage();
     mount(fake.create);
-    expect(fake.poses.get('sos')).toEqual({ bulb: { glow: 0 } });
-    expect(fake.poses.get('clock')).toEqual({ hand: { rotation: [0, 0, NOW] } });
+    expect(fake.poses.get('sos')).toEqual(face('ready'));
+    expect(fake.poses.get('silence')).toEqual(face(0));
 
     await store.send({ method: 'POST', path: '/sos', body: {} });
-    expect(fake.poses.get('sos')).toEqual({ bulb: { glow: 1 } });
-    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : SOS envoyé');
+    expect(fake.poses.get('sos')).toEqual(face('sent'));
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : sent');
 
-    clock = NOW + 60_000;
+    clock = NOW + 5 * 60_000;
     tick();
-    expect(fake.poses.get('clock')).toEqual({ hand: { rotation: [0, 0, NOW + 60_000] } });
+    expect(fake.poses.get('silence')).toEqual(face(5));
   });
 
-  it('une presse sur le SOS passe par le bouton de la coque : la première demande confirmation, la seconde envoie', async () => {
+  it('SOS : capot levé puis appui envoient l’action du bouton SOS ; l’annulation envoie la sienne', async () => {
     const fake = fakeStage();
     mount(fake.create);
+    const sendSpy = vi.spyOn(store, 'send');
     const press = fake.options().onPress;
 
     press('sos', 'press');
-    await settle();
-    expect(store.getState().sos.active).toBe(false);
-    expect(shell.slots.sos.querySelector('[data-testid="sos-confirm"]')).not.toBeNull();
-
-    press('sos', 'press');
-    await settle();
-    expect(store.getState().sos.active).toBe(true);
-
-    press('sos', 'press');
-    await settle();
-    expect(store.getState().sos.active).toBe(true);
-  });
-
-  it('une presse sur une commande d’action envoie l’action au store ; une commande inconnue ne fait rien', async () => {
-    const fake = fakeStage();
-    await store.send({ method: 'POST', path: '/sos', body: {} });
-    mount(fake.create);
-    const sendSpy = vi.spyOn(store, 'send');
-
-    fake.options().onPress('clock', 'press');
     expect(sendSpy).not.toHaveBeenCalled();
 
-    proxy('Annuler le SOS').click();
-    expect(sendSpy).toHaveBeenCalledWith(SOS_CANCEL_REQUEST);
+    press('sos', 'cover');
+    expect(fake.poses.get('sos')).toEqual(face('armed'));
+    proxy('SOS').click();
+    expect(sendSpy.mock.calls).toEqual([[SOS_REQUEST]]);
+    await settle();
+    expect(store.getState().sos.active).toBe(true);
+    expect(fake.poses.get('sos')).toEqual(face('sent'));
+
+    press('sos', 'cancel');
+    expect(sendSpy).toHaveBeenLastCalledWith(SOS_CANCEL_REQUEST);
     await settle();
     expect(store.getState().sos.active).toBe(false);
+    expect(fake.poses.get('sos')).toEqual(face('ready'));
+  });
+
+  it('une commande inconnue ne fait rien', () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const sendSpy = vi.spyOn(store, 'send');
+    fake.options().onPress('silence', 'press');
+    fake.options().onPress('inconnu', 'press');
+    expect(sendSpy).not.toHaveBeenCalled();
   });
 
   it('plaque les panneaux sur leurs écrans quand la scène bouge', () => {
@@ -230,26 +210,31 @@ describe('cockpit 3D', () => {
     const durationSelect = cockpit.querySelector<HTMLSelectElement>('#verdict-duree');
     const modeSelect = cockpit.querySelector<HTMLSelectElement>('#verdict-mode');
     const verdictBefore = cockpit.querySelector('[data-testid="verdict"]');
-    expect(fake.poses.get('plan')).toEqual({ knob: { color: '2h pied' } });
+    expect(fake.poses.get('duration')).toEqual(face('2h'));
 
-    fake.options().onPress('plan', 'duration');
+    fake.options().onPress('duration', 'next');
     expect(durationSelect?.value).toBe('demi-journee');
     expect(cockpit.querySelector('[data-testid="verdict"]')).not.toBe(verdictBefore);
-    expect(fake.poses.get('plan')).toEqual({ knob: { color: 'demi-journee pied' } });
+    expect(fake.poses.get('duration')).toEqual(face('demi-journee'));
+
+    proxy('4 jours').click();
+    expect(durationSelect?.value).toBe('4j');
 
     if (modeSelect) modeSelect.value = 'qrx16';
     modeSelect?.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(fake.poses.get('plan')).toEqual({ knob: { color: 'demi-journee qrx16' } });
+    expect(fake.poses.get('mode')).toEqual(face('qrx16'));
 
-    fake.options().onPress('plan', 'mode');
+    fake.options().onPress('mode', 'toggle');
     expect(modeSelect?.value).toBe('pied');
+    expect(fake.poses.get('mode')).toEqual(face('pied'));
   });
 
   it('pendant une sortie, le raid montré est la sortie en cours', async () => {
     const fake = fakeStage();
     mount(fake.create);
     await store.send({ method: 'POST', path: '/sortie/depart', body: { duree: '4j', mode: 'qrx16' } });
-    expect(fake.poses.get('plan')).toEqual({ knob: { color: '4j qrx16' } });
+    expect(fake.poses.get('duration')).toEqual(face('4j'));
+    expect(fake.poses.get('mode')).toEqual(face('qrx16'));
   });
 
   it('le focus sur un bouton accessible met l’instrument en avant', () => {
@@ -257,6 +242,8 @@ describe('cockpit 3D', () => {
     mount(fake.create);
     proxy('SOS').focus();
     expect(fake.stage.highlight).toHaveBeenLastCalledWith('sos', 'press');
+    proxy('Capot du SOS').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(fake.poses.get('sos')).toEqual(face('armed'));
     expect(fake.stage.lookAt).toHaveBeenLastCalledWith('sos');
   });
 

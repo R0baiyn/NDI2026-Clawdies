@@ -11,7 +11,7 @@ Faire vivre le cockpit 3D (D-031) : les aiguilles suivent l'état partagé, un c
 `AGENTS.md` ; D-031 dans `Docs/DECISIONS.md` ; `src/ui/cockpit3d/contract.d.ts` (le contrat, à respecter) ; `src/main.ts`, `src/ui/cockpit/layout.ts`, `src/ui/shell.ts`, `src/ui/sos.ts` ; `src/store/store.ts` ; `src/ui/screens/verdict.ts`, `porte.ts`, `qg.ts`, `tache.ts` ; les entrées PROGRESS de S023, S024 et S025.
 
 ## Étapes
-- [ ] `bindings.ts` (pur) : de l'état partagé et de l'heure vers la valeur de chaque instrument de la planche, et d'une commande pressée vers l'action du store ; aucune règle métier recopiée
+- [x] `bindings.ts` (pur) : de l'état partagé et de l'heure vers la valeur de chaque instrument de la planche, et d'une commande pressée vers l'action du store ; aucune règle métier recopiée
 - [x] `proxies.ts` : pour chaque commande, un vrai bouton HTML masqué à l'œil mais pas aux lecteurs d'écran ; le focus clavier met l'instrument en avant (`highlight`, `lookAt`), Entrée ou Espace presse ; une zone `aria-live` dit la valeur quand elle change (`describe`)
 - [ ] `displays.ts` : plaque les panneaux HTML existants du poste de S023 sur les écrans encastrés (`onDisplayMove` → `transform`), lisibles et cliquables ; ce que les objets 3D montrent déjà n'y est plus dessiné en double
 - [x] `mount.ts` : `mountCockpit3d(shell, context, { createStage, panel })` — s'abonne au store, pose les instruments à chaque changement, relie presses et actions, rend un nettoyage complet ; si la fabrique rend `null`, ne fait rien

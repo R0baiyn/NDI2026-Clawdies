@@ -11,7 +11,7 @@ import { h, type ScreenContext } from '../screen';
 import { DEFAULT_PLAN } from '../screens/verdict';
 import type { Shell } from '../shell';
 import '../styles/cockpit3d.css';
-import { type Binding, type Command, commandFor, currentPlan, type Inputs, readAll } from './bindings';
+import { type Binding, type Command, commandFor, type Inputs, type Local, readAll } from './bindings';
 import type { DisplaySlot, StageFactory } from './contract';
 import { attachDisplays } from './displays';
 import { createProxies } from './proxies';
@@ -35,11 +35,6 @@ export interface Cockpit3dOptions {
   readonly ticker?: Ticker;
 }
 
-/** Le SOS passe par le bouton de la coque : un appui ouvre la confirmation, le suivant confirme. */
-function pressSos(slot: HTMLElement): void {
-  slot.querySelector<HTMLButtonElement>('[data-testid="sos-open"], [data-testid="sos-confirm"]')?.click();
-}
-
 const planSelect = (root: HTMLElement, field: keyof OutingPlan): HTMLSelectElement | null =>
   root.querySelector<HTMLSelectElement>(`select#${PLAN_SELECTS[field]}`);
 
@@ -61,22 +56,18 @@ export function mountCockpit3d(
   const cockpit = shell.slots.scenery.parentElement;
   if (shell.layout !== 'cockpit' || !cockpit) return null;
 
-  let chosen: OutingPlan = DEFAULT_PLAN;
-  const inputs = (): Inputs => {
-    const state = context.store.getState();
-    return { state, now: context.now(), plan: currentPlan(state, chosen) };
-  };
+  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false };
+  const inputs = (): Inputs => ({ state: context.store.getState(), now: context.now(), mission: context.mission, local });
 
   const host = h('div', { class: 'cockpit3d__host' });
   const displays = attachDisplays(cockpit, host, panel.displays);
   const run = (command: Command | null): void => {
-    if (command?.kind === 'send') void context.store.send(command.request);
-    else if (command?.kind === 'sos') pressSos(shell.slots.sos);
-    else if (command?.kind === 'plan') {
-      chosen = command.plan;
-      showPlan(host, chosen);
+    if (command?.local) {
+      local = command.local;
+      showPlan(host, local.plan);
       render();
     }
+    if (command?.send) void context.store.send(command.send);
   };
   const onPress = (instrument: string, control: string): void => run(commandFor(panel.bindings, instrument, control, inputs()));
 
@@ -110,8 +101,9 @@ export function mountCockpit3d(
   /** Le pilote change le raid envisagé dans le formulaire : les sélecteurs 3D suivent. */
   const onFormChange = (event: Event): void => {
     const select = event.target as HTMLSelectElement;
-    if (select.id === PLAN_SELECTS.duration) chosen = { ...chosen, duration: select.value as OutingDuration };
-    else if (select.id === PLAN_SELECTS.mode) chosen = { ...chosen, mode: select.value as OutingMode };
+    const { plan } = local;
+    if (select.id === PLAN_SELECTS.duration) local = { ...local, plan: { ...plan, duration: select.value as OutingDuration } };
+    else if (select.id === PLAN_SELECTS.mode) local = { ...local, plan: { ...plan, mode: select.value as OutingMode } };
     else return;
     render();
   };
