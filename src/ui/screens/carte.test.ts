@@ -95,6 +95,7 @@ describe('repli 2D', () => {
     expect(map?.querySelector('.carte__path')?.getAttribute('points')?.split(' ')).toHaveLength(MISSION.gpsTrace.length);
     expect(map?.querySelector('.carte__camp')).not.toBeNull();
     expect(map?.getAttribute('aria-label')).toContain('2D');
+    expect(root.querySelector('figcaption')?.textContent).toContain('carré : camp');
     expect(createMapView).not.toHaveBeenCalled();
   });
 
@@ -177,6 +178,7 @@ describe('vue 3D', () => {
     expect(data.path).toHaveLength(MISSION.gpsTrace.length * 3);
     expect(view.resize).toHaveBeenCalledWith(360, 240);
     expect(view.setPosition).toHaveBeenCalled();
+    expect(root.querySelector('figcaption')?.textContent).toContain('relief exagéré ×4');
 
     globalThis.dispatchEvent(new Event('resize'));
     expect(view.resize).toHaveBeenCalledTimes(2);

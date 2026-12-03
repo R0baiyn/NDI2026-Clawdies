@@ -54,6 +54,7 @@ describe('vue 3D de la carte', () => {
     expect(meshes).toHaveLength(2);
     expect(meshes[0]?.geometry.getAttribute('position')?.count).toBe(4);
     expect(lines[0]?.geometry.getAttribute('position')?.count).toBe(2);
+    expect(lines[0]?.renderOrder).toBe(1);
     expect(scene.children).toHaveLength(5);
     expect(camera.aspect).toBeCloseTo(4 / 3);
     expect(renderer.setSize).toHaveBeenCalledWith(400, 300, false);

@@ -75,7 +75,7 @@ export function createMapView(
   const markerShape = new SphereGeometry(MARKER_RADIUS, 16, 12);
   const materials: Material[] = [
     new MeshLambertMaterial({ color: new Color(data.colors.ground), flatShading: true }),
-    new LineBasicMaterial({ color: new Color(data.colors.path) }),
+    new LineBasicMaterial({ color: new Color(data.colors.path), depthTest: false }),
     new MeshBasicMaterial({ color: new Color(data.colors.marker) }),
   ];
   const [groundMaterial, pathMaterial, markerMaterial] = materials as [Material, Material, Material];
@@ -84,7 +84,10 @@ export function createMapView(
   // Soleil rasant de l'ouest : les faces des dunes se lisent par leurs ombres.
   const sun = new DirectionalLight(new Color('#ffffff'), 2.2);
   sun.position.set(-6, 3, 1);
-  scene.add(new Mesh(ground, groundMaterial), new Line(path, pathMaterial), marker, sun);
+  // La trace reste visible même derrière une crête : on lit le parcours avant le décor.
+  const line = new Line(path, pathMaterial);
+  line.renderOrder = 1;
+  scene.add(new Mesh(ground, groundMaterial), line, marker, sun);
   scene.add(new AmbientLight(new Color('#ffffff'), 0.6));
 
   const camera = new PerspectiveCamera(45, 1, 0.1, 100);

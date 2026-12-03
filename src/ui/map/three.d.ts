@@ -10,6 +10,7 @@ declare module 'three' {
 
   export class Object3D {
     readonly children: Object3D[];
+    renderOrder: number;
     readonly position: { set(x: number, y: number, z: number): void; x: number; y: number; z: number };
     add(...objects: Object3D[]): this;
     lookAt(x: number, y: number, z: number): void;
@@ -58,7 +59,7 @@ declare module 'three' {
   }
 
   export class LineBasicMaterial extends Material {
-    constructor(parameters: { color: Color });
+    constructor(parameters: { color: Color; depthTest?: boolean });
   }
 
   export class Mesh extends Object3D {

@@ -16,6 +16,7 @@ import {
   pathVertices,
   toScene,
   toView,
+  VERTICAL_EXAGGERATION,
   type Bounds,
 } from '../map/terrain';
 import type { MapView } from '../map/scene';
@@ -76,6 +77,8 @@ const toFixed = (value: number): string => value.toFixed(1);
 
 interface MapDrawing {
   readonly element: Element;
+  /** Légende propre à la vue. */
+  readonly legend: string;
   place(state: TrackState): void;
   dispose(): void;
 }
@@ -115,6 +118,7 @@ function draw2D(track: Track, bounds: Bounds, elevation: ReturnType<typeof creat
   root.append(relief, path, camp, marker);
   return {
     element: root,
+    legend: 'carré : camp · rond : position au rejeu',
     place(state) {
       const [x, y] = view(state.position);
       marker.setAttribute('cx', toFixed(x));
@@ -157,6 +161,7 @@ async function draw3D(
   globalThis.addEventListener('resize', resize);
   return {
     element: canvas,
+    legend: `rond : position au rejeu · relief exagéré ×${VERTICAL_EXAGGERATION}`,
     place: (state) => mapView.setPosition(...toScene(state.position, state.altitude, grid.minAltitude)),
     dispose() {
       globalThis.removeEventListener('resize', resize);
@@ -225,7 +230,7 @@ export const screen: UiScreen = {
 
     const show = (next: MapDrawing): void => {
       drawing = next;
-      figure.replaceChildren(next.element, h('figcaption', { class: 'label' }, figureCaption(mission)));
+      figure.replaceChildren(next.element, h('figcaption', { class: 'label' }, `${mission.camp.name} · ${formatCoordinate(mission.camp.position)} · ${next.legend}`));
       update();
     };
     const show2D = (): void => show(draw2D(track, bounds, elevation));
@@ -267,7 +272,3 @@ export const screen: UiScreen = {
     };
   },
 };
-
-function figureCaption(mission: Mission): string {
-  return `${mission.camp.name} (carré) · ${formatCoordinate(mission.camp.position)} · rond : position au rejeu`;
-}
