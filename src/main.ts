@@ -9,7 +9,9 @@ import { cryptoRng } from './domain/rng';
 import { createHttpStore } from './store/http-store';
 import { createMemoryStore } from './store/memory-store';
 import type { StateStore } from './store/store';
+import { mountAlertOverlay } from './ui/alert-overlay';
 import { mountShell, type Shell } from './ui/shell';
+import { mountSos } from './ui/sos';
 
 const now = (): number => Date.now();
 
@@ -18,7 +20,11 @@ export function createStore(inMemory: boolean): StateStore {
 }
 
 export function start(root: HTMLElement, inMemory: boolean = import.meta.env.DEV): Shell {
-  return mountShell({ root, context: { store: createStore(inMemory), mission: MISSION, rng: cryptoRng, now } });
+  const context = { store: createStore(inMemory), mission: MISSION, rng: cryptoRng, now };
+  const shell = mountShell({ root, context });
+  mountSos(shell.slots.sos, context);
+  mountAlertOverlay(shell.slots.alert, context);
+  return shell;
 }
 
 const appRoot = document.getElementById('app');

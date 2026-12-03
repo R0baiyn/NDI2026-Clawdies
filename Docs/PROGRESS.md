@@ -140,3 +140,15 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
 - **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
 - **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
+
+## S008 — Écran Verdict, alerte plein écran, bouton SOS — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/verdict.ts` (+ `verdict.css`), `src/ui/alert-overlay.ts`, `src/ui/sos.ts` (+ `alerte.css`) et leurs tests. Verdict = mot + forme (`DECISION_SHAPES` ▲ / ❚❚ / ■) + couleur, deux raisons, fenêtre ; la sortie annoncée dans l'état préremplit durée et moyen, deux `<select>` permettent d'en essayer une autre. Heure = `localHour` (Namib).
+- **Branchement** : `src/main.ts` appelle `mountSos(shell.slots.sos, context)` et `mountAlertOverlay(shell.slots.alert, context)` (seul fichier hors périmètre touché, 5 lignes). Les deux prennent un `Ticker` (30 s) pour suivre l'heure.
+- **Alerte** : `role="alertdialog"`, `aria-modal`, frères de l'emplacement en `inert`, Tab piégé sur l'unique bouton, focus rendu à l'acquittement (`acknowledgeRequest` via le store). Animation par alerte (`alert--orage|serpent|chaleur`), coupée sous `prefers-reduced-motion`.
+- **SOS** : `SOS` → `Confirmer le SOS` / `Annuler` → `/sos` ; actif : `Annuler le SOS` → `/sos/annuler`. Proposition QrX16 quand `needsReturnProposal`.
+- **Identifiants de test** : `verdict`, `verdict-word`, `verdict-reasons`, `verdict-window`, `alert-action`, `sos-open`, `sos-confirm`, `sos-abort`, `sos-cancel`, `sos-status`, `sos-return` ; sélecteurs `#verdict-duree`, `#verdict-mode`.
+- **Déclencher une alerte en dev** : console du navigateur, `Date.now = () => Date.UTC(2026,11,3,18,5)` (20 h au Namib → serpent ; 12 h UTC → chaleur), puis toute action (ex. SOS) ou attendre 30 s.
+- **Vérifié** : commande de l'en-tête (22 tests) ; `npm run check` vert (396 tests, 100 % lignes) ; app regardée : verdict PARTIR la nuit, alerte serpent avec reste inerte, acquittement à Entrée, SOS envoyé puis annulable, console sans erreur.
+- **Pas fait** : sous l'alerte, le SOS est inerte aussi (l'alerte a une seule action, choix du plan).
+- **Plus tard** : la coque affiche l'heure du navigateur (`getHours`) alors que le domaine raisonne en heure du Namib (`localHour`) : 19:05 affiché pour 20 h au Namib.
