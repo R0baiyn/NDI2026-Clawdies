@@ -27,7 +27,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [x] [S024](03%20Cockpit/S024-decor-3d-du-poste.md) Décor 3D du poste de pilotage : dunes, ciel, pare-brise 🧑
 - [x] [S025](03%20Cockpit/S025-instruments-de-bord.md) Instruments de bord : cadrans, compas, voyants 🧑
 - [ ] [S026](03%20Cockpit/S026-cockpit-3d-scene.md) Cockpit 3D : scène, cabine, caméra 🧑
-- [ ] [S027](03%20Cockpit/S027-cockpit-3d-instruments.md) Cockpit 3D : instruments réalistes 🧑
+- [x] [S027](03%20Cockpit/S027-cockpit-3d-instruments.md) Cockpit 3D : instruments réalistes 🧑
 - [ ] [S028](03%20Cockpit/S028-cockpit-3d-pilotage.md) Cockpit 3D : pilotage, écrans de bord, accessibilité 🧑
 
 ## 04 Terminal
