@@ -16,9 +16,9 @@ Faire vivre le cockpit 3D (D-031) : les aiguilles suivent l'état partagé, un c
 - [x] `displays.ts` : plaque les panneaux HTML existants du poste de S023 sur les écrans encastrés (`onDisplayMove` → `transform`), lisibles et cliquables ; ce que les objets 3D montrent déjà n'y est plus dessiné en double
 - [x] `mount.ts` : `mountCockpit3d(shell, context, { createStage, panel })` — s'abonne au store, pose les instruments à chaque changement, relie presses et actions, rend un nettoyage complet ; si la fabrique rend `null`, ne fait rien
 - [x] `src/main.ts` : dans `decorate`, seulement en coque `cockpit`, par import dynamique ; le décor de S024 derrière les panneaux reste le repli
-- [ ] D'abord contre des doublures du contrat ; quand S026 et S027 sont sur `main`, fusionner `origin/main`, brancher la vraie scène et la vraie planche, revérifier à l'œil à 1440×900 et 1920×1080
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, clavier seul de bout en bout
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] D'abord contre des doublures du contrat ; quand S026 et S027 sont sur `main`, fusionner `origin/main`, brancher la vraie scène et la vraie planche, revérifier à l'œil à 1440×900 et 1920×1080
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, clavier seul de bout en bout
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
@@ -44,8 +44,8 @@ Décision de Dimitri : cockpit en **première personne**, affichages **dessinés
 - [x] `displays.ts` (pur) : de l'état partagé et de l'heure vers le `DisplayContent` de chaque écran (`center` verdict et ses raisons, `tache` prochaine tâche et retards, `carte` tracé du raid, `porte` porte de sortie avec « Je sors / Je suis rentré », `qg` statut et messages), et d'un bouton d'écran pressé vers l'action du store ; textes courts, aucune règle métier recopiée, rien de ce qu'un instrument 3D montre déjà
 - [x] `mount.ts` : `stage.setDisplay` à chaque changement d'état ; `onPress` route instruments et écrans ; la commande `view` / `classic` démonte la scène et montre le poste à panneaux de S023, qui reçoit un bouton « Retour au cockpit »
 - [x] `proxies.ts` : un bouton HTML masqué par bouton d'écran, en plus des commandes des instruments ; la zone `aria-live` lit le contenu d'un écran quand il change (titre et lignes de texte)
-- [ ] Brancher la vraie scène et la vraie planche dès que les branches de S026 et S027 sont poussées (sans attendre `main`), revérifier à l'œil à 1440×900 et 1920×1080
-- [ ] Revérifier : tests ciblés, `npm run check`, clavier seul ; PROGRESS, push, PR
+- [x] Brancher la vraie scène et la vraie planche dès que les branches de S026 et S027 sont poussées (sans attendre `main`), revérifier à l'œil à 1440×900 et 1920×1080
+- [x] Revérifier : tests ciblés, `npm run check`, clavier seul ; PROGRESS, push, PR
 
 Critères ajoutés :
 - Un test prouve que chaque écran de la planche reçoit un contenu à chaque changement d'état, et qu'une presse sur chaque bouton d'écran lance l'action attendue du store.
