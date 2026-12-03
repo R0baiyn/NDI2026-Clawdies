@@ -1,18 +1,20 @@
 /**
- * Point d'entrée du site : branche le store, le hasard et l'horloge, puis monte la coque.
+ * Point d'entrée du site : branche le store, le hasard et l'horloge, puis monte la coque
+ * (poste de pilotage sur grand écran, coque compacte sinon) et remplit ses emplacements.
  * En développement (`npm run dev`, sans PHP), l'état vit en mémoire ; en ligne, il vient du serveur.
  */
 import './ui/styles/tokens.css';
 import './ui/styles/shell.css';
+import './ui/styles/cockpit.css';
 import { MISSION } from './domain/mission';
 import { cryptoRng } from './domain/rng';
 import { createHttpStore } from './store/http-store';
 import { createMemoryStore } from './store/memory-store';
 import type { StateStore } from './store/store';
 import { mountAlertOverlay } from './ui/alert-overlay';
+import { COCKPIT_MEDIA, type Layout, type MediaQueryLike, mountLayout } from './ui/cockpit/layout';
 import { mountEggs } from './ui/egg';
 import { mountToktok } from './ui/mascot/toktok';
-import { mountShell, type Shell } from './ui/shell';
 import { mountSos } from './ui/sos';
 
 const now = (): number => Date.now();
@@ -21,14 +23,25 @@ export function createStore(inMemory: boolean): StateStore {
   return inMemory ? createMemoryStore({ now }) : createHttpStore({ fetch: window.fetch.bind(window) });
 }
 
-export function start(root: HTMLElement, inMemory: boolean = import.meta.env.DEV): Shell {
+export function start(
+  root: HTMLElement,
+  inMemory: boolean = import.meta.env.DEV,
+  media: MediaQueryLike = window.matchMedia(COCKPIT_MEDIA),
+): Layout {
   const context = { store: createStore(inMemory), mission: MISSION, rng: cryptoRng, now };
-  const shell = mountShell({ root, context });
-  mountSos(shell.slots.sos, context);
-  mountToktok(shell.slots.mascot, context);
-  mountAlertOverlay(shell.slots.alert, context);
+  const layout = mountLayout({
+    root,
+    context,
+    media,
+    decorate: ({ slots }) => {
+      const stops = [mountSos(slots.sos, context), mountToktok(slots.mascot, context), mountAlertOverlay(slots.alert, context)];
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
+  });
   mountEggs(document);
-  return shell;
+  return layout;
 }
 
 const appRoot = document.getElementById('app');

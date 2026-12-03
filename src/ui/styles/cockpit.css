@@ -1,0 +1,224 @@
+/*
+ * Poste de pilotage (grand écran, D-030) : les instruments en panneaux inclinés autour du pilote,
+ * devant le désert. Panneaux opaques (lisibles), cadre de métal et reflet de verre tirés des jetons.
+ * Disposition : bandeau en haut ; tâche à gauche, verdict au centre, porte et QG à droite ;
+ * console basse avec Toktok, la carte et le SOS.
+ */
+
+/* Le texte grandit doucement au-delà de 1600 px de large, jusqu'à +25 % à 2560 px. */
+:root:has(.cockpit) {
+  font-size: clamp(100%, 0.55rem + 0.45vw, 125%);
+}
+
+.cockpit {
+  --cockpit-gap: clamp(0.75rem, 1.1vw, 2rem);
+  --panel-tilt: 10deg;
+  --console-tilt: 12deg;
+  --panel-metal: var(--color-frame);
+  --panel-glass: color-mix(in srgb, var(--color-surface) 88%, var(--color-text));
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) minmax(26rem, 1.7fr) minmax(15rem, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(12rem, 32%);
+  grid-template-areas:
+    'bar bar bar'
+    'left center right'
+    'console console console';
+  gap: var(--cockpit-gap);
+  height: 100dvh;
+  padding: var(--cockpit-gap) calc(1.5 * var(--cockpit-gap));
+  overflow: hidden;
+  /* Proportionnelle à la largeur : les ailes gardent la même allure de 1024 à 2560 px sans sortir du cadre. */
+  perspective: 160vw;
+  color: var(--color-text);
+}
+
+/* Décor : repli en dégradé (ciel, dunes) tant que S024 n'y a pas posé sa scène. */
+.cockpit .slot--scenery {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(130% 55% at 18% 108%, var(--dune-700) 0 48%, transparent 48.5%),
+    radial-gradient(120% 50% at 82% 112%, var(--dune-500) 0 52%, transparent 52.5%),
+    radial-gradient(160% 45% at 50% 118%, var(--sand-300) 0 55%, transparent 55.5%),
+    linear-gradient(to bottom, var(--sky-700), var(--sky-300) 52%, var(--sand-100) 68%);
+}
+
+:root[data-mode='night'] .cockpit .slot--scenery,
+:root[data-mode='fatigue'] .cockpit .slot--scenery {
+  background:
+    radial-gradient(130% 55% at 18% 108%, var(--rock-950) 0 48%, transparent 48.5%),
+    radial-gradient(120% 50% at 82% 112%, var(--rock-900) 0 52%, transparent 52.5%),
+    radial-gradient(160% 45% at 50% 118%, var(--rock-800) 0 55%, transparent 55.5%),
+    linear-gradient(to bottom, var(--color-backdrop), var(--rock-950) 45%, var(--rock-800) 68%);
+}
+
+/* Bandeau : marque, horloge, mode et barre de commandes. */
+.cockpit__bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border: var(--rule);
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 3px var(--panel-metal);
+}
+
+.cockpit .status-bar {
+  flex: 0 1 auto;
+  padding: 0;
+  border: 0;
+}
+
+.cockpit .status-bar__clock {
+  margin-left: var(--space-3);
+}
+
+.cockpit__commands {
+  margin-left: auto;
+}
+
+.cockpit__commands ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cockpit__commands a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  border: var(--rule);
+  border-radius: 0.5rem;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.cockpit__commands a[aria-current='page'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Ailes : inclinées vers le pilote, elles se redressent quand on y travaille. */
+.cockpit__wing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cockpit-gap);
+  min-height: 0;
+  transition: transform var(--duration-theme);
+}
+
+.cockpit__wing--left {
+  grid-area: left;
+  transform: rotateY(var(--panel-tilt));
+  transform-origin: right center;
+}
+
+.cockpit__wing--right {
+  grid-area: right;
+  transform: rotateY(calc(-1 * var(--panel-tilt)));
+  transform-origin: left center;
+}
+
+.cockpit__console {
+  grid-area: console;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--cockpit-gap);
+  min-height: 0;
+  transform: rotateX(var(--console-tilt));
+  transform-origin: center bottom;
+  transition: transform var(--duration-theme);
+}
+
+.cockpit__wing:focus-within,
+.cockpit__console:focus-within {
+  transform: none;
+}
+
+/* Panneaux : fond opaque, cadre de métal, bandeau de titre comme sous un verre. */
+.panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--rule);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 0 0 3px var(--panel-metal),
+    0 1.25rem 2.5rem rgb(0 0 0 / 35%);
+  container-type: inline-size;
+  transition: background-color var(--duration-theme);
+}
+
+.panel--center {
+  grid-area: center;
+}
+
+.cockpit__console .panel {
+  align-self: stretch;
+}
+
+.panel__title,
+.panel--center .screen__title {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--rule);
+  background: linear-gradient(to bottom, var(--panel-glass), var(--color-surface));
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.panel--center .screen__title {
+  font-size: var(--text-md);
+}
+
+.panel__body,
+.panel--center .screen__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+/* Emplacements de la console : Toktok posé sur le tableau de bord, le SOS en gros bouton. */
+.cockpit .slot--mascot,
+.cockpit .slot--sos {
+  position: static;
+  align-self: end;
+}
+
+.cockpit .sos__button {
+  min-width: 10rem;
+  min-height: calc(var(--target-min) * 2);
+  font-size: var(--text-lg);
+}
+
+.cockpit .slot--alert {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
