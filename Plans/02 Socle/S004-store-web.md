@@ -16,7 +16,7 @@ Donner aux écrans web une seule porte vers l'état partagé (AGENTS.md §3) : l
 - [x] `http-store.ts` : `GET api/etat` et `POST <chemin>` en adresses relatives avec `Accept: application/json` ; `fetch` et le minuteur de rafraîchissement sont injectés ; une erreur réseau ne casse pas l'écran, elle est signalée aux abonnés
 - [x] Tests : les deux implémentations passent la même suite de contrat (`describe.each`), plus les cas d'erreur réseau du store HTTP avec un `fetch` simulé
 - [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
