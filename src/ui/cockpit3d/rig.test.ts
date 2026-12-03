@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from './contract';
-import { AIM_LIMITS, aimAt, goalView, LEAN, MIN_DISTANCE, settled, stepView, type View } from './rig';
+import { EYE, fromDash, HOME_TARGET, SURFACES } from './cabin';
+import { AIM_LIMITS, aimAt, goalView, LEAN, MIN_DISTANCE, settled, stepView, viewportOf, type View } from './rig';
 
 const home: View = { eye: [0, 1.4, 0], target: [0, 1.4, -1] };
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -79,5 +80,32 @@ describe('amortissement', () => {
     expect(stepView(home, goal, 0, false)).toEqual(home);
     expect(stepView(home, goal, -1, false)).toEqual(home);
     expect(stepView(home, goal, 1 / 60, true)).toBe(goal);
+  });
+});
+
+describe('cadrage au repos', () => {
+  const rest: View = { eye: EYE, target: HOME_TARGET };
+  /** Les coins d'une surface du tableau de bord, dans la cabine. */
+  const corners = ({ x, y }: (typeof SURFACES)[keyof typeof SURFACES]): Vec3[] =>
+    x.flatMap((across) => y.map((height) => fromDash([across, height, 0])));
+
+  it.each([
+    ['1440 × 900', 1440 / 900],
+    ['1920 × 1080', 1920 / 1080],
+  ])('à %s, la planche et la console entières tiennent dans l’image, l’horizon en haut', (_, aspect) => {
+    for (const corner of [...corners(SURFACES.dash), ...corners(SURFACES.console)]) {
+      const [x, y] = viewportOf(rest, corner, aspect) ?? [Infinity, Infinity];
+      expect(Math.abs(x)).toBeLessThan(0.98);
+      expect(Math.abs(y)).toBeLessThan(0.98);
+    }
+    // L'horizon, droit devant, dans le quart haut de l'image : la vitre montre le désert et le ciel.
+    const horizon = viewportOf(rest, [0, EYE[1], -5000], aspect);
+    expect(horizon?.[1]).toBeGreaterThan(0.5);
+    expect(horizon?.[1]).toBeLessThan(0.9);
+  });
+
+  it('place au centre de l’image le point regardé, et rien derrière l’œil', () => {
+    expect(viewportOf(rest, HOME_TARGET, 1.6)).toEqual([0, 0]);
+    expect(viewportOf(rest, [EYE[0], EYE[1], EYE[2] + 1], 1.6)).toBeNull();
   });
 });

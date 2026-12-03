@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CABIN, DASH_MOUNT, DASH_TILT, EYE, HOME_TARGET, SURFACES, toDash } from './cabin';
+import { CABIN, DASH_MOUNT, DASH_TILT, EYE, fromDash as toCabin, HOME_TARGET, SURFACES, toDash } from './cabin';
 import type { Vec3 } from './contract';
 
-/** Pose un point du tableau de bord dans la cabine (ce que fera la scène avec `DASH_MOUNT`). */
-function toCabin([x, y, z]: Vec3): Vec3 {
-  const [mx, my, mz] = DASH_MOUNT.position;
-  const cos = Math.cos(DASH_TILT);
-  const sin = Math.sin(DASH_TILT);
-  return [x + mx, my + y * cos - z * sin, mz + y * sin + z * cos];
-}
 
 describe('cabine', () => {
   it('passe de la cabine au tableau de bord et retour sans perte', () => {

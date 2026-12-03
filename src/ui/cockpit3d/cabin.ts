@@ -17,9 +17,20 @@ export const DASH_MOUNT: { readonly position: Vec3; readonly rotation: Vec3 } = 
   rotation: [DASH_TILT, 0, 0],
 };
 
-/** Œil du pilote dans la cabine, et le point qu'il regarde au repos (un peu sous l'horizon). */
-export const EYE: Vec3 = [0, 1.4, 0];
-export const HOME_TARGET: Vec3 = [0, 1.07, -1];
+/**
+ * Œil du pilote dans la cabine, assis en retrait, et le point qu'il regarde au repos (23,5° sous l'horizon) :
+ * la planche, la console et l'horizon tiennent ensemble dans la vue (règle vérifiée par `rig.test.ts`).
+ */
+export const EYE: Vec3 = [0, 1.4, 0.45];
+export const HOME_TARGET: Vec3 = [0, 1.4 - Math.tan((23.5 * Math.PI) / 180), -0.55];
+
+/** Passe un point du tableau de bord dans la cabine (ce que fait la scène avec `DASH_MOUNT`). */
+export function fromDash([x, y, z]: Vec3): Vec3 {
+  const [mx, my, mz] = DASH_MOUNT.position;
+  const cos = Math.cos(DASH_TILT);
+  const sin = Math.sin(DASH_TILT);
+  return [x + mx, my + y * cos - z * sin, mz + y * sin + z * cos];
+}
 
 /** Rotation qui annule l'inclinaison de la planche : une pièce ainsi tournée est droite dans la cabine. */
 const UPRIGHT: Vec3 = [-DASH_TILT, 0, 0];
@@ -87,8 +98,8 @@ export const CABIN: readonly InstrumentSpec[] = [
       // La face de la planche affleure z = 0 : les instruments se posent dessus.
       { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
       // Rebord bas de la planche, interrompu par la console centrale.
-      { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [-0.69, -0.32, 0.02], material: TRIM },
-      { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [0.69, -0.32, 0.02], material: TRIM },
+      { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [-0.69, -0.31, 0.01], material: TRIM },
+      { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [0.69, -0.31, 0.01], material: TRIM },
       // Casquette : l'auvent qui protège les cadrans du soleil, en surplomb vers le pilote.
       {
         name: 'glareshield',

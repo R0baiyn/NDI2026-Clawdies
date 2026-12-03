@@ -41,10 +41,9 @@ import { buildInstrument, type BuiltInstrument, type FacePainter, type PartTag }
 import { CABIN, DASH_MOUNT, EYE, HOME_TARGET } from './cabin';
 import type { DisplayContent, DisplaySlot, InstrumentPose, Stage, StageFactory, StageOptions, Vec3 } from './contract';
 import { drawFace, faceFrame } from './face';
-import { aimAt, goalView, settled, stepView, type Aim, type View } from './rig';
+import { aimAt, FIELD_OF_VIEW, goalView, settled, stepView, type Aim, type View } from './rig';
 import { buttonAt, drawScreen, screenSize, type ButtonRect, type ScreenContext, type ScreenSize } from './screen';
 
-const FIELD_OF_VIEW = 58;
 const NEAR = 0.03;
 const FAR = 4000;
 const HOME: View = { eye: EYE, target: HOME_TARGET };
