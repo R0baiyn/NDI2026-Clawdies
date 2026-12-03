@@ -54,3 +54,14 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : `npx vitest run src/store` (32 tests, contrat `describe.each` sur les deux stores + test de parité sur la même suite d'actions) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucun test contre le vrai serveur PHP (S002/S003).
 - **Plus tard** : brancher le choix mémoire/HTTP au démarrage de l'app (S005) ; heure `Date.now()` côté mémoire seulement, le serveur fait foi en HTTP.
+
+## S007 — Tâches, jauges du camp, vigilance, alertes — 2026-12-03 22h05
+
+- **Fait** : quatre modules purs dans `src/domain/`, heure passée en millisecondes Unix, heure locale du Namib = UTC+2 (`localHour`).
+- **`camp.ts`** : `campGauges(state, base = MISSION.gauges)` (jauge remise à `GAUGE_FULL` = 100 quand sa tâche est faite ; l'eau suit le relevé `citerne` / `CISTERN_CAPACITY_L` = 200 L), `lowGauges`, `priorityTaskIds`. Seuil `GAUGE_LOW_THRESHOLD` = 60 ; `GAUGE_TASK` : énergie → `panneaux`, eau → `citerne`, abri → `toile`. Avec la mission (eau 58 %), la citerne est prioritaire dès le départ.
+- **`tasks.ts`** : `nextTask(state, gauges?)` → `{ task, reason: 'gauge' | 'order' }` ou `null` ; `overdueTasks(state, now)` d'après `TASK_DUE_HOUR` (citerne 8 h … journal 20 h) ; journal : `journalEntry(state, taskId, now)`, `taskResult`, `formatJournalEntry` → `09:05 Niveau de la citerne : 120 L`.
+- **`vigilance.ts`** : `hqReport(state, now)` → `{ status: 'OK'|'RALENTI'|'SILENCE', reasons, silentForMs }`. `SLOW_AFTER_MS` 30 min, `SILENCE_AFTER_MS` 2 h, `OVERDUE_SLOW_COUNT` 2, `SCORE_SLOW_THRESHOLD` 50. `needsReturnProposal(state, now)` : SILENCE, ou SOS sans signe de vie depuis `SOS_NO_REACTION_MS` (5 min) ; destinations `RETURN_DESTINATIONS` = `camp`, `helisurface`.
+- **`alerts.ts`** : `activeAlerts(state, now)`, `topAlert`, `acknowledgeRequest(id)` (requête à passer à `applyAction`). Identifiants et priorité `ALERT_PRIORITY` : `serpent` (19 h–22 h), `orage` (risque ≥ `STORM_RISK_THRESHOLD` 25 %, 16 h–18 h), `chaleur` (air ≥ `HEAT_AIR_TEMP_THRESHOLD` 42 °C, 12 h–16 h). Acquitter retire l'alerte et met à jour le signe de vie.
+- **Vérifié** : commande de l'en-tête (66 tests) ; `npm run check` vert, couverture 100 % lignes, 95 % branches. Critères : jauge basse → prochaine tâche (`tasks.test.ts`, « fait passer devant ») ; OK → RALENTI → SILENCE avec heure injectée (`vigilance.test.ts`).
+- **Pas fait** : écrit sans sous-agents (quatre petits modules liés). Aucune baisse des jauges avec le temps ; acquittement valable toute la journée (pas de remise à zéro).
+- **Plus tard** : jauges qui baissent au fil des heures, pour qu'une jauge basse apparaisse pendant la démonstration.
