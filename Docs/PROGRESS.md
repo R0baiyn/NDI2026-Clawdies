@@ -140,3 +140,25 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
 - **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
 - **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
+
+## S008 — Écran Verdict, alerte plein écran, bouton SOS — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/verdict.ts` (+ `verdict.css`), `src/ui/alert-overlay.ts`, `src/ui/sos.ts` (+ `alerte.css`) et leurs tests. Verdict = mot + forme (`DECISION_SHAPES` ▲ / ❚❚ / ■) + couleur, deux raisons, fenêtre ; la sortie annoncée dans l'état préremplit durée et moyen, deux `<select>` permettent d'en essayer une autre. Heure = `localHour` (Namib).
+- **Branchement** : `src/main.ts` appelle `mountSos(shell.slots.sos, context)` et `mountAlertOverlay(shell.slots.alert, context)` (seul fichier hors périmètre touché, 5 lignes). Les deux prennent un `Ticker` (30 s) pour suivre l'heure.
+- **Alerte** : `role="alertdialog"`, `aria-modal`, frères de l'emplacement en `inert`, Tab piégé sur l'unique bouton, focus rendu à l'acquittement (`acknowledgeRequest` via le store). Animation par alerte (`alert--orage|serpent|chaleur`), coupée sous `prefers-reduced-motion`.
+- **SOS** : `SOS` → `Confirmer le SOS` / `Annuler` → `/sos` ; actif : `Annuler le SOS` → `/sos/annuler`. Proposition QrX16 quand `needsReturnProposal`.
+- **Identifiants de test** : `verdict`, `verdict-word`, `verdict-reasons`, `verdict-window`, `alert-action`, `sos-open`, `sos-confirm`, `sos-abort`, `sos-cancel`, `sos-status`, `sos-return` ; sélecteurs `#verdict-duree`, `#verdict-mode`.
+- **Déclencher une alerte en dev** : console du navigateur, `Date.now = () => Date.UTC(2026,11,3,18,5)` (20 h au Namib → serpent ; 12 h UTC → chaleur), puis toute action (ex. SOS) ou attendre 30 s.
+- **Vérifié** : commande de l'en-tête (22 tests) ; `npm run check` vert (396 tests, 100 % lignes) ; app regardée : verdict PARTIR la nuit, alerte serpent avec reste inerte, acquittement à Entrée, SOS envoyé puis annulable, console sans erreur.
+- **Pas fait** : sous l'alerte, le SOS est inerte aussi (l'alerte a une seule action, choix du plan).
+- **Plus tard** : la coque affiche l'heure du navigateur (`getHours`) alors que le domaine raisonne en heure du Namib (`localHour`) : 19:05 affiché pour 20 h au Namib.
+
+## S009 — Écran Porte de sortie — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/porte.ts` (id `porte`, order 30), `src/ui/silhouette.ts`, `src/ui/styles/porte.css` et leurs tests (26). Durée et mode en gros boutons `aria-pressed`, liste verte/rouge, phrase de blocage = première `reason` rouge de `checkGate`, mot pour mot. « Je sors » désactivé (`aria-describedby="porte-blocage"`) tant qu'une ligne est rouge ; départ `/sortie/depart`, retour `/sortie/retour`, tous deux par le store. En sortie, seul « Je suis rentré » reste.
+- **Silhouette** : SVG `aria-hidden` (la liste reste la source lisible), marquée `data-detail` (masquée en fatigue) ; un repère par équipement à son emplacement, conséquence du domaine coupée en deux lignes (`splitReason`).
+- **Identifiants de test** : `duree-{2h|demi-journee|4j}`, `mode-{pied|qrx16}`, `porte-ligne-{id}` (`data-ok`), `porte-blocage` (`data-blocked`), `porte-depart`, `porte-retour`, `porte-en-sortie`, `porte-message`.
+- **Pour la mascotte** : la racine de l'écran porte `data-blocked="true|false"` et `data-outing="true|false"` ; la ligne rouge se lit par `[data-ok="false"]`.
+- **Vérifié** : commande de l'en-tête (26 tests) ; `npm run check` vert (400 tests, 100 % lignes) ; app regardée en nuit (2 h et 4 jours, console sans erreur). Critère : `porte.test.ts` « bloque le départ avec la phrase du domaine ».
+- **Pas fait** : écrit sans sous-agents (deux petits fichiers liés). Avec `MISSION`, le foulard manque : le départ est toujours bloqué dans l'app.
+- **Plus tard** : pouvoir cocher un équipement pris (le paquetage est figé dans `MISSION`), sinon la démo ne montre jamais un départ accepté.

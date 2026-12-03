@@ -11,12 +11,12 @@
 `AGENTS.md` ; `PLAN.md` ligne « Porte de sortie » ; l'entrée PROGRESS de S005 ; `src/domain/gate.ts` (S006) ; `src/domain/actions.ts` (action de départ).
 
 ## Étapes
-- [ ] `screens/porte.ts` : bouton « Je sors », choix de la durée (2 h, demi-journée, 4 jours) et du mode (à pied, avec QrX16) en gros boutons, liste courte verte ou rouge, et la phrase de blocage quand une ligne est rouge
-- [ ] Le départ n'est possible que si tout est vert ; il passe par le store ; au retour, un seul bouton « Je suis rentré »
-- [ ] `silhouette.ts` : silhouette de l'explorateur dessinée en SVG par le code, où chaque équipement pris ou manquant se voit à son emplacement ; un équipement manquant affiche sa conséquence chiffrée
-- [ ] Tests du DOM : chaque combinaison durée et mode (`it.each`), départ bloqué avec la bonne phrase, départ accepté, silhouette cohérente avec la liste
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `screens/porte.ts` : bouton « Je sors », choix de la durée (2 h, demi-journée, 4 jours) et du mode (à pied, avec QrX16) en gros boutons, liste courte verte ou rouge, et la phrase de blocage quand une ligne est rouge
+- [x] Le départ n'est possible que si tout est vert ; il passe par le store ; au retour, un seul bouton « Je suis rentré »
+- [x] `silhouette.ts` : silhouette de l'explorateur dessinée en SVG par le code, où chaque équipement pris ou manquant se voit à son emplacement ; un équipement manquant affiche sa conséquence chiffrée
+- [x] Tests du DOM : chaque combinaison durée et mode (`it.each`), départ bloqué avec la bonne phrase, départ accepté, silhouette cohérente avec la liste
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
