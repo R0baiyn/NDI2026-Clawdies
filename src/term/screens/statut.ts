@@ -39,7 +39,7 @@ function statusText(silentForMs: number | null, reflexes: Score, cards: Score): 
 }
 
 function byScore(key: string, render: (score: Score) => Variant): Segment {
-  return { range: key, steps: SCORE_STEPS.map((score) => ({ atLeast: score, then: render(score) })), otherwise: render(null) };
+  return { range: key, steps: SCORE_STEPS.map((score) => ({ atLeast: score, show: render(score) })), otherwise: render(null) };
 }
 
 /** Statut QG pour chaque combinaison de paliers (âge × réflexes × cartes). */
@@ -49,7 +49,7 @@ export function statusSegment(): Segment {
   ];
   return {
     age: 'lastSignOfLife',
-    steps: SILENCE_STEPS.map((ms, index) => ({ atLeast: index === 0 ? ANY_AGE : ms, then: scores(ms) })),
+    steps: SILENCE_STEPS.map((ms, index) => ({ atLeast: index === 0 ? ANY_AGE : ms, show: scores(ms) })),
     otherwise: scores(null),
   };
 }
@@ -70,8 +70,8 @@ function scoreLine(label: string, key: string): Segment[] {
     {
       range: key,
       steps: [
-        { atLeast: 0, then: [{ insert: key, width: 3 }, { text: paint(`/100 (sous ${SCORE_SLOW_THRESHOLD} : RALENTI)`, 'red') }] },
-        { atLeast: SCORE_SLOW_THRESHOLD, then: [{ insert: key, width: 3 }, { text: '/100' }] },
+        { atLeast: 0, show: [{ insert: key, width: 3 }, { text: paint(`/100 (sous ${SCORE_SLOW_THRESHOLD} : RALENTI)`, 'red') }] },
+        { atLeast: SCORE_SLOW_THRESHOLD, show: [{ insert: key, width: 3 }, { text: '/100' }] },
       ],
       otherwise: 'pas encore joué',
     },
@@ -92,7 +92,7 @@ export const screen: TermScreen = {
     { text: ' (hors tâches en retard, voir plus bas)\n\nDernier signe de vie : ' },
     {
       age: 'lastSignOfLife',
-      steps: LAST_SIGN_STEPS.map(([atLeast, text]) => ({ atLeast, then: text })),
+      steps: LAST_SIGN_STEPS.map(([atLeast, text]) => ({ atLeast, show: text })),
       otherwise: 'aucun reçu',
     },
     { text: `\n  (RALENTI après ${SLOW_AFTER_MS / MINUTE_MS} min sans signe, SILENCE après ${SILENCE_AFTER_MS / 3_600_000} h)\n\n` },

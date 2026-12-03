@@ -94,7 +94,7 @@ function byTaskValue(id: GaugeId): Segment {
     state.taskValues[taskId] = value;
     state.tasksDone[taskId] = true;
     const text = gaugeText(id, state);
-    if (steps.at(-1)?.then !== text) steps.push({ atLeast: value, then: text });
+    if (steps.at(-1)?.show !== text) steps.push({ atLeast: value, show: text });
   }
   return { range: `taskValues.${taskId}`, steps, otherwise: [byTaskDone(id, initialState())] };
 }

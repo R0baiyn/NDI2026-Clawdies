@@ -17,8 +17,8 @@ La console de Star Command : le QG interroge le cockpit avec `curl` et agit dess
 - [x] `screens/statut.ts` : OK, RALENTI ou SILENCE, dernier signe de vie, scores de vigilance, message du QG et la commande pour en envoyer un
 - [x] Chaque écran finit par une ligne de navigation vers les autres ; l'accueil les liste tous
 - [x] Tests : chaque écran rendu pour plusieurs états (`it.each`), 80 colonnes au plus pour toutes les variantes, aucune balise ; test serveur : `POST taches/<id>` puis lecture de l'écran et de `api/etat`
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis les vraies commandes `curl.exe` contre `php -S`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis les vraies commandes `curl.exe` contre `php -S`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe avec `REQUIRE_PHP=1` ; `npm run check` est vert.
