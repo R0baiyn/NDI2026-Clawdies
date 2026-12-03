@@ -125,6 +125,16 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **À aligner** : `src/store/http-store.ts` (S004) appelle `api/etat` et `.<chemin>` sans `/` final ; sur Apache, ses `POST` seraient sans doute redirigés en `GET` (405). Il faut ajouter le `/` final (D-021).
 - **Plus tard** : page 404 en texte via `.htaccess` si `AllowOverride` le permet (à sonder, une directive refusée met tout le dossier en erreur 500).
 
+## S003 — Déploiement sur le serveur de l'IUT — 2026-12-03 22h57
+
+- **Fait** : site en ligne sur https://webinfo.iutmontp.univ-montp2.fr/~paped/NuitInfo/ (premier dépôt par `scp`, clé SSH du poste) ; `npm run deploy` (= `npm run build` puis `scp -r -P 6666 dist/. paped@162.38.222.93:public_html/NuitInfo/`) ; `Docs/DEPLOIEMENT.md` ; harnais `npm run e2e` ; AGENTS.md §2 et §5, README.
+- **Commande de dépôt** : `npm run deploy`. Le login `paped` est écrit dans `package.json` (pas une variable d'environnement : npm sous Windows lance `cmd.exe`, la syntaxe `$VAR` ne marcherait pas partout ; ce n'est pas un secret). `etat/etat.json` n'est jamais dans `dist/`, donc jamais écrasé. Rien n'est supprimé sur le serveur.
+- **Forme du harnais e2e** : un flux = un fichier `tests/e2e/<flux>.e2e.ts` (hors `npm test`, config `vitest.e2e.config.ts`, fichiers en série). Il importe `tests/e2e/support.ts` : `call(chemin, champs?)` (GET, ou POST de formulaire si `champs` ; ne suit pas les redirections ; rend `{status, type, text, ms, location}`), `lineWidths(texte)` (largeur sans ANSI), `readState()` (`api/etat/`). Un flux qui écrit remet l'état comme il l'a trouvé (`afterAll`). Lancer : `SITE_URL=https://webinfo.iutmontp.univ-montp2.fr/~paped/NuitInfo/ npm run e2e` (PowerShell : `$env:SITE_URL = '…'`).
+- **Constaté sur le vrai Apache** (PHP 8.5.4, Apache 2.4.67) : (1) `etat/etat.json` → 403 ✔ ; (2) chemin sans `/` final → **301 HTML** vers le chemin avec `/` ; `POST` sans `-X` suivi par `-L` redevient `GET` (« Méthode non permise »), `--post301` le garde ; (3) chemin inconnu → **404 HTML d'Apache** (`text/html`), pas le 404 texte du routeur ; (4) racine 0,1 s, 80 colonnes, sans `<`. Le routeur tourne sous le compte `paped`.
+- **Vérifié** : `curl.exe -sL --max-time 10 <adresse>` (nom, propos, commandes, sans `<`) ; `npm run e2e` contre le site en ligne (3 fichiers, 8 tests) ; `npm test` vert sans `SITE_URL` ; `npm run check` vert.
+- **Pas fait** : 404 HTML d'Apache non corrigé (`server/` figé, plan dédié) ; pas testé depuis un autre réseau que celui de la machine de dev.
+- **Plus tard** : (a) un `.htaccess` à la racine (`ErrorDocument 404 "…"` texte, `DirectorySlash Off` à sonder : une directive refusée donne une 500 sur tout le site) ; (b) fait depuis par S004 (`/` final dans `http-store.ts`) ; (c) S011 ajoute ses flux dans `tests/e2e/`.
+
 ## S004 (suite) — `/` final sur les appels au serveur — 2026-12-03 22h55
 
 - **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
@@ -163,12 +173,52 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Pas fait** : écrit sans sous-agents (deux petits fichiers liés). Avec `MISSION`, le foulard manque : le départ est toujours bloqué dans l'app.
 - **Plus tard** : pouvoir cocher un équipement pris (le paquetage est figé dans `MISSION`), sinon la démo ne montre jamais un départ accepté.
 
+S022 (préparation) — 2026-12-03 23h08 : la clé des paliers (`range`, `age`) s'appelle désormais `show` au lieu de `then`, dans `src/term/segments.ts`, `server/index.php` et les tests (D-023).
+S022 (préparation) : vérifié par `REQUIRE_PHP=1 npx vitest run src/term server` (129 tests), `npm run check`, `npm run build` et `curl.exe` contre `php -S` ; `git grep` ne trouve plus aucune clé `then` dans le code.
+S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans) ; le segment « heure locale » reste à faire, sur GO de l'orchestrateur.
+
+## S010 — Écrans Prochaine tâche, jauges du camp et statut QG — 2026-12-03 22h46
+
+- **Fait** : `src/ui/gauge.ts` (`gauge(label, valeur, basse)` : `role="meter"`, `aria-valuenow/min/max/valuetext`, `data-low` ; `campGaugesPanel(jauges)` : énergie, eau, abri + annonce `role="status"` des jauges basses), `screens/tache.ts` (`order: 0`, accueil), `screens/qg.ts` (`order: 90`), `styles/tache.css` (jetons seuls, classe `.big-button`).
+- **Tâche** : `nextTask` du domaine ; preuve « Fait » ou pas de valeur (−/+ selon l'unité : 10 L, 1 °C, 5 %, puis Valider → `/taches/{id}/valeur`), aucun champ de saisie. « Pas fait » envoie `/defait` (signe de vie) et montre la suivante pour la visite ; quand toutes les restantes sont passées, on revient à la première. En fatigue, seuls la tâche et son bouton principal restent (`data-detail` sur « Pas fait » et les jauges).
+- **Pour la mascotte** : l'écran émet `tache-reussie` (`TASK_SUCCESS_EVENT`, remonte le DOM, `detail.taskId`) à chaque tâche réussie.
+- **QG** : statut `hqReport` (`data-status`), raisons, dernier point de `mission.gpsTrace`, dernier signe de vie à l'heure du Namib, message du QG en texte seul, journal `Titre : taskResult` (pas d'heure par tâche : l'état n'en garde pas).
+- **Identifiants de test** : `task` (`data-task-id`, `data-reason`), `task-done`, `task-skip`, `task-plus`, `task-minus`, `task-value`, `task-submit`, `task-error`, `task-none`, `gauges`, `gauges-status`, `hq-status`, `hq-gps`, `hq-life`, `hq-message`, `hq-journal`.
+- **Sans recharger** : les deux écrans s'abonnent au store (le store HTTP relit le serveur tant qu'il a un abonné) ; un test prouve qu'une tâche faite dans le store disparaît de l'écran.
+- **Test modifié** : `src/main.test.ts` attendait « Mission » en premier écran ; il vérifie désormais que le titre est celui du premier onglet (le plan met Tâche en premier), sans rien assouplir d'autre.
+- **Vérifié** : commande du plan (29 tests) ; `npm run check` vert (403 tests, 100 % lignes) ; app regardée (`vite`, nuit) : Valider passe à la tâche suivante, QG à jour, console sans erreur.
+- **Pas fait** : le statut QG ne se recalcule qu'à chaque événement du store (pas de minuteur propre) ; en mémoire (`npm run dev`), il ne bascule pas seul en SILENCE.
+- **Plus tard** : garder l'heure de chaque tâche dans l'état pour un vrai journal horodaté (`formatJournalEntry`).
+
+## S016 — Table des risques : l'interface — 2026-12-03 22h57
+
+- **Fait** : écran `#casino` « Table des risques » (`src/ui/screens/casino.ts`, `order: 70`), `src/ui/casino/wheel-view.ts` (roue en SVG, sans canvas), `cards-view.ts`, `src/ui/styles/casino.css` et leurs tests du DOM (30 tests). Aucune règle recalculée : tout vient de `domain/casino`, `risk`, `camp`.
+- **Roulette** : raid évalué = sortie annoncée dans l'état, sinon `DEFAULT_PLAN` (2 h à pied), à l'heure courante. Secteurs `sectorPath` à la taille des probabilités, lancer animé en CSS (`--turn`, `nextRotation` : 4 tours puis le milieu du secteur sous le repère), « Rejouer 100 raids » → `describeFrequencies`. Dessous : chaque risque, sa probabilité et ses facteurs (`data-detail`).
+- **Jetons** : `startingChips(campGauges(state))`, mise d'un jeton (eau ou énergie) sur « rien à signaler » à chaque lancer (`placeBet`/`settleBet`). Pile locale à l'écran, non persistée.
+- **Cartes** : apparaissent après le premier lancer ; « Je le crois » / « Je le défie », réaction mesurée par `now` du contexte ; fin de main → `POST /vigilance/cartes { score }` par le store, message d'envoi ou d'erreur. Le croupier garde sa mémoire d'une main à l'autre.
+- **Accessibilité** : boutons natifs (clavier), résultats dans des `role="status"`, focus déplacé en fin de main ; résultat de la roue lu tout de suite, montré visuellement à l'arrêt (2 s) ; `prefers-reduced-motion` : la roue saute, le résultat apparaît en fondu.
+- **Démo déterministe** : dans un test, `screen.mount(root, { store: createMemoryStore(...), mission: MISSION, rng: () => 0.5, now })` ; avec `rng: () => 0.5` et des réponses « je le crois » en moins d'une seconde, le croupier ne bluffe jamais : score 100 (voir `casino.test.ts`). Lente (> 3 s) et crédule : il bluffe aux trois derniers tours, score 28 (`cards-view.test.ts`).
+- **Vérifié** : `npx vitest run src/ui/screens/casino.test.ts src/ui/casino` (30 tests) ; `npm run check` vert (633 tests, 100 % lignes) ; app regardée sur `npm run dev` (mode nuit) : roue, mise, main complète, « Score 80 envoyé au QG. », console sans erreur.
+- **Pas fait** : jetons non persistés dans `SharedState`, ni gagnés par les tâches dans l'écran (`earnForTask` inutilisé) ; pas de rendu `curl` du casino.
+- **Plus tard** : persister les jetons si l'équipe le veut (touche `state.ts`, `actions.ts` et le PHP) ; choisir la durée et le mode du raid depuis la table.
+
+## S018 — Test de réflexes : l'interface du casse-briques — 2026-12-03 22h59
+
+- **Fait** : `src/ui/breakout-view.ts` (dessin canvas fin, étiquettes `14h 70°` ou id de la tâche, éclats + secousse à la casse, contour fixe avec `prefers-reduced-motion`, couleurs lues dans les jetons CSS, `animationFrameLoop` borné à 100 ms par image), `src/ui/screens/reflexes.ts` (écran `#reflexes`, ordre 60), `src/ui/styles/reflexes.css`.
+- **Écran** : intro (à quoi sert le test), partie de 30 s, résultat en clair dans un `role="status"`, score envoyé par `store.send` sur `/vigilance/reflexes`. Briques de tâches = `overdueTasks(état, now)`. Issue de secours « Passer le test sans jouer » (rien n'est envoyé).
+- **Commandes** : flèches ou A/D, souris et doigt (événements pointeur, `touch-action: none`) ; pause par Échap, bouton, perte du focus ou onglet caché.
+- **Démo** : `npm run dev`, onglet Réflexes, « Commencer la partie ». Identifiants de test stables : `reflexes-start`, `reflexes-skip`, `reflexes-pause`, `reflexes-restart`, `reflexes-hud`, `reflexes-status`, `reflexes-field`.
+- **Pour tester** : `createReflexesScreen({ loop, reducedMotion, canvasContext })` accepte une boucle et un contexte 2D simulés (voir `reflexes.test.ts`).
+- **Vérifié** : `npx vitest run src/ui/screens/reflexes.test.ts src/ui/breakout-view.test.ts` (32 tests, dont le score arrivé dans `vigilance.reflexes`) ; `npm run check` vert (638 tests, 100 % lignes) ; `npm run build` ; une vraie partie dans le navigateur (pause Échap, score 32 envoyé, le cockpit passe en mode fatigue), console sans erreur.
+- **Pas fait** : canvas à résolution fixe 600 px (pas de `devicePixelRatio`) ; pas regardé sur un vrai téléphone tactile.
+- **Plus tard** : garder le meilleur score plutôt que le dernier (l'action écrase la valeur).
+
 ## S019 — Carte du raid et trace en 3D — 2026-12-03 23h13
 
 - **Fait** : `src/domain/track.ts` (distance, montée, descente, pauses, eau bue, état à une minute du rejeu ; marche simulée à 3,5 km/h, pause de 15 min par heure, 0,8 L/h en marche et 0,3 L/h à l'ombre, altitude lue sur le relief passé en paramètre) ; `src/ui/map/terrain.ts` (dunes à graine fixe, grilles, projections 2D et 3D, caméra) ; `src/ui/map/scene.ts` (adaptateur `three`, rendu sur demande, sans boucle) ; écran `carte` (order 60) : météo de l'heure, carte, curseur de rejeu, chiffres. **3D et repli 2D livrés.**
 - **Repli 2D (SVG)** quand WebGL manque, quand `prefers-reduced-motion` est actif, ou si le chargement de la scène échoue.
 - **Poids** : premier JS 35,9 kB (14,4 kB gzip) sans `three` ; `scene-*.js` 534 kB (132 kB gzip) chargé seulement à l'ouverture de la carte en 3D (pas de `modulepreload` dans `app.html`).
-- **Types de `three`** : le paquet n'en fournit pas ; `src/ui/map/three.d.ts` déclare le seul sous-ensemble utilisé (D-023).
+- **Types de `three`** : le paquet n'en fournit pas ; `src/ui/map/three.d.ts` déclare le seul sous-ensemble utilisé (D-025).
 - **Vérifié** : commande de l'en-tête (43 tests carte + trace) ; `npm run check` vert (796 tests, 99,8 % lignes) ; `npm run build` puis `grep` : aucun marqueur `three` dans `index-*.js` ; app regardée (3D de nuit, rejeu à 100 min : 5 km, 1 pause, 1,2 L ; repli 2D en coupant WebGL ; console sans erreur).
 - **Pas fait** : pas de sous-agents (modules enchaînés) ; la 3D ne suit pas un changement de mode jour/nuit sans rouvrir l'écran ; pas de repère du camp en 3D (la trace part du camp et y revient).
 - **Plus tard** : relier la position à `state.outing` (sortie en cours) ; regard 🧑 de Dimitri sur le rendu 3D.

@@ -12,7 +12,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 - [x] [S001](02%20Socle/S001-mission-etat-actions.md) Données de mission, état partagé et actions
 - [x] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
-- [ ] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
+- [x] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
 - [x] [S004](02%20Socle/S004-store-web.md) Accès à l'état partagé côté web
 - [x] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
 
@@ -22,7 +22,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [x] [S007](03%20Cockpit/S007-domaine-taches-jauges-vigilance.md) Domaine : tâches, jauges du camp, vigilance, alertes
 - [x] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
 - [x] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
-- [ ] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
+- [x] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
 
 ## 04 Terminal
 
@@ -38,12 +38,12 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 06 Casino
 
 - [x] [S015](06%20Casino/S015-table-des-risques-domaine.md) Table des risques et croupier : les règles
-- [ ] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
+- [x] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
 
 ## 07 Casse-site
 
 - [x] [S017](07%20Casse-site/S017-casse-briques-moteur.md) Test de réflexes : le moteur du casse-briques
-- [ ] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
+- [x] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
 
 ## 08 Finitions
 
