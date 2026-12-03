@@ -24,6 +24,11 @@ body {
   transition: background-color var(--duration-theme);
 }
 
+a {
+  color: var(--color-info);
+  text-underline-offset: 0.2em;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
@@ -33,7 +38,7 @@ body {
   position: relative;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  width: min(100%, 26rem);
+  width: min(100vw - 2 * var(--space-4), 26rem);
   height: min(100dvh - 2 * var(--space-5), 54rem);
   overflow: hidden;
   background: var(--color-bg);
@@ -49,6 +54,7 @@ body {
 @media (max-width: 30rem), (max-height: 40rem) {
   body {
     display: block;
+    place-items: normal;
   }
 
   .device {
