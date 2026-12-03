@@ -129,3 +129,14 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 
 - **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
 - **Vérifié** : tests de régression qui échouent sur l'ancien code ; `npm run check` vert (606 tests, 100 % lignes) ; contre `php -S 127.0.0.1:8080 -t dist` après `npm run build` : `GET api/etat/` et `POST taches/citerne/fait/` répondent en JSON (le serveur PHP intégré ne redirige pas : la redirection Apache reste à voir sur l'IUT, S003).
+
+## S018 — Test de réflexes : l'interface du casse-briques — 2026-12-03 22h59
+
+- **Fait** : `src/ui/breakout-view.ts` (dessin canvas fin, étiquettes `14h 70°` ou id de la tâche, éclats + secousse à la casse, contour fixe avec `prefers-reduced-motion`, couleurs lues dans les jetons CSS, `animationFrameLoop` borné à 100 ms par image), `src/ui/screens/reflexes.ts` (écran `#reflexes`, ordre 60), `src/ui/styles/reflexes.css`.
+- **Écran** : intro (à quoi sert le test), partie de 30 s, résultat en clair dans un `role="status"`, score envoyé par `store.send` sur `/vigilance/reflexes`. Briques de tâches = `overdueTasks(état, now)`. Issue de secours « Passer le test sans jouer » (rien n'est envoyé).
+- **Commandes** : flèches ou A/D, souris et doigt (événements pointeur, `touch-action: none`) ; pause par Échap, bouton, perte du focus ou onglet caché.
+- **Démo** : `npm run dev`, onglet Réflexes, « Commencer la partie ». Identifiants de test stables : `reflexes-start`, `reflexes-skip`, `reflexes-pause`, `reflexes-restart`, `reflexes-hud`, `reflexes-status`, `reflexes-field`.
+- **Pour tester** : `createReflexesScreen({ loop, reducedMotion, canvasContext })` accepte une boucle et un contexte 2D simulés (voir `reflexes.test.ts`).
+- **Vérifié** : `npx vitest run src/ui/screens/reflexes.test.ts src/ui/breakout-view.test.ts` (32 tests, dont le score arrivé dans `vigilance.reflexes`) ; `npm run check` vert (638 tests, 100 % lignes) ; `npm run build` ; une vraie partie dans le navigateur (pause Échap, score 32 envoyé, le cockpit passe en mode fatigue), console sans erreur.
+- **Pas fait** : canvas à résolution fixe 600 px (pas de `devicePixelRatio`) ; pas regardé sur un vrai téléphone tactile.
+- **Plus tard** : garder le meilleur score plutôt que le dernier (l'action écrase la valeur).
