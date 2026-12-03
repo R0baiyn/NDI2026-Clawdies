@@ -19,7 +19,7 @@ const SPOTS: Readonly<Record<PackItemId, { readonly x: number; readonly y: numbe
 };
 
 const LABEL_X = 112;
-const LINE_HEIGHT = 12;
+const LINE_HEIGHT = 14;
 
 /** Contour du corps : tête, buste, bras et jambes, en traits simples. */
 const BODY = [
@@ -63,7 +63,7 @@ function callout(line: GateLine): SVGElement {
 export function silhouette(check: GateCheck): SVGElement {
   return svg(
     'svg',
-    { class: 'silhouette', viewBox: '0 0 340 244', 'aria-hidden': 'true', focusable: 'false' },
+    { class: 'silhouette', viewBox: '0 0 360 244', 'aria-hidden': 'true', focusable: 'false' },
     svg('circle', { class: 'silhouette__body', cx: 50, cy: 24, r: 14 }),
     svg('path', { class: 'silhouette__body', d: BODY }),
     ...check.lines.map(callout),

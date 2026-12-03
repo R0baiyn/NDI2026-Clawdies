@@ -15,7 +15,7 @@
 - [x] Le départ n'est possible que si tout est vert ; il passe par le store ; au retour, un seul bouton « Je suis rentré »
 - [x] `silhouette.ts` : silhouette de l'explorateur dessinée en SVG par le code, où chaque équipement pris ou manquant se voit à son emplacement ; un équipement manquant affiche sa conséquence chiffrée
 - [x] Tests du DOM : chaque combinaison durée et mode (`it.each`), départ bloqué avec la bonne phrase, départ accepté, silhouette cohérente avec la liste
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
