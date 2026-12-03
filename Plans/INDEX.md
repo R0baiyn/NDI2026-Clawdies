@@ -12,7 +12,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 - [x] [S001](02%20Socle/S001-mission-etat-actions.md) Données de mission, état partagé et actions
 - [x] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
-- [ ] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
+- [x] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
 - [x] [S004](02%20Socle/S004-store-web.md) Accès à l'état partagé côté web
 - [x] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
 

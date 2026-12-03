@@ -17,8 +17,8 @@ Mettre le site en ligne pour la première fois et prouver le palier éliminatoir
 - [x] Tests de bout en bout paramétrés par `SITE_URL`, sans réseau dans `npm test` : la racine répond en texte sans balise en moins de 10 s ; un `POST` change l'état, visible dans l'écran terminal et dans `api/etat`
 - [x] Lancer `curl.exe -sL --max-time 10 <adresse>` et `npm run e2e` contre le site en ligne ; noter la version de PHP constatée
 - [x] Écrire l'adresse du site dans `AGENTS.md` §2 et `README.md` ; ajouter la ligne `npm run e2e` dans AGENTS.md §5
-- [ ] Vérifier (skill `verify`) : `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Vérifier (skill `verify`) : `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - `curl.exe -sL --max-time 10 <adresse>` renvoie le nom de l'application, trois lignes de propos et la liste des commandes, sans `<`.
