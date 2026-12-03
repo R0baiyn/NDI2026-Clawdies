@@ -62,4 +62,14 @@ describe('écran verdict', () => {
     expect(text).toContain('UTC+2');
     expect(text).toContain('pas l’heure actuelle');
   });
+
+  it('prévient qu’une sortie est en cours et que le verdict vaut pour la suivante', () => {
+    const state = initialState();
+    state.outing = { active: true, duration: '4j', mode: 'qrx16', startedAt: 0 };
+    const text = unstyled(renderScreen(screen, state, { now: 0, base: 'https://h/' }));
+    expect(text).toContain('SORTIE EN COURS : 4 jours avec QrX16.');
+    expect(text).toContain('vaut pour la prochaine sortie');
+    expect(text).toContain('curl -X POST ${B}sortie/retour/');
+    expect(render('4j', 'qrx16')).not.toContain('SORTIE EN COURS');
+  });
 });

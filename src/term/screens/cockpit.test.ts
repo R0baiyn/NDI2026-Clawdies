@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { initialState, type SharedState } from '../../domain/state';
-import { TERM_WIDTH, visibleWidth } from '../layout';
+import { TERM_WIDTH, unstyled, visibleWidth } from '../layout';
 import { COCKPIT_PATHS } from '../nav';
 import { OUTING_PLANS } from '../plan';
 import { renderScreen } from '../segments';
@@ -68,6 +68,17 @@ describe('écrans du cockpit', () => {
     const text = renderScreen(screen, state, { now: NOW, base: LONG_BASE });
     for (const line of text.split('\n')) expect(visibleWidth(line)).toBeLessThanOrEqual(TERM_WIDTH);
     expect(text).not.toMatch(/[<>]/);
-    expect(text.trimEnd().split('\n').at(-1)).toContain('Écrans : curl ${B}');
+    expect(unstyled(text).trimEnd().split('\n').at(-2)).toMatch(/^Écrans : verdict\/ porte\/ taches\/ statut\//);
+  });
+
+  it.each(cases)('%s (%s) définit B avant toute commande, et chaque commande se copie telle quelle', (_, __, screen, state) => {
+    const text = unstyled(renderScreen(screen, state, { now: NOW, base: 'https://iut.test/~moi/NuitInfo/' }));
+    expect(text.indexOf('\nB=https://iut.test/~moi/NuitInfo/\n')).toBeLessThan(text.indexOf('${B}'));
+    for (const command of text.match(/curl [^\n]*?(?= {3}|\n)/g) ?? []) {
+      const words = command.replaceAll(/"[^"]*"/g, '"…"').split(' ');
+      expect(words.filter((word) => word.startsWith('$')), command).toHaveLength(1);
+      expect(words.at(-1)?.startsWith('$'), command).toBe(true);
+      expect(command, command).not.toMatch(/\b(ID|N|CHEMIN)\b/);
+    }
   });
 });

@@ -89,7 +89,9 @@ export const screen: TermScreen = {
   segments: [
     { text: `${paint(HEADING, 'bold')}  ` },
     statusSegment(),
-    { text: ' (hors tâches en retard, voir plus bas)\n\nDernier signe de vie : ' },
+    { text: ' (hors tâches en retard, voir plus bas)\n\n' },
+    ...baseLine(),
+    { text: 'Dernier signe de vie : ' },
     {
       age: 'lastSignOfLife',
       steps: LAST_SIGN_STEPS.map(([atLeast, text]) => ({ atLeast, show: text })),
@@ -104,7 +106,6 @@ export const screen: TermScreen = {
     { text: 'Message du QG : ' },
     { match: 'hqMessage', cases: { '': '(aucun)' }, otherwise: [{ insert: 'hqMessage', width: HQ_MESSAGE_MAX_LENGTH }] },
     { text: '\n\n' },
-    ...baseLine(),
     {
       text: block([
         `Envoyer un message (${HQ_MESSAGE_MAX_LENGTH} caractères au plus) :`,

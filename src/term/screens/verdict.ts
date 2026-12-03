@@ -9,7 +9,7 @@ import { assessRisks, RISK_OUTCOME_LABELS, type OutingPlan } from '../../domain/
 import { decideRaid, type RaidDecision } from '../../domain/verdict';
 import { block, frame, paint, table, TERM_WIDTH, wrap, type Color } from '../layout';
 import { baseLine, footer } from '../nav';
-import { ANNOUNCE_HELP, byPlan, planLabel } from '../plan';
+import { ANNOUNCE_HELP, byOuting, planLabel, RETURN_COMMAND } from '../plan';
 import type { TermScreen } from '../segments';
 
 /** Heure de départ détaillée : le pic de chaleur, celle du scénario de la mission. */
@@ -68,9 +68,10 @@ export function verdictAt(plan: OutingPlan, hour: number): string[] {
   ];
 }
 
-function verdict(plan: OutingPlan, announced: boolean): string {
-  return block([
-    paint(`VERDICT DE RAID · ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`, 'bold'),
+/** Tableau des 24 heures de départ, puis le détail à `REFERENCE_HOUR`. */
+function verdictLines(plan: OutingPlan, announced: boolean): string[] {
+  return [
+    `Sortie : ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`,
     'Décision selon l’heure du DÉPART, à l’heure du Namib (UTC+2) :',
     '',
     ...hourGrid(plan),
@@ -78,11 +79,30 @@ function verdict(plan: OutingPlan, announced: boolean): string {
     `Exemple détaillé : un départ à ${hourText(REFERENCE_HOUR)} (pic de chaleur), pas l’heure actuelle.`,
     ...verdictAt(plan, REFERENCE_HOUR),
     '',
-  ]);
+  ];
 }
+
+const ready = (plan: OutingPlan, announced: boolean) => block([...verdictLines(plan, announced), ...ANNOUNCE_HELP]);
+
+/** Déjà dehors : le verdict ne vaut plus que pour la prochaine sortie. */
+const outside = (plan: OutingPlan) =>
+  block([
+    paint(`SORTIE EN COURS : ${planLabel(plan)}.`, 'yellow'),
+    'Le verdict ci-dessous vaut pour la prochaine sortie.',
+    RETURN_COMMAND,
+    '',
+    ...verdictLines(plan, true),
+  ]);
 
 export const screen: TermScreen = {
   path: '/verdict',
   title: 'Verdict de raid : partir ou non',
-  segments: [byPlan(verdict), ...baseLine(), { text: block(ANNOUNCE_HELP) }, footer('/verdict')],
+  segments: [
+    { text: `${paint('VERDICT DE RAID', 'bold')} · partir ou non ?
+
+` },
+    ...baseLine(),
+    byOuting(outside, ready),
+    footer('/verdict'),
+  ],
 };

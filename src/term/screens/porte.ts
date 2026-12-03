@@ -7,7 +7,7 @@ import { MISSION } from '../../domain/mission';
 import type { OutingPlan } from '../../domain/risk';
 import { block, frame, padEnd, paint, TERM_WIDTH, wrap } from '../layout';
 import { baseLine, footer } from '../nav';
-import { ANNOUNCE_HELP, byPlan, planLabel } from '../plan';
+import { ANNOUNCE_HELP, byOuting, planLabel, RETURN_COMMAND } from '../plan';
 import type { TermScreen } from '../segments';
 
 const LABEL_WIDTH = 20;
@@ -28,16 +28,28 @@ export function gateLines(line: GateLine): string[] {
 function gate(plan: OutingPlan, announced: boolean): string {
   const check = checkGate(MISSION, plan);
   const missing = check.lines.filter((line) => !line.ok).length;
-  const title = `PORTE DE SORTIE · ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`;
+  const title = `Paquetage pour ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`;
   const plural = missing > 1 ? 's' : '';
   const outcome = check.blocked
     ? paint(`DÉPART BLOQUÉ : ${missing} ligne${plural} rouge${plural}.`, 'red')
     : paint('DÉPART POSSIBLE : tout est pris.', 'green');
-  return block([...frame(title, check.lines.flatMap(gateLines)), outcome, '']);
+  return block([...frame(title, check.lines.flatMap(gateLines)), outcome, '', ...ANNOUNCE_HELP]);
+}
+
+/** Dehors, la porte est passée : on dit quelle sortie est en cours et comment la finir. */
+function outside(plan: OutingPlan): string {
+  return block([paint(`SORTIE EN COURS : ${planLabel(plan)}.`, 'yellow'), 'La porte se vérifie avant de partir.', RETURN_COMMAND]);
 }
 
 export const screen: TermScreen = {
   path: '/porte',
   title: 'Porte de sortie : le paquetage',
-  segments: [byPlan(gate), ...baseLine(), { text: block(ANNOUNCE_HELP) }, footer('/porte')],
+  segments: [
+    { text: `${paint('PORTE DE SORTIE', 'bold')} · ai-je tout pris ?
+
+` },
+    ...baseLine(),
+    byOuting(outside, gate),
+    footer('/porte'),
+  ],
 };

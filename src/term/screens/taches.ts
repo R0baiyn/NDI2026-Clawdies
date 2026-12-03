@@ -8,20 +8,27 @@ import { TASK_VALUE_MAX } from '../../domain/actions';
 import { campGauges, GAUGE_IDS, GAUGE_LOW_THRESHOLD, GAUGE_TASK, priorityTaskIds, type GaugeId } from '../../domain/camp';
 import { MISSION, type Task } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
+import { nextTask } from '../../domain/tasks';
 import { block, gauge, padEnd, paint } from '../layout';
 import { baseLine, footer } from '../nav';
-import type { Segment, Step, TermScreen } from '../segments';
+import type { Segment, Step, TermScreen, Variant } from '../segments';
 
 const TITLE_WIDTH = 24;
 const GAUGE_BAR_WIDTH = 32;
 const GAUGE_LABELS: Readonly<Record<GaugeId, string>> = { energy: 'Énergie', water: 'Eau', shelter: 'Abri' };
 
-/** Commande qui marque `task` faite : avec sa valeur relevée s'il en faut une. */
+/** Relevé d'exemple écrit dans la commande, pour qu'elle se copie telle quelle. */
+const EXAMPLE_VALUES: Readonly<Record<string, number>> = { citerne: 120, sol: 47, qrx16: 80 };
+
+/** Commande qui marque `task` faite : avec un relevé d'exemple s'il en faut un. */
 export function doneCommand(task: Task): string {
   return task.proof === 'value'
-    ? `curl -d valeur=N \${B}taches/${task.id}/valeur/`
+    ? `curl -d valeur=${EXAMPLE_VALUES[task.id] ?? 0} \${B}taches/${task.id}/valeur/`
     : `curl -X POST \${B}taches/${task.id}/fait/`;
 }
+
+/** Après la commande d'une tâche à relevé : l'unité de la valeur à remplacer. */
+const valueHint = (task: Task) => (task.proof === 'value' ? `   (votre relevé, en ${task.unit ?? ''})` : '');
 
 /** Résultat d'une tâche : la valeur relevée avec son unité, `fait` ou `pas fait`. */
 function result(task: Task): Segment {
@@ -41,8 +48,18 @@ function taskRow(task: Task): Segment[] {
     { match: `tasksDone.${task.id}`, cases: { true: paint('[x]', 'green') }, otherwise: '[ ]' },
     { text: ` ${padEnd(task.title, TITLE_WIDTH)} ` },
     result(task),
-    { text: `\n      ${doneCommand(task)}\n` },
+    { text: `\n      ${doneCommand(task)}${valueHint(task)}\n` },
   ];
+}
+
+/** Un palier à chaque relevé (0 à `TASK_VALUE_MAX`) où le texte rendu change. */
+function valueSteps(render: (value: number) => string): Step[] {
+  const steps: Step[] = [];
+  for (let value = 0; value <= TASK_VALUE_MAX; value++) {
+    const text = render(value);
+    if (steps.at(-1)?.show !== text) steps.push({ atLeast: value, show: text });
+  }
+  return steps;
 }
 
 /**
@@ -55,14 +72,25 @@ export function nextTaskOrder(): { priority: string[]; order: string[] } {
   return { priority, order: [...priority, ...MISSION.tasks.map((task) => task.id).filter((id) => !priority.includes(id))] };
 }
 
+/** Bloc de la prochaine tâche `task` pour un relevé donné : « jauge basse » seulement si `nextTask` le dit. */
+function nextTaskText(task: Task, value: number | null): string {
+  const state = initialState();
+  for (const id of Object.keys(state.tasksDone)) state.tasksDone[id] = id !== task.id;
+  if (task.id in state.taskValues) state.taskValues[task.id] = value;
+  const why = nextTask(state)?.reason === 'gauge' ? ' (jauge basse)' : '';
+  return block([`${paint('PROCHAINE TÂCHE', 'bold')} ▶ ${task.title}${why}`, `  ${task.gesture}`, `  ${doneCommand(task)}${valueHint(task)}`]);
+}
+
+/** Variante de la prochaine tâche ; une tâche à relevé suit sa valeur, qui peut remonter sa jauge. */
+function nextTaskVariant(task: Task): Variant {
+  if (!(task.id in initialState().taskValues)) return nextTaskText(task, null);
+  return [{ range: `taskValues.${task.id}`, steps: valueSteps((value) => nextTaskText(task, value)), otherwise: nextTaskText(task, null) }];
+}
+
 function nextTaskBlock(): Segment {
-  const { priority, order } = nextTaskOrder();
+  const { order } = nextTaskOrder();
   const cases = Object.fromEntries(
-    order.map((id) => {
-      const task = MISSION.tasks.find((candidate) => candidate.id === id) as Task;
-      const why = priority.includes(id) ? ' (jauge basse)' : '';
-      return [id, block([`${paint('PROCHAINE TÂCHE', 'bold')} ▶ ${task.title}${why}`, `  ${task.gesture}`, `  ${doneCommand(task)}`])];
-    }),
+    order.map((id) => [id, nextTaskVariant(MISSION.tasks.find((candidate) => candidate.id === id) as Task)]),
   );
   return { first: 'tasksDone', equals: false, cases, otherwise: block([paint('Toutes les tâches du jour sont faites.', 'green')]) };
 }
@@ -88,14 +116,12 @@ function byTaskDone(id: GaugeId, base: SharedState): Segment {
 /** Paliers d'une jauge qui suit un relevé : un palier à chaque valeur où le texte change. */
 function byTaskValue(id: GaugeId): Segment {
   const taskId = GAUGE_TASK[id];
-  const steps: Step[] = [];
-  for (let value = 0; value <= TASK_VALUE_MAX; value++) {
+  const steps = valueSteps((value) => {
     const state = initialState();
     state.taskValues[taskId] = value;
     state.tasksDone[taskId] = true;
-    const text = gaugeText(id, state);
-    if (steps.at(-1)?.show !== text) steps.push({ atLeast: value, show: text });
-  }
+    return gaugeText(id, state);
+  });
   return { range: `taskValues.${taskId}`, steps, otherwise: [byTaskDone(id, initialState())] };
 }
 
@@ -108,14 +134,13 @@ export const screen: TermScreen = {
   title: 'Tâches du camp et jauges',
   segments: [
     { text: `${paint('TÂCHES DU CAMP', 'bold')} · jour ${MISSION.day} sur ${MISSION.totalDays}\n\n` },
-    nextTaskBlock(),
-    { text: '\n' },
     ...baseLine(),
+    nextTaskBlock(),
     { text: '\n' },
     ...MISSION.tasks.flatMap(taskRow),
     { text: `\n${paint('JAUGES DU CAMP', 'bold')} (sous ${GAUGE_LOW_THRESHOLD} %, la tâche passe devant)\n` },
     ...GAUGE_IDS.map(gaugeSegment),
-    { text: '\nAnnuler : curl -X POST ${B}taches/ID/defait/\n' },
+    { text: '\nAnnuler : curl -X POST ${B}taches/citerne/defait/   (ou une autre tâche)\n' },
     footer('/taches'),
   ],
 };

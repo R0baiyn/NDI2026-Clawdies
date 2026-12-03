@@ -25,9 +25,10 @@ describe('écran taches', () => {
     expect(screen.path).toBe('/taches');
   });
 
-  it('met en avant la prochaine tâche de nextTask, pour chaque combinaison de tâches faites', () => {
+  it.each([null, 0, 119, 120, 190, 9999])('met en avant la prochaine tâche de nextTask, pour chaque combinaison de tâches faites (citerne à %s L)', (litres) => {
     for (let mask = 0; mask < 1 << TASK_IDS.length; mask++) {
       const state = doneByMask(mask);
+      state.taskValues.citerne = litres;
       const next = nextTask(state);
       const text = render(state);
       if (next === null) expect(text).toContain('Toutes les tâches du jour sont faites.');
@@ -69,7 +70,7 @@ describe('écran taches', () => {
   });
 
   it.each([
-    ['citerne', 'curl -d valeur=N ${B}taches/citerne/valeur/'],
+    ['citerne', 'curl -d valeur=120 ${B}taches/citerne/valeur/'],
     ['panneaux', 'curl -X POST ${B}taches/panneaux/fait/'],
   ])('donne pour %s la commande %s', (id, command) => {
     expect(doneCommand(MISSION.tasks.find((task) => task.id === id) ?? MISSION.tasks[0])).toBe(command);
@@ -77,5 +78,13 @@ describe('écran taches', () => {
 
   it('marque une tâche faite sans relevé comme « fait »', () => {
     expect(render(doneByMask(0b1001))).toMatch(/\[x\] Relevé du sol +fait/);
+  });
+
+  it('ne dit plus « jauge basse » quand un relevé a remonté la jauge, même tâche défaite', () => {
+    const state = initialState();
+    state.taskValues.citerne = 190;
+    const text = render(state);
+    expect(text).toContain('PROCHAINE TÂCHE ▶ Niveau de la citerne\n');
+    expect(text).toMatch(/Eau +\[[█░]+\] +95 %/);
   });
 });

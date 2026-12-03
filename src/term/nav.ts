@@ -9,11 +9,21 @@ import { BASE_ADDRESS, type Segment } from './segments';
 /** Écrans du cockpit, dans l'ordre de la ligne de navigation. */
 export const COCKPIT_PATHS = ['/verdict', '/porte', '/taches', '/statut'] as const;
 
-const BASE_PREFIX = 'B=';
+const BASH_PREFIX = 'B=';
+const POWERSHELL_PREFIX = "$B='";
 
-/** Ligne `B=<adresse>` à coller dans le terminal (bash) avant les commandes de l'écran. */
+/**
+ * En-tête des commandes : la variable `B` à coller d'abord, en bash puis en
+ * PowerShell 7 (où `${B}chemin/` s'écrit pareil), avec l'adresse du serveur.
+ */
 export function baseLine(): Segment[] {
-  return [{ text: BASE_PREFIX }, { insert: BASE_ADDRESS, width: TERM_WIDTH - BASE_PREFIX.length }, { text: '\n' }];
+  return [
+    { text: 'Collez d’abord l’adresse en variable B (bash, puis PowerShell 7) :\n' + BASH_PREFIX },
+    { insert: BASE_ADDRESS, width: TERM_WIDTH - BASH_PREFIX.length },
+    { text: `\n${POWERSHELL_PREFIX}` },
+    { insert: BASE_ADDRESS, width: TERM_WIDTH - POWERSHELL_PREFIX.length - 1 },
+    { text: "'\n\n" },
+  ];
 }
 
 /** Lien de navigation : l'écran courant en gras, les autres tels qu'on les tape. */
@@ -22,8 +32,10 @@ function link(path: string, current: string): string {
   return path === current ? paint(typed, 'bold') : typed;
 }
 
-/** Séparateur, puis les écrans du cockpit et l'accueil. */
+/** Séparateur, les écrans du cockpit, puis une commande complète pour en ouvrir un. */
 export function footer(current: string): Segment {
   const links = COCKPIT_PATHS.map((path) => link(path, current)).join(' ');
-  return { text: `${'─'.repeat(TERM_WIDTH)}\nÉcrans : curl \${B}${links}  (accueil : curl $B)\n` };
+  return {
+    text: `${'─'.repeat(TERM_WIDTH)}\nÉcrans : ${links}   accueil : curl $B\nOuvrir un écran : curl \${B}taches/   (remplacer taches/ par l’écran voulu)\n`,
+  };
 }

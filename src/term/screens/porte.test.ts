@@ -4,13 +4,13 @@ import { MISSION } from '../../domain/mission';
 import type { OutingPlan } from '../../domain/risk';
 import { initialState } from '../../domain/state';
 import { unstyled } from '../layout';
-import { OUTING_PLANS } from '../plan';
+import { OUTING_PLANS, planLabel } from '../plan';
 import { renderScreen } from '../segments';
 import { gateLines, screen } from './porte';
 
-/** Porte affichée après l'annonce de `plan`. */
+/** Porte affichée quand `plan` est annoncé, avant le départ. */
 const gateFor = (plan: OutingPlan) =>
-  unstyled(renderScreen(screen, { ...initialState(), outing: { active: true, ...plan, startedAt: 0 } }, { now: 0, base: 'https://h/' }));
+  unstyled(renderScreen(screen, { ...initialState(), outing: { active: false, ...plan, startedAt: null } }, { now: 0, base: 'https://h/' }));
 
 describe('écran porte', () => {
   it('est servi sur /porte', () => {
@@ -47,5 +47,14 @@ describe('écran porte', () => {
     expect(lines.length).toBeGreaterThan(1);
     for (const line of lines.map(unstyled)) expect(line.length).toBeLessThanOrEqual(76);
     expect(unstyled(lines[1])).toMatch(/^ {23}mot/);
+  });
+
+  it.each(OUTING_PLANS)('dit qu’une sortie $duration $mode est en cours, sans juger le départ', (plan) => {
+    const text = unstyled(
+      renderScreen(screen, { ...initialState(), outing: { active: true, ...plan, startedAt: 0 } }, { now: 0, base: 'https://h/' }),
+    );
+    expect(text).toContain(`SORTIE EN COURS : ${planLabel(plan)}.`);
+    expect(text).toContain('curl -X POST ${B}sortie/retour/');
+    expect(text).not.toContain('DÉPART');
   });
 });

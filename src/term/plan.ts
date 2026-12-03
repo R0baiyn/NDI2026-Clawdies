@@ -42,6 +42,14 @@ export function byPlan(render: (plan: OutingPlan, announced: boolean) => Variant
   };
 }
 
+/** Commande qui termine la sortie en cours. */
+export const RETURN_COMMAND = 'Retour au camp : curl -X POST ${B}sortie/retour/';
+
+/** `outside` pour la sortie en cours si l'explorateur est dehors (`outing.active`), sinon `ready`. */
+export function byOuting(outside: (plan: OutingPlan) => Variant, ready: (plan: OutingPlan, announced: boolean) => Variant): Segment {
+  return { match: 'outing.active', cases: { true: [byPlan(outside)] }, otherwise: [byPlan(ready)] };
+}
+
 /** Commande qui annonce une sortie (et change la variante choisie), puis les valeurs permises. */
 export const ANNOUNCE_HELP: readonly string[] = [
   `Annoncer une sortie : curl -d duree=4j -d mode=qrx16 \${B}sortie/depart/`,
