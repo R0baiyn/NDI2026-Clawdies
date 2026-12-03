@@ -17,7 +17,7 @@ Rendre le casse-briques jouable dans le cockpit, avec le plaisir de casser quelq
 - [x] Accessibilité : avec `prefers-reduced-motion`, pas de secousse ni de particules ; le résultat est annoncé en texte ; une issue de secours pour passer le test sans jouer
 - [x] Tests du DOM : une partie déroulée avec une boucle simulée, les trois modes de commande, la pause, le score envoyé au store
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis une vraie partie dans l'app
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
