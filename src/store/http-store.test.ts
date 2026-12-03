@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActionRequest } from '../domain/actions';
 import { initialState } from '../domain/state';
-import { createHttpStore, DEFAULT_REFRESH_MS, intervalTicker, STATE_URL, type Ticker } from './http-store';
+import { actionUrl, createHttpStore, DEFAULT_REFRESH_MS, intervalTicker, STATE_URL, type Ticker } from './http-store';
 import type { StateStore, StoreEvent } from './store';
 
 const SOS: ActionRequest = { method: 'POST', path: '/sos', body: {} };
@@ -53,7 +53,7 @@ describe('createHttpStore — lecture', () => {
     await store.refresh();
 
     expect(fetchMock).toHaveBeenCalledWith(STATE_URL, { headers: { Accept: 'application/json' } });
-    expect(STATE_URL.startsWith('/')).toBe(false);
+    expect(STATE_URL).toBe('api/etat/');
     expect(store.getState()).toEqual(state);
     expect(events).toContainEqual({ kind: 'state', state });
   });
@@ -100,7 +100,7 @@ describe('createHttpStore — envoi', () => {
     const result = await store.send({ method: 'POST', path: '/qg/message', body: { texte: 'Ok', n: 2 } });
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
-    expect(url).toBe('./qg/message');
+    expect(url).toBe('./qg/message/');
     expect(init?.method).toBe('POST');
     expect(init?.headers).toEqual({ Accept: 'application/json' });
     expect(String(init?.body)).toBe('texte=Ok&n=2');
@@ -172,6 +172,16 @@ describe('createHttpStore — rafraîchissement', () => {
     createHttpStore({ fetch: fakeFetch(), ticker }).subscribe(() => undefined);
 
     expect(handle.periodMs).toBe(DEFAULT_REFRESH_MS);
+  });
+});
+
+describe('actionUrl', () => {
+  it.each([
+    ['/taches/citerne/fait', './taches/citerne/fait/'],
+    ['/taches/citerne/fait/', './taches/citerne/fait/'],
+    ['/sos', './sos/'],
+  ])('%s devient %s : relatif, avec un seul / final', (path, expected) => {
+    expect(actionUrl(path)).toBe(expected);
   });
 });
 
