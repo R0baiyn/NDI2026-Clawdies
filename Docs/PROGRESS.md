@@ -325,3 +325,11 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : `npm run check` vert (1704 tests) ; à l'œil, mesure du bas de l'essentiel de chaque panneau (tâche entière, formulaire du verdict, bouton « Je sors », faits du QG, chiffres de la carte) : dans le panneau sans défiler à 1440×900 et 1920×1080, aucun débordement horizontal ; à 1024×768 tout reste utilisable, le défilement sert de repli.
 - **Pas fait** : le journal du QG et la silhouette de la porte restent sous le pli à 1440×900 (secondaires).
 - **Relais S024** : l'emplacement `scenery` ne bouge pas ; `slots.sos` est maintenant dans `.cockpit__bar`, `slots.mascot` dans l'aile droite.
+
+## Orchestrateur — passage de relais — 2026-12-04 00h35
+- **Fait** : 25 plans sur 28 fusionnés sur `main` (e8c59af), Toyota vert à chaque fusion, dernière mesure SonarCloud : couverture 95 %, 3 code smells à ramasser, sécurité C (ligne du fichier Toyota). Renvois : S002 1/3, S011 1/3, corrigés.
+- **En cours** : S026 (scène), S027 (instruments, PR #38 ouverte), S028 (pilotage), lancés sur D-031 avec du HTML plaqué pour les écrans. D-032 change ce point : à réviser avant validation, aucune des trois n'est validée.
+- **Sessions** : chaque plan a déjà sa session (S026, S027, S028, S021 en attente du GO de 7h15) : les réutiliser, ne pas en relancer.
+- **Pas fait** : site de l'IUT pas redéployé depuis S003 (`npm run deploy` refusé par le mode auto, à faire lancer par Dimitri) ; `npm run e2e` contre le site en ligne ; avis de Dimitri sur le rendu 3D.
+- **Pièges vus** : chaque fusion met les autres PR en conflit sur PROGRESS, INDEX et DECISIONS (resynchroniser la PR suivante pendant le run Toyota) ; un message envoyé à une session en plein tour reste en file jusqu'à la fin du tour ; ne jamais lier le `node_modules` racine dans un worktree jetable (il a été abîmé une fois, réinstallé) ; le hook Stop des sessions tourne dans le dossier racine.
+- **Plus tard** : 404 et chemins sans `/` final en texte sur l'Apache de l'IUT (demande un `.htaccess`) ; un fichier PROGRESS par plan pour supprimer les conflits.
