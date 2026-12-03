@@ -54,8 +54,7 @@ describe('écran verdict', () => {
 
   it.each([0, 6, 18, 23])('prépare le verdict d’un départ à %i h', (hour) => {
     const plan = { duration: '2h', mode: 'pied' } as const;
-    const text = unstyled(verdictAt(plan, true, hour).join('
-'));
+    const text = unstyled(verdictAt(plan, true, hour).join('\n'));
     expect(text).toContain(`Départ à ${String(hour).padStart(2, '0')} h : ${decideRaid(MISSION, plan, hour).decision}`);
   });
 });
