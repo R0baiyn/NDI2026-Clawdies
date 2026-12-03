@@ -4,7 +4,7 @@ import { MISSION } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
 import { localHour, nextTask } from '../../domain/tasks';
 import { decideRaid } from '../../domain/verdict';
-import { SILENCE_AFTER_MS } from '../../domain/vigilance';
+import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
 import type { Inputs, Local } from './bindings';
@@ -63,7 +63,7 @@ describe('contenu des écrans', () => {
 
   it('tâches : en retard en fin de journée, toutes faites à la fin', () => {
     const late = DISPLAY_CONTENTS.tache(inputs(initialState(), LOCAL, Date.UTC(2026, 11, 4, 20, 0)));
-    expect(texts(late).some((line) => line.startsWith('En retard'))).toBe(true);
+    expect(texts(late).some((line) => /^En retard : \d+ tâches?\.$/.test(line))).toBe(true);
     const done = { ...initialState(), tasksDone: Object.fromEntries(MISSION.tasks.map((task) => [task.id, true])) };
     expect(texts(DISPLAY_CONTENTS.tache(inputs(done)))).toEqual(['Toutes les tâches du jour sont faites.']);
   });
@@ -102,6 +102,10 @@ describe('contenu des écrans', () => {
     const state: SharedState = { ...initialState(), lastSignOfLife: NOW - SILENCE_AFTER_MS, hqMessage: 'Tempête au nord' };
     const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
     expect(lines[0]).toMatch(/^Aucun signe de vie depuis/);
+    const slow: SharedState = { ...initialState(), lastSignOfLife: null, vigilance: { reflexes: 10, cards: 10 } };
+    const report = hqReport(slow, Date.UTC(2026, 11, 4, 20, 0));
+    expect(report.reasons.length).toBeGreaterThan(2);
+    expect(texts(DISPLAY_CONTENTS.qg(inputs(slow, LOCAL, Date.UTC(2026, 11, 4, 20, 0))))).toHaveLength(2 + 3);
     expect(lines.at(-1)).toBe('Message : Tempête au nord');
     expect(texts(DISPLAY_CONTENTS.qg(inputs())).at(-1)).toBe('Aucun message du QG.');
   });

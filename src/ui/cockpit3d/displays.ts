@@ -24,6 +24,8 @@ const button = (control: string, label: string, tone?: DisplayTone): DisplayLine
 const RULE: DisplayLine = { kind: 'rule' };
 
 const DEFAULT_STEP = { step: 1, start: 0 };
+/** Raisons du statut QG montrées sur la radio : l'écran tient quatre lignes de plus. */
+const HQ_REASONS_SHOWN = 2;
 
 function verdictScreen(inputs: Inputs): DisplayContent {
   const verdict = verdictOf(inputs);
@@ -42,7 +44,8 @@ function draftOf({ state, local }: Inputs, taskId: string, unit: string): number
 function taskScreen(inputs: Inputs): DisplayContent {
   const next = nextTask(inputs.state, inputs.mission.gauges);
   const overdue = overdueTasks(inputs.state, inputs.now);
-  const late = overdue.length > 0 ? [RULE, text(`En retard : ${overdue.map((task) => task.title).join(', ')}.`, { tone: 'warn' })] : [];
+  // Le nombre seulement : la liste ne tiendrait pas sous la tâche ; le terminal et le poste classique la donnent.
+  const late = overdue.length > 0 ? [text(`En retard : ${overdue.length} tâche${overdue.length > 1 ? 's' : ''}.`, { tone: 'warn', size: 'small' })] : [];
   if (!next) return { title: 'Tâches', lines: [text('Toutes les tâches du jour sont faites.', { tone: 'ok' }), ...late] };
   const { task, reason } = next;
   const unit = task.unit ?? '';
@@ -109,7 +112,7 @@ function hqScreen({ state, now, mission }: Inputs): DisplayContent {
   return {
     title: `Liaison ${mission.hq}`,
     lines: [
-      ...report.reasons.map((reason) => text(reason, { tone: 'warn' })),
+      ...report.reasons.slice(0, HQ_REASONS_SHOWN).map((reason) => text(reason, { tone: 'warn', size: 'small' })),
       text(`Dernier signe de vie : ${formatTime(state.lastSignOfLife)}`),
       text(`Position : ${formatPoint(lastPoint)}`, { size: 'small' }),
       RULE,
