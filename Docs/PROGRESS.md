@@ -101,3 +101,16 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Score** (entier 0–100) : 60 % part du mur cassée + 20 % balles gardées (0 à 5 pertes) + 20 % régularité des renvois (1 − écart-type/moyenne des écarts entre renvois, 0 sous 3 renvois). Une partie sans rien casser ni perdre vaut donc 20.
 - **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
+
+## S010 — Écrans Prochaine tâche, jauges du camp et statut QG — 2026-12-03 22h46
+
+- **Fait** : `src/ui/gauge.ts` (`gauge(label, valeur, basse)` : `role="meter"`, `aria-valuenow/min/max/valuetext`, `data-low` ; `campGaugesPanel(jauges)` : énergie, eau, abri + annonce `role="status"` des jauges basses), `screens/tache.ts` (`order: 0`, accueil), `screens/qg.ts` (`order: 90`), `styles/tache.css` (jetons seuls, classe `.big-button`).
+- **Tâche** : `nextTask` du domaine ; preuve « Fait » ou pas de valeur (−/+ selon l'unité : 10 L, 1 °C, 5 %, puis Valider → `/taches/{id}/valeur`), aucun champ de saisie. « Pas fait » envoie `/defait` (signe de vie) et montre la suivante pour la visite ; quand toutes les restantes sont passées, on revient à la première. En fatigue, seuls la tâche et son bouton principal restent (`data-detail` sur « Pas fait » et les jauges).
+- **Pour la mascotte** : l'écran émet `tache-reussie` (`TASK_SUCCESS_EVENT`, remonte le DOM, `detail.taskId`) à chaque tâche réussie.
+- **QG** : statut `hqReport` (`data-status`), raisons, dernier point de `mission.gpsTrace`, dernier signe de vie à l'heure du Namib, message du QG en texte seul, journal `Titre : taskResult` (pas d'heure par tâche : l'état n'en garde pas).
+- **Identifiants de test** : `task` (`data-task-id`, `data-reason`), `task-done`, `task-skip`, `task-plus`, `task-minus`, `task-value`, `task-submit`, `task-error`, `task-none`, `gauges`, `gauges-status`, `hq-status`, `hq-gps`, `hq-life`, `hq-message`, `hq-journal`.
+- **Sans recharger** : les deux écrans s'abonnent au store (le store HTTP relit le serveur tant qu'il a un abonné) ; un test prouve qu'une tâche faite dans le store disparaît de l'écran.
+- **Test modifié** : `src/main.test.ts` attendait « Mission » en premier écran ; il vérifie désormais que le titre est celui du premier onglet (le plan met Tâche en premier), sans rien assouplir d'autre.
+- **Vérifié** : commande du plan (29 tests) ; `npm run check` vert (403 tests, 100 % lignes) ; app regardée (`vite`, nuit) : Valider passe à la tâche suivante, QG à jour, console sans erreur.
+- **Pas fait** : le statut QG ne se recalcule qu'à chaque événement du store (pas de minuteur propre) ; en mémoire (`npm run dev`), il ne bascule pas seul en SILENCE.
+- **Plus tard** : garder l'heure de chaque tâche dans l'état pour un vrai journal horodaté (`formatJournalEntry`).
