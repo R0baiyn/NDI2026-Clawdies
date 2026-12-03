@@ -43,7 +43,7 @@ Décision de Dimitri : cockpit en **première personne**, affichages **dessinés
 - [x] Fusionner `origin/main` (contrat révisé, D-033 : `DisplaySlot.label` obligatoire)
 - [x] `panel.ts` : les cinq écrans deviennent des **écrans d'appareils**, chacun nommé (`label`) et posé là où un pilote assis le lit sans se pencher : ordinateur de bord (`center` : verdict), carnet de tâches (`tache`), traceur de carte (`carte`), navigateur de la porte de sortie (`porte`), radio du QG (`qg`) ; tailles d'écrans d'appareils crédibles, plus des surfaces de panneau HTML à 1000 px par mètre ; mêmes identifiants
 - [x] `instruments/switches.ts` et `panel.ts` : interrupteur « Poste classique » (instrument `view`, commande `classic`, étiquette imprimée), sans valeur à montrer
-- [ ] Revérifier : tests ciblés, `npm run check` ; PROGRESS, push, PR #38 à jour
+- [x] Revérifier : tests ciblés, `npm run check` ; PROGRESS, push, PR #38 à jour
 
 Critère ajouté :
 - Un test prouve que chaque écran a un `label` non vide et que l'instrument `view` déclare la commande `classic` portée par une pièce.
