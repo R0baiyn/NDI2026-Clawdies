@@ -40,10 +40,10 @@ La table instrument → valeur → action, ce qui est encore montré en double, 
 ## Révision D-032 / D-033 (fait foi sur ce qui précède)
 Décision de Dimitri : cockpit en **première personne**, affichages **dessinés dans la scène**. `displays.ts` change de rôle : il ne plaque plus de HTML, il **fournit le contenu** des écrans. Le piège « les écrans encastrés restent du vrai HTML » et l'étape `onDisplayMove → transform` sont retirés (raison : D-032).
 
-- [ ] Fusionner `origin/main` (contrat révisé, D-033) ; retirer le placage HTML (`attachDisplays`, transformations, styles associés de `cockpit3d.css`)
-- [ ] `displays.ts` (pur) : de l'état partagé et de l'heure vers le `DisplayContent` de chaque écran (`center` verdict et ses raisons, `tache` prochaine tâche et retards, `carte` tracé du raid, `porte` porte de sortie avec « Je sors / Je suis rentré », `qg` statut et messages), et d'un bouton d'écran pressé vers l'action du store ; textes courts, aucune règle métier recopiée, rien de ce qu'un instrument 3D montre déjà
-- [ ] `mount.ts` : `stage.setDisplay` à chaque changement d'état ; `onPress` route instruments et écrans ; la commande `view` / `classic` démonte la scène et montre le poste à panneaux de S023, qui reçoit un bouton « Retour au cockpit »
-- [ ] `proxies.ts` : un bouton HTML masqué par bouton d'écran, en plus des commandes des instruments ; la zone `aria-live` lit le contenu d'un écran quand il change (titre et lignes de texte)
+- [x] Fusionner `origin/main` (contrat révisé, D-033) ; retirer le placage HTML (`attachDisplays`, transformations, styles associés de `cockpit3d.css`)
+- [x] `displays.ts` (pur) : de l'état partagé et de l'heure vers le `DisplayContent` de chaque écran (`center` verdict et ses raisons, `tache` prochaine tâche et retards, `carte` tracé du raid, `porte` porte de sortie avec « Je sors / Je suis rentré », `qg` statut et messages), et d'un bouton d'écran pressé vers l'action du store ; textes courts, aucune règle métier recopiée, rien de ce qu'un instrument 3D montre déjà
+- [x] `mount.ts` : `stage.setDisplay` à chaque changement d'état ; `onPress` route instruments et écrans ; la commande `view` / `classic` démonte la scène et montre le poste à panneaux de S023, qui reçoit un bouton « Retour au cockpit »
+- [x] `proxies.ts` : un bouton HTML masqué par bouton d'écran, en plus des commandes des instruments ; la zone `aria-live` lit le contenu d'un écran quand il change (titre et lignes de texte)
 - [ ] Brancher la vraie scène et la vraie planche dès que les branches de S026 et S027 sont poussées (sans attendre `main`), revérifier à l'œil à 1440×900 et 1920×1080
 - [ ] Revérifier : tests ciblés, `npm run check`, clavier seul ; PROGRESS, push, PR
 
