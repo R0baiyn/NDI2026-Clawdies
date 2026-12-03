@@ -33,7 +33,7 @@ const gate = (...controls: [string, string][]): DisplayContent => ({
 
 describe('texte d’un écran', () => {
   it('titre, textes et niveaux ; ni filets, ni tracés, ni boutons', () => {
-    expect(displayText(gate(['go', 'Je sors']))).toBe('Porte de sortie. Eau : pris. Radio : 80 %');
+    expect(displayText(gate(['go', 'Je sors']))).toBe('Porte de sortie. Eau : pris. Radio : 80 %.');
   });
 });
 
@@ -189,5 +189,7 @@ describe('commandes accessibles de la planche', () => {
     expect(live?.textContent).toBe('');
     proxies.showDisplay('porte', { title: 'Porte de sortie', lines: [{ kind: 'text', text: 'Sortie en cours.' }] });
     expect(live?.textContent).toBe('Navigateur de la porte : Porte de sortie. Sortie en cours.');
+    proxies.showDisplay('porte', { title: 'Porte', lines: [{ kind: 'text', text: 'Prête !' }] });
+    expect(live?.textContent).toBe('Navigateur de la porte : Porte. Prête !');
   });
 });

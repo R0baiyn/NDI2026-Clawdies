@@ -49,17 +49,17 @@ function taskScreen(inputs: Inputs): DisplayContent {
   const proof: DisplayLine[] =
     task.proof === 'value'
       ? [
-          text(`${draftOf(inputs, task.id, unit)} ${unit}`.trim(), { size: 'huge', align: 'center' }),
+          text(`${draftOf(inputs, task.id, unit)} ${unit}`.trim(), { size: 'title', align: 'center' }),
+          button('submit', 'Valider', 'ok'),
           button('minus', '−'),
           button('plus', '+'),
-          button('submit', 'Valider', 'ok'),
         ]
       : [button('done', 'Fait', 'ok')];
   return {
     title: task.title,
     lines: [
       ...(reason === 'gauge' ? [text('Jauge basse : priorité', { tone: 'warn', size: 'small' })] : []),
-      text(task.gesture),
+      text(task.gesture, { size: 'small' }),
       ...proof,
       ...late,
     ],
@@ -92,13 +92,14 @@ function gateScreen(inputs: Inputs): DisplayContent {
     return { title: 'Porte de sortie', lines: [text('Sortie en cours.', { tone: 'warn' }), button('back', 'Je suis rentré', 'ok')] };
   }
   const check = checkGate(inputs.mission, planOf(inputs));
-  const lines = check.lines.map((line) =>
-    text(`${line.ok ? '✓' : '✕'} ${line.label} : ${line.ok ? 'pris' : 'manquant'}`, { tone: line.ok ? 'ok' : 'alert' }),
-  );
+  // Seulement ce qui manque : l'écran est petit, la liste complète reste au poste classique.
+  const missing = check.lines.filter((line) => !line.ok).map((line) => text(`✕ ${line.label} : manquant`, { tone: 'alert' }));
   const reason = check.lines.find((line) => !line.ok)?.reason;
   return {
     title: 'Porte de sortie',
-    lines: [...lines, RULE, reason ? text(reason, { tone: 'alert' }) : button('go', 'Je sors', 'ok')],
+    lines: reason
+      ? [...missing, text(reason, { tone: 'alert', size: 'small' })]
+      : [text('✓ Paquetage complet.', { tone: 'ok' }), button('go', 'Je sors', 'ok')],
   };
 }
 

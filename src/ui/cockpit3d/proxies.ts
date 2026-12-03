@@ -49,14 +49,14 @@ function proxyButton(label: string, press: () => void): HTMLButtonElement {
   return button;
 }
 
-/** Le texte d'un écran tel qu'un lecteur d'écran le dit : titre, puis lignes de texte et de niveau. */
+/** Le texte d'un écran tel qu'un lecteur d'écran le dit : titre, puis lignes de texte et de niveau, en phrases. */
 export function displayText({ title, lines }: DisplayContent): string {
   const parts = lines.flatMap((line) => {
     if (line.kind === 'text') return [line.text];
     if (line.kind === 'meter') return [`${line.label} : ${line.text}`];
     return [];
   });
-  return [title, ...parts].join('. ');
+  return [title, ...parts].map((part) => (/[.!?…:]$/.test(part) ? part : `${part}.`)).join(' ');
 }
 
 export function createProxies({ instruments, displays, stage, reducedMotion, onPress }: ProxyOptions): Proxies {

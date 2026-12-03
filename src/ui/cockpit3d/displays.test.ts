@@ -58,7 +58,7 @@ describe('contenu des écrans', () => {
     const start = (VALUE_STEPS[task?.unit ?? ''] ?? { start: 0 }).start;
     const content = DISPLAY_CONTENTS.tache(inputs(state));
     expect(texts(content)).toContain(`${start} ${task?.unit ?? ''}`.trim());
-    expect(buttons(content)).toEqual(['minus', 'plus', 'submit']);
+    expect(buttons(content)).toEqual(['submit', 'minus', 'plus']);
   });
 
   it('tâches : en retard en fin de journée, toutes faites à la fin', () => {
@@ -78,7 +78,7 @@ describe('contenu des écrans', () => {
     expect(plot?.marks?.[0].label).toBe(MISSION.camp.name);
   });
 
-  it('porte : chaque ligne du paquetage, et « Je sors » seulement si la porte est ouverte', () => {
+  it('porte : ce qui manque et pourquoi, ou « Je sors » si la porte est ouverte', () => {
     const plans = [
       { duration: '2h', mode: 'pied' },
       { duration: '4j', mode: 'pied' },
@@ -86,7 +86,8 @@ describe('contenu des écrans', () => {
     for (const plan of plans) {
       const content = DISPLAY_CONTENTS.porte({ ...inputs(initialState(), { ...LOCAL, plan }), mission: PACKED });
       const check = checkGate(PACKED, plan);
-      expect(texts(content)).toHaveLength(check.lines.length + (check.blocked ? 1 : 0));
+      const missing = check.lines.filter((line) => !line.ok).length;
+      expect(texts(content)).toHaveLength(check.blocked ? missing + 1 : 1);
       expect(buttons(content)).toEqual(check.blocked ? [] : ['go']);
     }
     expect(buttons(DISPLAY_CONTENTS.porte({ ...inputs(), mission: PACKED }))).toEqual(['go']);
