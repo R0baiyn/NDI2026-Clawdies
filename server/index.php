@@ -80,7 +80,7 @@ function pick_step(mixed $value, array $steps, mixed $otherwise): mixed
     $chosen = $otherwise;
     foreach ($steps as $step) {
         if ($value >= $step['atLeast']) {
-            $chosen = $step['then'];
+            $chosen = $step['show'];
         }
     }
     return $chosen;

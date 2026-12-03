@@ -10,10 +10,10 @@
 /** Texte déjà mis en page, ou d'autres segments à rendre. */
 export type Variant = string | readonly Segment[];
 
-/** Palier : `then` s'applique dès que la valeur atteint `atLeast`. */
+/** Palier : `show` s'applique dès que la valeur atteint `atLeast`. */
 export interface Step {
   readonly atLeast: number;
-  readonly then: Variant;
+  readonly show: Variant;
 }
 
 export type Segment =
@@ -83,7 +83,7 @@ function pickStep(value: unknown, steps: readonly Step[], otherwise: Variant): V
   if (typeof value !== 'number') return otherwise;
   let chosen = otherwise;
   for (const step of steps) {
-    if (value >= step.atLeast) chosen = step.then;
+    if (value >= step.atLeast) chosen = step.show;
   }
   return chosen;
 }

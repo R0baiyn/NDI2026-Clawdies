@@ -20,18 +20,19 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 - [x] [S006](03%20Cockpit/S006-domaine-risque-verdict-porte.md) Domaine : risque, verdict de raid, porte de sortie
 - [x] [S007](03%20Cockpit/S007-domaine-taches-jauges-vigilance.md) Domaine : tâches, jauges du camp, vigilance, alertes
-- [ ] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
-- [ ] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
-- [ ] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
+- [x] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
+- [x] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
+- [x] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
 
 ## 04 Terminal
 
 - [ ] [S011](04%20Terminal/S011-ecrans-curl-et-actions.md) Écrans curl du cockpit et actions (paliers 2 et 3)
+- [ ] [S022](04%20Terminal/S022-segment-heure-locale.md) Heure locale dans le terminal : verdict de maintenant, retards, alertes
 - [ ] [S012](04%20Terminal/S012-panache-terminal.md) Panache du terminal : ASCII, couleurs, animation
 
 ## 05 Mascotte
 
-- [ ] [S013](05%20Mascotte/S013-toktok-regles.md) Toktok : règles de réaction et réglages
+- [x] [S013](05%20Mascotte/S013-toktok-regles.md) Toktok : règles de réaction et réglages
 - [ ] [S014](05%20Mascotte/S014-toktok-interface.md) Toktok : dessin, bulles, réglages, accessibilité
 
 ## 06 Casino

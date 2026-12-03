@@ -1,0 +1,81 @@
+/**
+ * Ce que voit Star Command : OK, RALENTI ou SILENCE, le dernier point GPS, le dernier
+ * signe de vie, le message du QG et le journal des tâches. Lecture seule.
+ */
+import type { GeoPoint } from '../../domain/mission';
+import type { SharedState } from '../../domain/state';
+import { localHour, taskResult } from '../../domain/tasks';
+import { hqReport } from '../../domain/vigilance';
+import { h, type UiScreen } from '../screen';
+import '../styles/tache.css';
+
+const coordinate = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+
+/** `24,7275° S 15,3418° E`. */
+export function formatPoint({ lat, lon }: GeoPoint): string {
+  return `${coordinate.format(Math.abs(lat))}° ${lat < 0 ? 'S' : 'N'} ${coordinate.format(Math.abs(lon))}° ${lon < 0 ? 'O' : 'E'}`;
+}
+
+/** `HH:MM` à l'heure du Namib, ou « aucun ». */
+export function formatTime(at: number | null): string {
+  if (at === null) return 'aucun';
+  const minutes = String(Math.floor(at / 60_000) % 60).padStart(2, '0');
+  return `${String(localHour(at)).padStart(2, '0')}:${minutes}`;
+}
+
+const row = (label: string, value: string, testId: string): HTMLElement =>
+  h('div', { class: 'facts__item' }, h('dt', { class: 'label' }, label), h('dd', { class: 'readout', 'data-testid': testId }, value));
+
+export const screen: UiScreen = {
+  id: 'qg',
+  label: 'Statut QG',
+  order: 90,
+  mount(root, { store, mission, now }) {
+    const view = h('div', { class: 'qg' });
+    root.append(view);
+
+    const render = (state: SharedState): void => {
+      const report = hqReport(state, now());
+      const lastPoint = mission.gpsTrace.at(-1) ?? mission.camp.position;
+      view.replaceChildren(
+        h(
+          'p',
+          { class: 'qg__status', 'data-status': report.status, 'data-testid': 'hq-status', role: 'status' },
+          report.status,
+        ),
+        h('ul', { class: 'qg__reasons', 'data-detail': '' }, ...report.reasons.map((reason) => h('li', {}, reason))),
+        h(
+          'dl',
+          { class: 'facts' },
+          row('Dernier point GPS', formatPoint(lastPoint), 'hq-gps'),
+          row('Dernier signe de vie', formatTime(state.lastSignOfLife), 'hq-life'),
+        ),
+        state.hqMessage
+          ? h(
+              'section',
+              { class: 'qg__message', 'aria-label': 'Message du QG' },
+              h('p', { class: 'label' }, `Message de ${mission.hq}`),
+              h('p', { class: 'qg__message-text', 'data-testid': 'hq-message' }, state.hqMessage),
+            )
+          : '',
+        h(
+          'section',
+          { 'aria-labelledby': 'qg-journal', 'data-detail': '' },
+          h('h2', { id: 'qg-journal', class: 'qg__heading' }, 'Journal des tâches'),
+          h(
+            'ul',
+            { class: 'qg__journal', 'data-testid': 'hq-journal' },
+            ...mission.tasks.map((task) =>
+              h('li', { 'data-done': String(Boolean(state.tasksDone[task.id])) }, `${task.title} : ${taskResult(state, task)}`),
+            ),
+          ),
+        ),
+      );
+    };
+
+    render(store.getState());
+    return store.subscribe((event) => {
+      if (event.kind === 'state') render(event.state);
+    });
+  },
+};

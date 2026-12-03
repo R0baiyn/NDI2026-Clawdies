@@ -139,3 +139,53 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 
 - **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
 - **Vérifié** : tests de régression qui échouent sur l'ancien code ; `npm run check` vert (606 tests, 100 % lignes) ; contre `php -S 127.0.0.1:8080 -t dist` après `npm run build` : `GET api/etat/` et `POST taches/citerne/fait/` répondent en JSON (le serveur PHP intégré ne redirige pas : la redirection Apache reste à voir sur l'IUT, S003).
+
+## S013 — Toktok : règles de réaction et réglages — 2026-12-03 22h42
+
+- **Fait** : `src/domain/mascot.ts` (module pur) et `mascot.test.ts` (82 tests).
+- **Entrée** : `react(situation, settings, history, now): Intervention | null`. `Situation` = `porte {check: GateCheck}` · `depart-bloque {check}` · `tache-reussie {task, next: NextTask|null}` (`nextTask`) · `inactivite {idleMs, vigilance}` · `alerte {alertId}`. L'appelant passe `alerte` dès que `topAlert` n'est pas `null` : Toktok se tait alors toujours.
+- **Sortie** : `Intervention { situation, text (court), help: Help|null, at }`. `Help` = `tache {taskId, label}` (raccourci) · `explication {text}` · `vigilance {game: reflexes|cartes, label}`. L'appelant garde `{ lastAt: intervention.at }` comme historique (`INITIAL_HISTORY` au départ).
+- **Réglages** : `MascotSettings { mode: normale|reduite|muette, level: discrete|moderee|bavarde|clippy }`, `DEFAULT_SETTINGS` (normale, moderee), listes `MASCOT_MODES`, `MASCOT_LEVELS`. Délai minimal / seuil d'inactivité (`LEVEL_RULES`) : discrète 10 min / 20 min · modérée 3 / 10 · bavarde 1 / 5 · Clippy 20 s / 1 min ; Clippy préfixe « Toc toc toc ! ».
+- **Règles** : muette → jamais ; réduite → seul un départ bloqué passe ; un départ bloqué échappe au délai (demandé par l'explorateur), les autres le respectent.
+- **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
+- **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
+- **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
+
+## S008 — Écran Verdict, alerte plein écran, bouton SOS — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/verdict.ts` (+ `verdict.css`), `src/ui/alert-overlay.ts`, `src/ui/sos.ts` (+ `alerte.css`) et leurs tests. Verdict = mot + forme (`DECISION_SHAPES` ▲ / ❚❚ / ■) + couleur, deux raisons, fenêtre ; la sortie annoncée dans l'état préremplit durée et moyen, deux `<select>` permettent d'en essayer une autre. Heure = `localHour` (Namib).
+- **Branchement** : `src/main.ts` appelle `mountSos(shell.slots.sos, context)` et `mountAlertOverlay(shell.slots.alert, context)` (seul fichier hors périmètre touché, 5 lignes). Les deux prennent un `Ticker` (30 s) pour suivre l'heure.
+- **Alerte** : `role="alertdialog"`, `aria-modal`, frères de l'emplacement en `inert`, Tab piégé sur l'unique bouton, focus rendu à l'acquittement (`acknowledgeRequest` via le store). Animation par alerte (`alert--orage|serpent|chaleur`), coupée sous `prefers-reduced-motion`.
+- **SOS** : `SOS` → `Confirmer le SOS` / `Annuler` → `/sos` ; actif : `Annuler le SOS` → `/sos/annuler`. Proposition QrX16 quand `needsReturnProposal`.
+- **Identifiants de test** : `verdict`, `verdict-word`, `verdict-reasons`, `verdict-window`, `alert-action`, `sos-open`, `sos-confirm`, `sos-abort`, `sos-cancel`, `sos-status`, `sos-return` ; sélecteurs `#verdict-duree`, `#verdict-mode`.
+- **Déclencher une alerte en dev** : console du navigateur, `Date.now = () => Date.UTC(2026,11,3,18,5)` (20 h au Namib → serpent ; 12 h UTC → chaleur), puis toute action (ex. SOS) ou attendre 30 s.
+- **Vérifié** : commande de l'en-tête (22 tests) ; `npm run check` vert (396 tests, 100 % lignes) ; app regardée : verdict PARTIR la nuit, alerte serpent avec reste inerte, acquittement à Entrée, SOS envoyé puis annulable, console sans erreur.
+- **Pas fait** : sous l'alerte, le SOS est inerte aussi (l'alerte a une seule action, choix du plan).
+- **Plus tard** : la coque affiche l'heure du navigateur (`getHours`) alors que le domaine raisonne en heure du Namib (`localHour`) : 19:05 affiché pour 20 h au Namib.
+
+## S009 — Écran Porte de sortie — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/porte.ts` (id `porte`, order 30), `src/ui/silhouette.ts`, `src/ui/styles/porte.css` et leurs tests (26). Durée et mode en gros boutons `aria-pressed`, liste verte/rouge, phrase de blocage = première `reason` rouge de `checkGate`, mot pour mot. « Je sors » désactivé (`aria-describedby="porte-blocage"`) tant qu'une ligne est rouge ; départ `/sortie/depart`, retour `/sortie/retour`, tous deux par le store. En sortie, seul « Je suis rentré » reste.
+- **Silhouette** : SVG `aria-hidden` (la liste reste la source lisible), marquée `data-detail` (masquée en fatigue) ; un repère par équipement à son emplacement, conséquence du domaine coupée en deux lignes (`splitReason`).
+- **Identifiants de test** : `duree-{2h|demi-journee|4j}`, `mode-{pied|qrx16}`, `porte-ligne-{id}` (`data-ok`), `porte-blocage` (`data-blocked`), `porte-depart`, `porte-retour`, `porte-en-sortie`, `porte-message`.
+- **Pour la mascotte** : la racine de l'écran porte `data-blocked="true|false"` et `data-outing="true|false"` ; la ligne rouge se lit par `[data-ok="false"]`.
+- **Vérifié** : commande de l'en-tête (26 tests) ; `npm run check` vert (400 tests, 100 % lignes) ; app regardée en nuit (2 h et 4 jours, console sans erreur). Critère : `porte.test.ts` « bloque le départ avec la phrase du domaine ».
+- **Pas fait** : écrit sans sous-agents (deux petits fichiers liés). Avec `MISSION`, le foulard manque : le départ est toujours bloqué dans l'app.
+- **Plus tard** : pouvoir cocher un équipement pris (le paquetage est figé dans `MISSION`), sinon la démo ne montre jamais un départ accepté.
+
+S022 (préparation) — 2026-12-03 23h08 : la clé des paliers (`range`, `age`) s'appelle désormais `show` au lieu de `then`, dans `src/term/segments.ts`, `server/index.php` et les tests (D-023).
+S022 (préparation) : vérifié par `REQUIRE_PHP=1 npx vitest run src/term server` (129 tests), `npm run check`, `npm run build` et `curl.exe` contre `php -S` ; `git grep` ne trouve plus aucune clé `then` dans le code.
+S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans) ; le segment « heure locale » reste à faire, sur GO de l'orchestrateur.
+
+## S010 — Écrans Prochaine tâche, jauges du camp et statut QG — 2026-12-03 22h46
+
+- **Fait** : `src/ui/gauge.ts` (`gauge(label, valeur, basse)` : `role="meter"`, `aria-valuenow/min/max/valuetext`, `data-low` ; `campGaugesPanel(jauges)` : énergie, eau, abri + annonce `role="status"` des jauges basses), `screens/tache.ts` (`order: 0`, accueil), `screens/qg.ts` (`order: 90`), `styles/tache.css` (jetons seuls, classe `.big-button`).
+- **Tâche** : `nextTask` du domaine ; preuve « Fait » ou pas de valeur (−/+ selon l'unité : 10 L, 1 °C, 5 %, puis Valider → `/taches/{id}/valeur`), aucun champ de saisie. « Pas fait » envoie `/defait` (signe de vie) et montre la suivante pour la visite ; quand toutes les restantes sont passées, on revient à la première. En fatigue, seuls la tâche et son bouton principal restent (`data-detail` sur « Pas fait » et les jauges).
+- **Pour la mascotte** : l'écran émet `tache-reussie` (`TASK_SUCCESS_EVENT`, remonte le DOM, `detail.taskId`) à chaque tâche réussie.
+- **QG** : statut `hqReport` (`data-status`), raisons, dernier point de `mission.gpsTrace`, dernier signe de vie à l'heure du Namib, message du QG en texte seul, journal `Titre : taskResult` (pas d'heure par tâche : l'état n'en garde pas).
+- **Identifiants de test** : `task` (`data-task-id`, `data-reason`), `task-done`, `task-skip`, `task-plus`, `task-minus`, `task-value`, `task-submit`, `task-error`, `task-none`, `gauges`, `gauges-status`, `hq-status`, `hq-gps`, `hq-life`, `hq-message`, `hq-journal`.
+- **Sans recharger** : les deux écrans s'abonnent au store (le store HTTP relit le serveur tant qu'il a un abonné) ; un test prouve qu'une tâche faite dans le store disparaît de l'écran.
+- **Test modifié** : `src/main.test.ts` attendait « Mission » en premier écran ; il vérifie désormais que le titre est celui du premier onglet (le plan met Tâche en premier), sans rien assouplir d'autre.
+- **Vérifié** : commande du plan (29 tests) ; `npm run check` vert (403 tests, 100 % lignes) ; app regardée (`vite`, nuit) : Valider passe à la tâche suivante, QG à jour, console sans erreur.
+- **Pas fait** : le statut QG ne se recalcule qu'à chaque événement du store (pas de minuteur propre) ; en mémoire (`npm run dev`), il ne bascule pas seul en SILENCE.
+- **Plus tard** : garder l'heure de chaque tâche dans l'état pour un vrai journal horodaté (`formatJournalEntry`).
