@@ -32,6 +32,11 @@ export type Segment =
       readonly cases: Readonly<Record<string, Variant>>;
       readonly otherwise: Variant;
     }
+  /**
+   * Variante de l'heure locale (0 à 23) à l'instant du rendu, au décalage entier
+   * `utcOffset` heures (D-022) ; une heure sans variante ne rend rien.
+   */
+  | { readonly hours: readonly Variant[]; readonly utcOffset: number }
   /** Valeur d'une clé (ou l'adresse de base `@base`), nettoyée, coupée à `width` et complétée si `pad`. */
   | { readonly insert: string; readonly width: number; readonly pad?: boolean };
 
@@ -88,6 +93,13 @@ function pickStep(value: unknown, steps: readonly Step[], otherwise: Variant): V
   return chosen;
 }
 
+const HOUR_MS = 3_600_000;
+
+/** Heure (0 à 23) à l'instant `now`, au décalage `utcOffset` heures. */
+export function localHourAt(now: number, utcOffset: number): number {
+  return (((Math.floor(now / HOUR_MS) + utcOffset) % 24) + 24) % 24;
+}
+
 function insertText(value: unknown, width: number, pad: boolean): string {
   const text = value === null ? '' : scalarText(value);
   const chars = [...text.replaceAll(UNPRINTABLE, '?')].slice(0, width);
@@ -109,6 +121,7 @@ function pick(segment: Segment, state: unknown, context: RenderContext): Variant
     const found = Object.keys(segment.cases).find((id) => lookup(state, `${segment.first}.${id}`) === segment.equals);
     return found === undefined ? segment.otherwise : segment.cases[found];
   }
+  if ('hours' in segment) return segment.hours[localHourAt(context.now, segment.utcOffset)] ?? '';
   const value = segment.insert === BASE_ADDRESS ? context.base : lookup(state, segment.insert);
   return insertText(value, segment.width, segment.pad ?? false);
 }
@@ -128,4 +141,19 @@ export function renderScreen(screen: TermScreen, state: unknown, context: Render
   const { delayMs = 1, frames = [] } = screen.animation ?? {};
   const played = frames.slice(0, Math.floor(ANIMATION_MAX_MS / Math.max(1, delayMs)));
   return played.length === 0 ? body : `${played.map((image) => CLEAR + image).join('')}${CLEAR}${body}`;
+}
+
+function variantsOf(segment: Segment): readonly Variant[] {
+  if ('match' in segment || 'first' in segment) return [...Object.values(segment.cases), segment.otherwise];
+  if ('range' in segment || 'age' in segment) return [...segment.steps.map((step) => step.show), segment.otherwise];
+  return [];
+}
+
+/**
+ * `segment` tel quel, ou le texte qu'il rend toujours quand toutes ses
+ * variantes sont ce même texte : un pré-rendu plus léger, au rendu identique.
+ */
+export function collapse(segment: Segment): Variant {
+  const [first, ...others] = variantsOf(segment);
+  return typeof first === 'string' && others.every((variant) => variant === first) ? first : [segment];
 }

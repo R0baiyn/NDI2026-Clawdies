@@ -110,6 +110,10 @@ function pick(array $s, array $state, int $now, string $base): mixed
         }
         return $s['otherwise'];
     }
+    if (array_key_exists('hours', $s)) {
+        $hour = (((int) floor($now / 3600000) + $s['utcOffset']) % 24 + 24) % 24;
+        return $s['hours'][$hour] ?? '';
+    }
     $value = $s['insert'] === '@base' ? $base : lookup($state, $s['insert']);
     $text = $value === null ? '' : (string) preg_replace(UNPRINTABLE, '?', scalar_text($value));
     $kept = array_slice(chars($text), 0, $s['width']);

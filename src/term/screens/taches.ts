@@ -1,6 +1,7 @@
 /**
  * Tâches du camp (`curl ADRESSE/taches/`) : la prochaine mise en avant, la
- * liste avec la commande qui marque chaque tâche faite, puis les trois jauges.
+ * liste avec la commande qui marque chaque tâche faite et celles en retard à
+ * l'heure du Namib (`overdueTasks`, une variante par heure locale), puis les trois jauges.
  * Le serveur ne calcule rien : chaque variante est pré-rendue avec les règles
  * du domaine (`nextTask`, `campGauges`) pour les états qui la distinguent.
  */
@@ -8,7 +9,8 @@ import { TASK_VALUE_MAX } from '../../domain/actions';
 import { campGauges, GAUGE_IDS, GAUGE_LOW_THRESHOLD, GAUGE_TASK, priorityTaskIds, type GaugeId } from '../../domain/camp';
 import { MISSION, type Task } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
-import { nextTask } from '../../domain/tasks';
+import { nextTask, overdueTasks } from '../../domain/tasks';
+import { byLocalHour, hourText, instantAtLocalHour } from '../clock';
 import { block, gauge, padEnd, paint } from '../layout';
 import { baseLine, footer } from '../nav';
 import type { Segment, Step, TermScreen, Variant } from '../segments';
@@ -28,7 +30,7 @@ export function doneCommand(task: Task): string {
 }
 
 /** Après la commande d'une tâche à relevé : l'unité de la valeur à remplacer. */
-const valueHint = (task: Task) => (task.proof === 'value' ? `   (votre relevé, en ${task.unit ?? ''})` : '');
+const valueHint = (task: Task) => (task.proof === 'value' ? `   # votre relevé, en ${task.unit ?? ''}` : '');
 
 /** Résultat d'une tâche : la valeur relevée avec son unité, `fait` ou `pas fait`. */
 function result(task: Task): Segment {
@@ -43,11 +45,24 @@ function result(task: Task): Segment {
   return { match: `tasksDone.${task.id}`, cases: { true: [done] }, otherwise: paint('pas fait', 'yellow') };
 }
 
+/** Vrai si `taskId`, pas faite, est en retard quand il est `hour` h au Namib (`overdueTasks`). */
+export function overdueAt(taskId: string, hour: number): boolean {
+  return overdueTasks(initialState(), instantAtLocalHour(hour)).some((task) => task.id === taskId);
+}
+
+/** « EN RETARD » à côté d'une tâche pas faite dont l'heure est passée au Namib. */
+function lateMark(task: Task): Segment {
+  return byLocalHour((hour) =>
+    overdueAt(task.id, hour) ? [{ match: `tasksDone.${task.id}`, cases: { true: '' }, otherwise: paint('  EN RETARD', 'red') }] : '',
+  );
+}
+
 function taskRow(task: Task): Segment[] {
   return [
     { match: `tasksDone.${task.id}`, cases: { true: paint('[x]', 'green') }, otherwise: '[ ]' },
     { text: ` ${padEnd(task.title, TITLE_WIDTH)} ` },
     result(task),
+    lateMark(task),
     { text: `\n      ${doneCommand(task)}${valueHint(task)}\n` },
   ];
 }
@@ -133,14 +148,15 @@ export const screen: TermScreen = {
   path: '/taches',
   title: 'Tâches du camp et jauges',
   segments: [
-    { text: `${paint('TÂCHES DU CAMP', 'bold')} · jour ${MISSION.day} sur ${MISSION.totalDays}\n\n` },
+    { text: `${paint('TÂCHES DU CAMP', 'bold')} · jour ${MISSION.day} sur ${MISSION.totalDays} · ` },
+    byLocalHour((hour) => `il est ${hourText(hour)} au Namib (UTC+2)\n\n`),
     ...baseLine(),
     nextTaskBlock(),
     { text: '\n' },
     ...MISSION.tasks.flatMap(taskRow),
     { text: `\n${paint('JAUGES DU CAMP', 'bold')} (sous ${GAUGE_LOW_THRESHOLD} %, la tâche passe devant)\n` },
     ...GAUGE_IDS.map(gaugeSegment),
-    { text: '\nAnnuler : curl -X POST ${B}taches/citerne/defait/   (ou une autre tâche)\n' },
+    { text: '\nAnnuler : curl -X POST ${B}taches/citerne/defait/   # ou une autre tâche\n' },
     footer('/taches'),
   ],
 };
