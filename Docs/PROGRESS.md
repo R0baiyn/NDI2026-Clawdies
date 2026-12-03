@@ -25,3 +25,10 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Pas fait** : aucun scan Toyota vert ; l'analyse SonarCloud des PR n'a jamais tourné avec succès ; le contrôle « Quality Gate SonarCloud » n'est pas encore exigé par la protection de `main`.
 - **Deuxième scan (run 47190489496), 20h59 : vert**, les six jobs passent, Quality Gate OK. Premier redressement rouge → vert. Mesures SonarCloud : couverture 75 %, maintenabilité A, fiabilité A, **sécurité C**, 0 duplication.
 - **Sécurité C, non résolue** : une vulnérabilité majeure (`githubactions:S7637`) sur la ligne 11 du fichier d'appel Toyota, que l'on n'a pas le droit de modifier. Elle coûte 7 points de qualité (3 au lieu de 10). Décision d'équipe à prendre : demander aux organisateurs (issue d'entraide) avant toute action dans SonarCloud.
+
+## S000 (suite) — Worktrees hors des contrôles — 2026-12-03 21h52
+
+- **Constat** : dès que l'orchestrateur a créé 4 worktrees dans `.claude/worktrees/`, `npm run check` est devenu rouge dans le dépôt principal (ESLint 10 lit la config de chaque copie : « multiple candidate TSConfigRootDirs », 25 erreurs) et Vitest y aurait lancé les tests de chaque copie.
+- **Fait** : `.claude/worktrees/` ignoré par ESLint, exclu de Vitest (en plus des exclusions par défaut) et ajouté à `.gitignore`.
+- **Juges** : rien d'affaibli, chaque worktree est vérifié dans son propre dossier et par la CI de sa PR, où ce dossier n'existe pas.
+- **Vérifié** : `npm run check` vert dans le dépôt principal avec 4 worktrees présents (2 fichiers de test, 6 tests, couverture 100 %).
