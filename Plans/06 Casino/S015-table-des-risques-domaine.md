@@ -11,9 +11,9 @@ Le cœur du défi CGI : une mécanique de casino qui a un sens dans le cockpit e
 `AGENTS.md` ; `PLAN.md` ligne « CGI — All in sur l'expérience » ; `src/domain/risk.ts` (S006) ; `src/domain/rng.ts`.
 
 ## Étapes
-- [ ] `wheel.ts` : construit les secteurs de la roulette à partir de `assessRisks` (taille proportionnelle à chaque probabilité), tire une issue avec le `Rng` injecté, et simule N raids pour donner des fréquences (« sur 100 raids comme celui-ci, 34 coups de chaleur »)
-- [ ] `dealer.ts` : un jeu de cartes court, défini ici en quelques règles simples (le croupier annonce sa main, vraie ou bluffée ; l'explorateur le croit ou le défie) ; le croupier estime les habitudes du joueur (à quelle fréquence il défie, en combien de temps) et ajuste son taux de bluff : c'est l'adversaire adaptatif
-- [ ] `dealer.ts` : un score de vigilance de 0 à 100 d'après la justesse des décisions et le temps de réaction, prêt pour l'action de score de cartes
+- [x] `wheel.ts` : construit les secteurs de la roulette à partir de `assessRisks` (taille proportionnelle à chaque probabilité), tire une issue avec le `Rng` injecté, et simule N raids pour donner des fréquences (« sur 100 raids comme celui-ci, 34 coups de chaleur »)
+- [x] `dealer.ts` : un jeu de cartes court, défini ici en quelques règles simples (le croupier annonce sa main, vraie ou bluffée ; l'explorateur le croit ou le défie) ; le croupier estime les habitudes du joueur (à quelle fréquence il défie, en combien de temps) et ajuste son taux de bluff : c'est l'adversaire adaptatif
+- [x] `dealer.ts` : un score de vigilance de 0 à 100 d'après la justesse des décisions et le temps de réaction, prêt pour l'action de score de cartes
 - [ ] `chips.ts` : les jetons sont les marges d'eau et d'énergie ; ils se gagnent en faisant les tâches et se misent sur la table ; aucune monnaie, aucun achat
 - [ ] Tests : secteurs de somme 1, tirages déterministes avec un `Rng` fixe, convergence des fréquences, le croupier bluffe moins contre un joueur qui défie toujours, bornes du score
 - [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
