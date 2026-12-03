@@ -54,3 +54,15 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : `npx vitest run src/store` (32 tests, contrat `describe.each` sur les deux stores + test de parité sur la même suite d'actions) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucun test contre le vrai serveur PHP (S002/S003).
 - **Plus tard** : brancher le choix mémoire/HTTP au démarrage de l'app (S005) ; heure `Date.now()` côté mémoire seulement, le serveur fait foi en HTTP.
+
+## S002 — Terminal de bout en bout — 2026-12-03 22h26
+
+- **Fait** : `src/term/layout.ts` (80 colonnes : `visibleWidth`, `fit`, `padEnd`, `wrap`, `frame`, `gauge`, `table`, `paint`, `block`), `segments.ts` (`TermScreen`, `renderScreen`), `screens/accueil.ts`, `bundle.ts` (+ greffon de `vite.config.ts`, `base: './'`), `server/index.php`, `server/etat/.htaccess`, `server/server.test.ts`, couverture PHP en CI (D-019).
+- **Segments** (6 types, une variante = texte ou liste de segments) : `{text}` · `{match: clé, cases, otherwise}` · `{range: clé, steps:[{atLeast, then}], otherwise}` · `{age: clé d'heure, steps, otherwise}` (âge en ms) · `{first: enregistrement, equals, cases, otherwise}` (prochaine tâche) · `{insert: clé | '@base', width, pad?}` (caractères hors latin remplacés par `?`). Clés en chemin pointé.
+- **Déclarer un écran** : un fichier `src/term/screens/x.ts` qui exporte `screen: TermScreen` (`path: '/x'`, `title`, `segments` construits avec `layout.ts`, `animation?: {delayMs, frames}` jouée avant l'écran, 8 s au plus). Il apparaît seul dans l'accueil et dans `dist/`. Chemins avec `/` final (D-020).
+- **`dist/`** : `app.html` (page web), `index.php` (routeur), `term.json` (écrans, actions dépliées par paramètre, état initial), `etat/` (`.htaccess`, `etat.json` créé au premier `POST`), un dossier `<chemin>/index.php` d'une ligne par écran, action et `api/etat`.
+- **Lancer en local** : `npm run build` puis `php -S 127.0.0.1:8080 -t dist`, et `curl.exe -s http://127.0.0.1:8080/`.
+- **Vérifié** : `REQUIRE_PHP=1 npx vitest run src/term server` (123 tests, dont 28 contre `php -S` : sortie identique octet pour octet à `renderScreen`, état identique à `applyAction`, refus sans changement d'état) ; deux défauts injectés exprès dans le PHP font échouer ces tests ; `npm run check` vert ; `curl.exe` à la main (accueil en 42 ms, 80 colonnes) ; PR #12 : gate vert, nouveau code 97,7 %, PHP 96,4 %.
+- **Pas fait** : rien testé sur l'Apache de l'IUT (S003) : `etat/.htaccess` et la redirection des chemins sans `/` final restent à constater. Un chemin inconnu tombe sur le 404 d'Apache (HTML), pas sur celui du routeur.
+- **À aligner** : `src/store/http-store.ts` (S004) appelle `api/etat` et `.<chemin>` sans `/` final ; sur Apache, ses `POST` seraient sans doute redirigés en `GET` (405). Il faut ajouter le `/` final (D-020).
+- **Plus tard** : page 404 en texte via `.htaccess` si `AllowOverride` le permet (à sonder, une directive refusée met tout le dossier en erreur 500).

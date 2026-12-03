@@ -63,7 +63,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 
 1. **SonarCloud scanne tout le dépôt, tests compris.** Pas de `// NOSONAR`, pas de `sonar-project.properties`, pas de dossier nommé `model`, `dto`, `entity` ou `vendor` (exclus du scan, donc tricherie).
 2. **`Math.random()` est interdit** (point chaud de sécurité qui fait tomber le gate) : passe par `Rng` de `src/domain/rng.ts`.
-3. **Couverture du nouveau code ≥ 80 %** et duplication ≤ 3 %, **jugées PR par PR** sur les seules lignes nouvelles ; le PHP n'est jamais compté comme couvert, donc une PR qui en ajoute doit apporter au moins quatre fois plus de TypeScript testé : le code impossible à tester (WebGL, canvas) reste dans des adaptateurs très fins ; dans les tests, `it.each` plutôt que des blocs copiés.
+3. **Couverture du nouveau code ≥ 80 %** et duplication ≤ 3 %, **jugées PR par PR** sur les seules lignes nouvelles. Sur une PR, le PHP est mesuré par ses tests d'intégration (Xdebug, D-019) ; sur `main`, le scan Toyota ne lit pas ce rapport et compte le PHP à zéro, donc une PR qui en ajoute doit toujours apporter au moins quatre fois plus de TypeScript testé. Le code impossible à tester (WebGL, canvas) reste dans des adaptateurs très fins ; dans les tests, `it.each` plutôt que des blocs copiés.
 4. **Un run rouge sur `main` passe avant tout** : on arrête, on corrige en moins de 30 minutes, on ne pousse rien d'autre entre-temps.
 5. **Régularité** : des commits à chaque heure de la nuit, en nombre comparable d'une heure à l'autre. Pas de squash, pas de gros lot final.
 6. **Gel à 7h15** : après, uniquement des corrections. Dernier push sur `main` avant 7h40 : le dernier scan doit être vert et sans régression.
@@ -81,6 +81,8 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
 | Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
 | `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
+| `server/server.test.ts` | intégration PHP : construit le site, lance `php -S`, compare octet pour octet à `renderScreen` et à `applyAction` ; obligatoire si `REQUIRE_PHP=1` (CI), ignoré sinon sans `php` | S002 |
+| Couverture PHP (`PHP_COVERAGE_FILE`) | job `sonar` de `ci.yml` : Xdebug mesure le routeur pendant `server/server.test.ts`, rapport Clover lu par SonarCloud (PR seulement, D-019) | S002 |
 
 Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
 

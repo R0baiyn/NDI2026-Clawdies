@@ -19,8 +19,8 @@ Qu'un `curl` sur la racine reçoive du texte servi par le PHP (palier éliminato
 - [x] `server/index.php` (zéro règle métier, le plus court possible) : lit `term.json` ; client terminal si l'en-tête `Accept` ne contient pas `text/html` ; `GET` terminal → segments choisis et concaténés en `text/plain; charset=utf-8` ; `GET` navigateur → `app.html` ; `GET api/etat` → JSON ; `POST` → interprète générique de la table d'actions, écriture atomique sous verrou dans `etat/etat.json`, réponse texte ou JSON selon `Accept` ; chemin inconnu → 404 en texte ; lecture d'animation plafonnée à 8 secondes
 - [x] Sécurité du `POST` public : liste blanche seule, corps limité à 2 Ko, caractères de contrôle retirés, aucune saisie dans un chemin de fichier, `etat/` interdit en lecture directe, erreurs PHP jamais affichées
 - [x] `server/server.test.ts` : construit le site dans un dossier temporaire, lance `php -S`, et vérifie — racine en texte sans balise, navigateur en HTML, un `POST` valide visible dans `api/etat` et dans l'écran terminal, un `POST` invalide refusé sans changer l'état, sortie PHP identique octet pour octet à `renderScreen` sur un état de référence, lignes ≤ 80 colonnes. Ces tests ne sont ignorés que si `php` est absent et que `REQUIRE_PHP` n'est pas défini ; `ci.yml` définit `REQUIRE_PHP=1`
-- [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`, puis `curl.exe -s http://127.0.0.1:<port>/` à la main
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6) ; ajouter dans AGENTS.md §5 la ligne des tests d'intégration PHP
+- [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`, puis `curl.exe -s http://127.0.0.1:<port>/` à la main
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6) ; ajouter dans AGENTS.md §5 la ligne des tests d'intégration PHP
 
 ## Critères de fin
 - La commande de l'en-tête passe avec `REQUIRE_PHP=1` ; `npm run check` est vert.
