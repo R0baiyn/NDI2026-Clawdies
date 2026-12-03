@@ -62,7 +62,7 @@ export const ANIMATION_MAX_MS = 8000;
 export const CLEAR = '\u001b[H\u001b[2J';
 
 /** Tout ce qui sort des caractères latins imprimables d'une colonne devient `?`. */
-const UNPRINTABLE = /[^ -~ -ɏ]/gu;
+const UNPRINTABLE = /[^\x20-\x7e\xa0-\u024f]/gu;
 
 /** Valeur à la clé pointée `key`, `null` si le chemin n'existe pas. */
 function lookup(state: unknown, key: string): unknown {
