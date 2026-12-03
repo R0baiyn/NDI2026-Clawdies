@@ -22,7 +22,8 @@ describe('main', () => {
     await import('./main');
 
     expect(root.querySelector('nav a[href="#mission"]')).not.toBeNull();
-    expect(root.querySelector('main h1')?.textContent).toBe('Mission');
+    // L'accueil est le premier écran de la navigation (aujourd'hui Tâche, S010).
+    expect(root.querySelector('main h1')?.textContent).toBe(root.querySelector('nav a')?.textContent);
   });
 
   it('ne fait rien sans élément #app', async () => {
