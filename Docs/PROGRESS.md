@@ -91,6 +91,40 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Pas fait** : avis 🧑 de Dimitri sur le rendu (demandé, non bloquant) ; aucun écran autre que Mission.
 - **Plus tard** : brancher SOS, mascotte et alerte sur les emplacements touchera `src/main.ts` : un plan à la fois, ou un dossier découvert comme les écrans.
 
+## S017 — Casse-briques : le moteur — 2026-12-03 22h30
+
+- **Fait** : `src/domain/breakout.ts` (règles pures, terrain 100×100, aucune horloge ni `Math.random()`).
+- **Forme de l'état** (`Game`) : `bricks` (`id` `heure-<h>` ou `tache-<id>`, `kind` hour|task, `x y w h`, `hp`, `maxHp`), `paddleX` (centre ; largeur 20, haut à y=93, hauteur 2), `ball` (`x y vx vy`, rayon 1,5, vitesse 55 u/s, l'axe y descend), `elapsedMs`, `status` playing|won|timeout, `totalBricks`, `broken`, `lost`, `returnTimes`. Constantes exportées (`FIELD`, `BALL_RADIUS`, `PADDLE_*`, `GAME_DURATION_MS`…) pour que l'interface fasse l'échelle.
+- **API** : `createGame(mission, rng, { lateTaskIds? })` · `step(jeu, { move }, dtMs)` · `reflexScore(jeu)`. `move` va de -1 à 1 (clavier ±1, pointeur analogique), constant sur le pas ; `step` ne modifie pas le jeu reçu et rend une partie finie telle quelle.
+- **Mur** : une brique par heure de prévision (24, dureté 1/2/3 coups selon sol < 35 / < 55 / ≥ 55 °C) + une brique à 1 coup par tâche en retard, 8 colonnes. `Mission` ne dit pas quelles tâches sont en retard : par défaut toutes (7 briques) ; l'écran peut passer `lateTaskIds` tiré de `SharedState.tasksDone`.
+- **Physique** : pas découpé en tranches de 10 ms (la balle avance de 0,55 au plus : jamais de traversée, même avec un grand `dtMs`) ; une brique touchée par tranche ; renvoi de raquette d'angle ±60° selon l'endroit touché ; balle perdue = nouvelle balle sur la raquette, ±20° en alternance. Seul le hasard de `createGame` (angle de la première balle, ±35°) varie.
+- **Score** (entier 0–100) : 60 % part du mur cassée + 20 % balles gardées (0 à 5 pertes) + 20 % régularité des renvois (1 − écart-type/moyenne des écarts entre renvois, 0 sous 3 renvois). Une partie sans rien casser ni perdre vaut donc 20.
+- **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
+- **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
+
+## S015 — Table des risques et croupier : les règles — 2026-12-03 22h35
+
+- **Fait** : `src/domain/casino/wheel.ts`, `dealer.ts`, `chips.ts` et leurs tests (51 tests), réutilisant `assessRisks`, `RISK_OUTCOMES` et `RISK_OUTCOME_LABELS` de S006.
+- **Roue** : `buildWheel(assessments): WheelSector[]` (`{ outcome, label, probability, start, end }`, bout à bout de 0 à 1) · `spin(sectors, rng)` · `simulateRaids(sectors, rng, count = 100): Record<RiskOutcome, number>` · `describeFrequencies(counts)` → « Coup de chaleur : 34 sur 100 raids comme celui-ci ».
+- **Règles des cartes** : une main = `HAND_ROUNDS` 5 tours. Le croupier tire une carte de 1 à 10 et annonce sa valeur, vraie ou bluffée (toujours plus haute ; pas de bluff sur le 10). L'explorateur le croit ou le défie : juste s'il défie un bluff ou croit une annonce vraie.
+- **L'IA en une phrase** : le croupier bluffe d'autant moins que vous le défiez souvent, et un peu plus quand vous hésitez (bluff = 0,6 × (1 − part de défis, partie de 50 %) + 0,1 si réaction moyenne > 3 s, borné à 0,1–0,7).
+- **Croupier** : `FRESH_MEMORY`, `dealRound(memory, rng): Round` (`{ card, announced, bluff }`) · `judge(round, { challenge, reactionMs }): { correct, reactionMs }` · `remember(memory, decision)` · `bluffRate(memory)`, `challengeRate(memory)` · `vigilanceScore(results): 0–100 | null` (70 % justesse, 30 % vitesse : 1 s et moins = plein, 5 s et plus = zéro), prêt pour `/vigilance/cartes` (`null` sans tour joué).
+- **Jetons** : `startingChips(gauges)` = marge des jauges eau et énergie au-dessus de `RESERVE_PERCENT` 40, un jeton par 5 points (mission : 3 eau, 6 énergie) · `earnForTask(stack)` +1 de chaque · `placeBet(stack, { kind, amount }): ChipStack | null` · `settleBet(stack, bet, won)` (gain ×2). Aucune monnaie.
+- **Vérifié** : `npx vitest run src/domain/casino` (51 tests, dont « bluffe moins contre un joueur qui défie toujours », sur 2000 tours) ; `npm run check` vert, 100 % lignes et branches sur les trois modules ; aucun `Math.random`.
+- **Pas fait** : écrit sans sous-agents (trois petits modules, plus rapide d'un seul tenant). Les jetons ne sont pas encore persistés dans `SharedState` : à décider par le plan d'interface du casino.
+
+## S002 — Terminal de bout en bout — 2026-12-03 22h26
+
+- **Fait** : `src/term/layout.ts` (80 colonnes : `visibleWidth`, `fit`, `padEnd`, `wrap`, `frame`, `gauge`, `table`, `paint`, `block`), `segments.ts` (`TermScreen`, `renderScreen`), `screens/accueil.ts`, `bundle.ts` (+ greffon de `vite.config.ts`, `base: './'`), `server/index.php`, `server/etat/.htaccess`, `server/server.test.ts`, couverture PHP en CI (D-020).
+- **Segments** (6 types, une variante = texte ou liste de segments) : `{text}` · `{match: clé, cases, otherwise}` · `{range: clé, steps:[{atLeast, then}], otherwise}` · `{age: clé d'heure, steps, otherwise}` (âge en ms) · `{first: enregistrement, equals, cases, otherwise}` (prochaine tâche) · `{insert: clé | '@base', width, pad?}` (caractères hors latin remplacés par `?`). Clés en chemin pointé.
+- **Déclarer un écran** : un fichier `src/term/screens/x.ts` qui exporte `screen: TermScreen` (`path: '/x'`, `title`, `segments` construits avec `layout.ts`, `animation?: {delayMs, frames}` jouée avant l'écran, 8 s au plus). Il apparaît seul dans l'accueil et dans `dist/`. Chemins avec `/` final (D-021).
+- **`dist/`** : `app.html` (page web), `index.php` (routeur), `term.json` (écrans, actions dépliées par paramètre, état initial), `etat/` (`.htaccess`, `etat.json` créé au premier `POST`), un dossier `<chemin>/index.php` d'une ligne par écran, action et `api/etat`.
+- **Lancer en local** : `npm run build` puis `php -S 127.0.0.1:8080 -t dist`, et `curl.exe -s http://127.0.0.1:8080/`.
+- **Vérifié** : `REQUIRE_PHP=1 npx vitest run src/term server` (123 tests, dont 28 contre `php -S` : sortie identique octet pour octet à `renderScreen`, état identique à `applyAction`, refus sans changement d'état) ; deux défauts injectés exprès dans le PHP font échouer ces tests ; `npm run check` vert ; `curl.exe` à la main (accueil en 42 ms, 80 colonnes) ; PR #12 : gate vert, nouveau code 97,7 %, PHP 96,4 %.
+- **Pas fait** : rien testé sur l'Apache de l'IUT (S003) : `etat/.htaccess` et la redirection des chemins sans `/` final restent à constater. Un chemin inconnu tombe sur le 404 d'Apache (HTML), pas sur celui du routeur.
+- **À aligner** : `src/store/http-store.ts` (S004) appelle `api/etat` et `.<chemin>` sans `/` final ; sur Apache, ses `POST` seraient sans doute redirigés en `GET` (405). Il faut ajouter le `/` final (D-021).
+- **Plus tard** : page 404 en texte via `.htaccess` si `AllowOverride` le permet (à sonder, une directive refusée met tout le dossier en erreur 500).
+
 ## S013 — Toktok : règles de réaction et réglages — 2026-12-03 22h42
 
 - **Fait** : `src/domain/mascot.ts` (module pur) et `mascot.test.ts` (82 tests).
