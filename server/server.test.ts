@@ -232,6 +232,8 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     ['sortie/depart', 'duree=4j&mode=qrx16'],
     ['qg/message', 'texte=%20%C3%89t%C3%A9%07%20ok%E2%80%83'],
     ['vigilance/cartes', '{"score":88}'],
+    ['vigilance/reflexes', '{"score":12.0}'],
+    ['taches/sol/valeur', '{"valeur":1e2}'],
     ['sos', ''],
     ['sos/annuler', ''],
   ])('POST %s %s : même état que applyAction', async (path, raw) => {
@@ -249,6 +251,7 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     ['vigilance/reflexes', 'score=abc'],
     ['vigilance/reflexes', 'score=12%0A'],
     ['vigilance/reflexes', '{"score":"50.5"}'],
+    ['vigilance/reflexes', '{"score":12.5}'],
     ['sortie/depart', 'duree=3j&mode=pied'],
     ['qg/message', `texte=${'x'.repeat(61)}`],
     ['qg/message', 'texte[]=a'],
@@ -261,6 +264,33 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     expect(applyAction(initialState(), { method: 'POST', path: `/${path}`, body: toBody(raw) }, 0).ok).toBe(false);
     expect(await readState()).toEqual(initialState());
   });
+
+  it('répond 500 sur un état illisible, sans jamais l’écraser par l’état initial', async () => {
+    const file = join(site, 'etat', 'etat.json');
+    writeFileSync(file, '{"tasksDone":');
+
+    expect((await post('sos/', '')).status).toBe(500);
+    expect((await get('api/etat/', 'application/json')).status).toBe(500);
+    expect((await get('essai/')).status).toBe(500);
+    expect(readFileSync(file, 'utf8')).toBe('{"tasksDone":');
+  });
+
+  it.each(['etat.lock', 'etat.json.tmp'])(
+    'répond 500 sans toucher à l’état quand %s ne peut pas être écrit',
+    async (blocked) => {
+      const blocker = join(site, 'etat', blocked);
+      rmSync(blocker, { force: true });
+      mkdirSync(blocker);
+      try {
+        const response = await post('sos/', '', 'application/json');
+        expect(response.status).toBe(500);
+        expect(await response.json()).toEqual({ ok: false, error: "Écriture de l'état impossible." });
+      } finally {
+        rmSync(blocker, { recursive: true });
+      }
+      expect(await readState()).toEqual(initialState());
+    },
+  );
 
   it('refuse un texte qui n’est pas de l’UTF-8 valide', async () => {
     const response = await post('qg/message/', 'texte=%FF%FE');

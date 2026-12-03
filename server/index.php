@@ -45,10 +45,14 @@ function chars(string $text): array
     return preg_split('//u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 }
 
-function load_state(array $initial): array
+function load_state(array $initial, bool $json): array
 {
-    $stored = is_file(STATE_FILE) ? json_decode((string) file_get_contents(STATE_FILE), true) : null;
-    return is_array($stored) ? array_replace_recursive($initial, $stored) : $initial;
+    if (!is_file(STATE_FILE)) {
+        return $initial;
+    }
+    $stored = json_decode((string) file_get_contents(STATE_FILE), true);
+    // Un état illisible n'est jamais remplacé par l'état initial : la progression serait effacée.
+    return is_array($stored) ? array_replace_recursive($initial, $stored) : fail(500, "État illisible sur le serveur.", $json);
 }
 
 function lookup(array $state, string $key): mixed
@@ -138,7 +142,9 @@ function resolve(array $source, array $body, int $now): mixed
             : throw new InvalidArgumentException("Valeur non permise pour $field : " . implode(', ', $source['values']) . '.');
     }
     if (isset($source['min'])) {
-        $value = is_int($raw) || (is_string($raw) && preg_match('/^-?\d{1,9}$/D', $raw)) ? (int) $raw : null;
+        // Comme Number.isInteger côté TypeScript : un JSON 12.0 est l'entier 12.
+        $integral = is_int($raw) || (is_float($raw) && abs($raw) < 1e9 && floor($raw) === $raw);
+        $value = $integral || (is_string($raw) && preg_match('/^-?\d{1,9}$/D', $raw)) ? (int) $raw : null;
         return $value !== null && $value >= $source['min'] && $value <= $source['max'] ? $value
             : throw new InvalidArgumentException("$field doit être un entier entre {$source['min']} et {$source['max']}.");
     }
@@ -166,8 +172,10 @@ function apply_action(array $writes, array $initial, bool $json): never
         fail(400, $error->getMessage(), $json);
     }
     $lock = fopen(__DIR__ . '/etat/etat.lock', 'c');
-    flock($lock, LOCK_EX);
-    $state = load_state($initial);
+    if ($lock === false || !flock($lock, LOCK_EX)) {
+        fail(500, "Écriture de l'état impossible.", $json);
+    }
+    $state = load_state($initial, $json);
     foreach ([...$values, 'lastSignOfLife' => $now] as $key => $value) {
         $ref = &$state;
         foreach (explode('.', (string) $key) as $part) {
@@ -176,9 +184,13 @@ function apply_action(array $writes, array $initial, bool $json): never
         $ref = $value;
         unset($ref);
     }
-    file_put_contents(STATE_FILE . '.tmp', encode($state));
-    rename(STATE_FILE . '.tmp', STATE_FILE);
+    // L'ancien état n'est remplacé que par un fichier écrit en entier.
+    $saved = encode($state);
+    $written = file_put_contents(STATE_FILE . '.tmp', $saved) === strlen($saved) && rename(STATE_FILE . '.tmp', STATE_FILE);
     flock($lock, LOCK_UN);
+    if (!$written) {
+        fail(500, "Écriture de l'état impossible.", $json);
+    }
     $json ? reply(200, JSON_TYPE, encode(['ok' => true, 'state' => $state])) : reply(200, TEXT_TYPE, "Action enregistrée.\n");
 }
 
@@ -201,7 +213,7 @@ if ($method === 'POST' && isset($term['actions'][$route])) {
     apply_action($term['actions'][$route], $term['initialState'], $json);
 }
 if ($method === 'GET' && $route === '/api/etat') {
-    reply(200, JSON_TYPE, encode(load_state($term['initialState'])));
+    reply(200, JSON_TYPE, encode(load_state($term['initialState'], $json)));
 }
 if ($method === 'GET' && isset($term['screens'][$route]) && str_contains($accept, 'text/html')) {
     $route === '/' ? reply(200, 'text/html', (string) file_get_contents(__DIR__ . '/app.html')) : header("Location: $prefix/", true, 303);
@@ -209,7 +221,7 @@ if ($method === 'GET' && isset($term['screens'][$route]) && str_contains($accept
 }
 if ($method === 'GET' && isset($term['screens'][$route])) {
     $screen = $term['screens'][$route];
-    $state = load_state($term['initialState']);
+    $state = load_state($term['initialState'], $json);
     http_response_code(200);
     header('Content-Type: ' . TEXT_TYPE . '; charset=utf-8');
     $delay = max(1, (int) ($screen['animation']['delayMs'] ?? 1));
