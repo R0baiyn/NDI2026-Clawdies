@@ -17,9 +17,20 @@ export const DASH_MOUNT: { readonly position: Vec3; readonly rotation: Vec3 } = 
   rotation: [DASH_TILT, 0, 0],
 };
 
-/** Œil du pilote dans la cabine, et le point qu'il regarde au repos (un peu sous l'horizon). */
-export const EYE: Vec3 = [0, 1.4, 0];
-export const HOME_TARGET: Vec3 = [0, 1.02, -1];
+/**
+ * Œil du pilote dans la cabine, assis en retrait, et le point qu'il regarde au repos (23,5° sous l'horizon) :
+ * la planche, la console et l'horizon tiennent ensemble dans la vue (règle vérifiée par `rig.test.ts`).
+ */
+export const EYE: Vec3 = [0, 1.4, 0.45];
+export const HOME_TARGET: Vec3 = [0, 1.4 - Math.tan((23.5 * Math.PI) / 180), -0.55];
+
+/** Passe un point du tableau de bord dans la cabine (ce que fait la scène avec `DASH_MOUNT`). */
+export function fromDash([x, y, z]: Vec3): Vec3 {
+  const [mx, my, mz] = DASH_MOUNT.position;
+  const cos = Math.cos(DASH_TILT);
+  const sin = Math.sin(DASH_TILT);
+  return [x + mx, my + y * cos - z * sin, mz + y * sin + z * cos];
+}
 
 /** Rotation qui annule l'inclinaison de la planche : une pièce ainsi tournée est droite dans la cabine. */
 const UPRIGHT: Vec3 = [-DASH_TILT, 0, 0];

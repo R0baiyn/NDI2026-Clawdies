@@ -78,6 +78,28 @@ export function stepView(current: View, goal: View, seconds: number, reducedMoti
   return { eye: lerp(current.eye, goal.eye, t), target: lerp(current.target, goal.target, t) };
 }
 
+/** Champ de vision vertical de la caméra, en degrés. */
+export const FIELD_OF_VIEW = 62;
+
+const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: Vec3): Vec3 => scale(a, 1 / length(a));
+
+/**
+ * Où un point de la cabine tombe dans l'image d'une vue : coordonnées normalisées (-1 à 1, `y` vers le haut,
+ * comme `Vector3.project` de three), `null` derrière l'œil. `aspect` = largeur / hauteur de l'image.
+ */
+export function viewportOf(view: View, point: Vec3, aspect: number): readonly [x: number, y: number] | null {
+  const forward = unit(sub(view.target, view.eye));
+  const right = unit(cross(forward, [0, 1, 0]));
+  const up = cross(right, forward);
+  const offset = sub(point, view.eye);
+  const depth = dot(offset, forward);
+  if (depth <= 0) return null;
+  const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
+  return [dot(offset, right) / (depth * half * aspect), dot(offset, up) / (depth * half)];
+}
+
 /** Vrai quand les deux vues se confondent : la caméra est arrivée. */
 export function settled(a: View, b: View): boolean {
   return length(sub(a.eye, b.eye)) < SETTLED && length(sub(a.target, b.target)) < SETTLED;
