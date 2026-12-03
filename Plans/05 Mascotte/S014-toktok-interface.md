@@ -15,9 +15,9 @@ Donner un corps à la mascotte dans l'application : un ténébrion du Namib orig
 - [x] `watch.ts` : observe l'état réel (écran courant, ligne rouge, tâche réussie, inactivité, alerte) et appelle `react` du domaine
 - [x] `settings.ts` : réduire, faire taire, curseur « discrète ↔ bavarde », et le « mode Clippy » ; choix mémorisés dans `localStorage`, relus au chargement, sans erreur si le stockage est indisponible
 - [x] Accessibilité : tout au clavier (ouvrir, fermer avec Échap, activer l'aide), annonces en `aria-live="polite"`, rien qui dépende du son, animations coupées si `prefers-reduced-motion`
-- [ ] Tests du DOM : trois situations distinctes au moins déclenchent trois interventions distinctes, l'aide concrète mène au bon écran, les réglages survivent à un rechargement, la mascotte muette ne dit rien
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Tests du DOM : trois situations distinctes au moins déclenchent trois interventions distinctes, l'aide concrète mène au bon écran, les réglages survivent à un rechargement, la mascotte muette ne dit rien
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
