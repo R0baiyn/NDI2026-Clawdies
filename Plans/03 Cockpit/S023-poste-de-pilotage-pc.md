@@ -11,15 +11,15 @@ Namib 121 ne dessine plus de téléphone à l'écran : le site est **responsive*
 `AGENTS.md` ; D-030 dans `Docs/DECISIONS.md` ; `src/ui/shell.ts`, `src/ui/screen.ts`, `src/ui/styles/shell.css`, `src/ui/styles/tokens.css`, `src/main.ts` ; l'entrée PROGRESS de S005 et de S020.
 
 ## Étapes
-- [ ] Retirer le cadre de téléphone dessiné (`.device` : bordure, coins, ombre, largeur fixe) à toutes les largeurs : la coque compacte remplit la fenêtre
-- [ ] Choix de la coque : fenêtre large (au moins 64rem sur 40rem) → poste de pilotage, sinon coque compacte ; la condition est injectée (objet de type `matchMedia`) et la coque se remonte proprement quand elle change
-- [ ] `cockpit/layout.ts` : les instruments permanents montés **en même temps**, chacun dans son panneau titré — verdict au centre, tâche et jauges à gauche, porte de sortie et statut QG à droite, carte sur la console basse
-- [ ] Les autres écrans (mission, réflexes, table des risques, à propos) s'ouvrent dans le panneau central par la barre de commandes et l'ancre de l'adresse ; retour au verdict par défaut
-- [ ] Emplacements : `sos` (gros bouton de console), `mascot` (Toktok posé sur le tableau de bord), `alert` (plein écran, inchangé) et un nouvel emplacement `scenery` derrière les panneaux, avec un repli CSS (ciel et dunes en dégradé) tant que S024 n'est pas branché
-- [ ] `cockpit.css` : panneaux inclinés (`perspective`, rotation d'au plus 12°), verre et métal sobres tirés de `tokens.css`, fond de panneau opaque, mise en page fluide de 1024 à 2560 px de large
-- [ ] Clavier et lecteurs d'écran : ordre de tabulation logique, un titre unique par panneau, focus visible, `prefers-reduced-motion` respecté
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur à 1440×900 et à 375×812
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Retirer le cadre de téléphone dessiné (`.device` : bordure, coins, ombre, largeur fixe) à toutes les largeurs : la coque compacte remplit la fenêtre
+- [x] Choix de la coque : fenêtre large (au moins 64rem sur 40rem) → poste de pilotage, sinon coque compacte ; la condition est injectée (objet de type `matchMedia`) et la coque se remonte proprement quand elle change
+- [x] `cockpit/layout.ts` : les instruments permanents montés **en même temps**, chacun dans son panneau titré — verdict au centre, tâche et jauges à gauche, porte de sortie et statut QG à droite, carte sur la console basse
+- [x] Les autres écrans (mission, réflexes, table des risques, à propos) s'ouvrent dans le panneau central par la barre de commandes et l'ancre de l'adresse ; retour au verdict par défaut
+- [x] Emplacements : `sos` (gros bouton de console), `mascot` (Toktok posé sur le tableau de bord), `alert` (plein écran, inchangé) et un nouvel emplacement `scenery` derrière les panneaux, avec un repli CSS (ciel et dunes en dégradé) tant que S024 n'est pas branché
+- [x] `cockpit.css` : panneaux inclinés (`perspective`, rotation d'au plus 12°), verre et métal sobres tirés de `tokens.css`, fond de panneau opaque, mise en page fluide de 1024 à 2560 px de large
+- [x] Clavier et lecteurs d'écran : ordre de tabulation logique, un titre unique par panneau, focus visible, `prefers-reduced-motion` respecté
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur à 1440×900 et à 375×812
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
