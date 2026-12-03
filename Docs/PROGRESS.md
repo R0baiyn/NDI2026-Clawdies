@@ -140,3 +140,7 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
 - **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
 - **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
+
+S022 (préparation) — 2026-12-03 23h08 : la clé des paliers (`range`, `age`) s'appelle désormais `show` au lieu de `then`, dans `src/term/segments.ts`, `server/index.php` et les tests (D-023).
+S022 (préparation) : vérifié par `REQUIRE_PHP=1 npx vitest run src/term server` (129 tests), `npm run check`, `npm run build` et `curl.exe` contre `php -S` ; `git grep` ne trouve plus aucune clé `then` dans le code.
+S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans) ; le segment « heure locale » reste à faire, sur GO de l'orchestrateur.
