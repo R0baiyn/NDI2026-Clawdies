@@ -44,6 +44,17 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **SonarCloud (PR #8)** : gate vert ; couverture du nouveau code évaluée (≥ 80 %, mesurée 97,4 %), duplication 0 % (D-018).
 - **Pas fait** : rien de la logique métier (verdict, paquetage rouge, refus d'un départ pendant une sortie) : plans suivants.
 
+## S004 — Accès à l'état partagé côté web — 2026-12-03 22h05
+
+- **Fait** : `src/store/store.ts` (interface), `memory-store.ts`, `http-store.ts` et leurs tests.
+- **Signature** : `StateStore { getState(): SharedState ; refresh(): Promise<void> ; send(ActionRequest): Promise<ActionResult> ; subscribe(listener): () => void }`. Un abonné reçoit `{kind:'state', state}` ou `{kind:'error', message}` (panne réseau : l'écran reste utilisable, l'état ne change pas). `send` ne lève jamais : refus du domaine ou panne → `{ok:false, error}`.
+- **Obtenir un store** : test ou dev sans PHP → `createMemoryStore({ now: () => Date.now() })` (`initial` facultatif) ; serveur → `createHttpStore({ fetch: window.fetch.bind(window) })` (`ticker` et `refreshMs`, 5 s, injectables). Dans un écran : `const stop = store.subscribe(render)` ; l'état courant vient de `getState()`.
+- **Contrat HTTP supposé** (le PHP n'existait pas) : `GET api/etat` → JSON d'un `SharedState` ; `POST .<chemin>` (ex. `./taches/citerne/fait`) en formulaire (`curl -d`), `Accept: application/json` → JSON `{ok:true,state}` ou `{ok:false,error}` (statut libre : le corps est lu dans tous les cas). Tout autre corps est traité comme une panne. À aligner avec S002 si le serveur diffère.
+- **Rafraîchissement** : le premier abonné lance une lecture immédiate puis le minuteur ; le dernier désabonnement l'arrête.
+- **Vérifié** : `npx vitest run src/store` (32 tests, contrat `describe.each` sur les deux stores + test de parité sur la même suite d'actions) ; `npm run check` vert, couverture 100 % lignes.
+- **Pas fait** : aucun test contre le vrai serveur PHP (S002/S003).
+- **Plus tard** : brancher le choix mémoire/HTTP au démarrage de l'app (S005) ; heure `Date.now()` côté mémoire seulement, le serveur fait foi en HTTP.
+
 ## S007 — Tâches, jauges du camp, vigilance, alertes — 2026-12-03 22h05
 
 - **Fait** : quatre modules purs dans `src/domain/`, heure passée en millisecondes Unix, heure locale du Namib = UTC+2 (`localHour`).
