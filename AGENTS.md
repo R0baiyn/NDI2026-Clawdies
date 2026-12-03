@@ -38,7 +38,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 
 - **Nuit** : jeudi 3 décembre 16h39 → vendredi 4 décembre 8h01. Le site reste en ligne jusqu'au 11 décembre.
 - **Sujet** : NDI 2018, « l'assistance numérique d'un explorateur en conditions extrêmes » (`NI2018.pdf`), suivi fidèlement : désert du Namib, robot mule QrX16, robot capteur CH2019, QG « Star Command ».
-- **Stack** : TypeScript strict + Vite, sans framework d'interface, CSS écrit à la main (ni Tailwind ni Bootstrap), Vitest, ESLint. Dépendances déjà acceptées pour le jour où un plan en a besoin : `three` (3D), `happy-dom` (tests du DOM). Toute autre dépendance : accord de l'équipe.
+- **Stack** : TypeScript strict + Vite, sans framework d'interface, CSS écrit à la main (ni Tailwind ni Bootstrap), Vitest, ESLint. `three` (3D) est déjà installé. Dépendance déjà acceptée pour le jour où un plan en a besoin : `happy-dom` (tests du DOM). Toute autre dépendance : accord de l'équipe.
 - **Serveur** : Apache + PHP du serveur de l'IUT, public en HTTPS. Pas de Node côté serveur.
 - **IA** : embarquée, sans clé d'API ni appel réseau.
 - **Commandes** : installer `npm ci` · lancer `npm run dev` · tout vérifier `npm run check` · construire `npm run build`. Déploiement : défini par le plan de déploiement (catégorie 02).
@@ -68,6 +68,8 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 7. **curl** : chaque écran répond en moins de 10 s, 80 colonnes au plus, UTF-8, aucune balise HTML, aucune authentification. Sous Windows, tester avec `curl.exe`.
 8. **L'envoi de données au serveur est public et sans mot de passe** : valider par liste blanche, borner les tailles, ne jamais renvoyer une saisie brute vers le terminal (retirer les caractères de contrôle).
 9. Aucun argent réel dans le casino, aucune mascotte reprise d'une œuvre existante, aucun contenu choquant.
+10. **Garder au moins une dépendance de production** dans `package.json` (aujourd'hui `three`) : sans elle, le rapport Trivy est vide et le job Toyota « Supply chain » échoue.
+11. **Workflows GitHub** : actions épinglées par SHA complet, `npm ci --ignore-scripts`. SonarCloud compte le contraire comme une vulnérabilité.
 
 ## 5. Outils de vérification
 
@@ -76,7 +78,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 | `.claude/skills/verify/SKILL.md` | commandes, règles de test, règles de revue | S000 |
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
 | Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
-| `.github/workflows/ci.yml` | types, lint, tests et couverture sur chaque PR | S000 |
+| `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
 
 Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
 
