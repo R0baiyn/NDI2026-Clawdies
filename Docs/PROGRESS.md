@@ -102,6 +102,45 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
 
+## S015 — Table des risques et croupier : les règles — 2026-12-03 22h35
+
+- **Fait** : `src/domain/casino/wheel.ts`, `dealer.ts`, `chips.ts` et leurs tests (51 tests), réutilisant `assessRisks`, `RISK_OUTCOMES` et `RISK_OUTCOME_LABELS` de S006.
+- **Roue** : `buildWheel(assessments): WheelSector[]` (`{ outcome, label, probability, start, end }`, bout à bout de 0 à 1) · `spin(sectors, rng)` · `simulateRaids(sectors, rng, count = 100): Record<RiskOutcome, number>` · `describeFrequencies(counts)` → « Coup de chaleur : 34 sur 100 raids comme celui-ci ».
+- **Règles des cartes** : une main = `HAND_ROUNDS` 5 tours. Le croupier tire une carte de 1 à 10 et annonce sa valeur, vraie ou bluffée (toujours plus haute ; pas de bluff sur le 10). L'explorateur le croit ou le défie : juste s'il défie un bluff ou croit une annonce vraie.
+- **L'IA en une phrase** : le croupier bluffe d'autant moins que vous le défiez souvent, et un peu plus quand vous hésitez (bluff = 0,6 × (1 − part de défis, partie de 50 %) + 0,1 si réaction moyenne > 3 s, borné à 0,1–0,7).
+- **Croupier** : `FRESH_MEMORY`, `dealRound(memory, rng): Round` (`{ card, announced, bluff }`) · `judge(round, { challenge, reactionMs }): { correct, reactionMs }` · `remember(memory, decision)` · `bluffRate(memory)`, `challengeRate(memory)` · `vigilanceScore(results): 0–100 | null` (70 % justesse, 30 % vitesse : 1 s et moins = plein, 5 s et plus = zéro), prêt pour `/vigilance/cartes` (`null` sans tour joué).
+- **Jetons** : `startingChips(gauges)` = marge des jauges eau et énergie au-dessus de `RESERVE_PERCENT` 40, un jeton par 5 points (mission : 3 eau, 6 énergie) · `earnForTask(stack)` +1 de chaque · `placeBet(stack, { kind, amount }): ChipStack | null` · `settleBet(stack, bet, won)` (gain ×2). Aucune monnaie.
+- **Vérifié** : `npx vitest run src/domain/casino` (51 tests, dont « bluffe moins contre un joueur qui défie toujours », sur 2000 tours) ; `npm run check` vert, 100 % lignes et branches sur les trois modules ; aucun `Math.random`.
+- **Pas fait** : écrit sans sous-agents (trois petits modules, plus rapide d'un seul tenant). Les jetons ne sont pas encore persistés dans `SharedState` : à décider par le plan d'interface du casino.
+
+## S002 — Terminal de bout en bout — 2026-12-03 22h26
+
+- **Fait** : `src/term/layout.ts` (80 colonnes : `visibleWidth`, `fit`, `padEnd`, `wrap`, `frame`, `gauge`, `table`, `paint`, `block`), `segments.ts` (`TermScreen`, `renderScreen`), `screens/accueil.ts`, `bundle.ts` (+ greffon de `vite.config.ts`, `base: './'`), `server/index.php`, `server/etat/.htaccess`, `server/server.test.ts`, couverture PHP en CI (D-020).
+- **Segments** (6 types, une variante = texte ou liste de segments) : `{text}` · `{match: clé, cases, otherwise}` · `{range: clé, steps:[{atLeast, then}], otherwise}` · `{age: clé d'heure, steps, otherwise}` (âge en ms) · `{first: enregistrement, equals, cases, otherwise}` (prochaine tâche) · `{insert: clé | '@base', width, pad?}` (caractères hors latin remplacés par `?`). Clés en chemin pointé.
+- **Déclarer un écran** : un fichier `src/term/screens/x.ts` qui exporte `screen: TermScreen` (`path: '/x'`, `title`, `segments` construits avec `layout.ts`, `animation?: {delayMs, frames}` jouée avant l'écran, 8 s au plus). Il apparaît seul dans l'accueil et dans `dist/`. Chemins avec `/` final (D-021).
+- **`dist/`** : `app.html` (page web), `index.php` (routeur), `term.json` (écrans, actions dépliées par paramètre, état initial), `etat/` (`.htaccess`, `etat.json` créé au premier `POST`), un dossier `<chemin>/index.php` d'une ligne par écran, action et `api/etat`.
+- **Lancer en local** : `npm run build` puis `php -S 127.0.0.1:8080 -t dist`, et `curl.exe -s http://127.0.0.1:8080/`.
+- **Vérifié** : `REQUIRE_PHP=1 npx vitest run src/term server` (123 tests, dont 28 contre `php -S` : sortie identique octet pour octet à `renderScreen`, état identique à `applyAction`, refus sans changement d'état) ; deux défauts injectés exprès dans le PHP font échouer ces tests ; `npm run check` vert ; `curl.exe` à la main (accueil en 42 ms, 80 colonnes) ; PR #12 : gate vert, nouveau code 97,7 %, PHP 96,4 %.
+- **Pas fait** : rien testé sur l'Apache de l'IUT (S003) : `etat/.htaccess` et la redirection des chemins sans `/` final restent à constater. Un chemin inconnu tombe sur le 404 d'Apache (HTML), pas sur celui du routeur.
+- **À aligner** : `src/store/http-store.ts` (S004) appelle `api/etat` et `.<chemin>` sans `/` final ; sur Apache, ses `POST` seraient sans doute redirigés en `GET` (405). Il faut ajouter le `/` final (D-021).
+- **Plus tard** : page 404 en texte via `.htaccess` si `AllowOverride` le permet (à sonder, une directive refusée met tout le dossier en erreur 500).
+
+## S004 (suite) — `/` final sur les appels au serveur — 2026-12-03 22h55
+
+- **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
+- **Vérifié** : tests de régression qui échouent sur l'ancien code ; `npm run check` vert (606 tests, 100 % lignes) ; contre `php -S 127.0.0.1:8080 -t dist` après `npm run build` : `GET api/etat/` et `POST taches/citerne/fait/` répondent en JSON (le serveur PHP intégré ne redirige pas : la redirection Apache reste à voir sur l'IUT, S003).
+
+## S013 — Toktok : règles de réaction et réglages — 2026-12-03 22h42
+
+- **Fait** : `src/domain/mascot.ts` (module pur) et `mascot.test.ts` (82 tests).
+- **Entrée** : `react(situation, settings, history, now): Intervention | null`. `Situation` = `porte {check: GateCheck}` · `depart-bloque {check}` · `tache-reussie {task, next: NextTask|null}` (`nextTask`) · `inactivite {idleMs, vigilance}` · `alerte {alertId}`. L'appelant passe `alerte` dès que `topAlert` n'est pas `null` : Toktok se tait alors toujours.
+- **Sortie** : `Intervention { situation, text (court), help: Help|null, at }`. `Help` = `tache {taskId, label}` (raccourci) · `explication {text}` · `vigilance {game: reflexes|cartes, label}`. L'appelant garde `{ lastAt: intervention.at }` comme historique (`INITIAL_HISTORY` au départ).
+- **Réglages** : `MascotSettings { mode: normale|reduite|muette, level: discrete|moderee|bavarde|clippy }`, `DEFAULT_SETTINGS` (normale, moderee), listes `MASCOT_MODES`, `MASCOT_LEVELS`. Délai minimal / seuil d'inactivité (`LEVEL_RULES`) : discrète 10 min / 20 min · modérée 3 / 10 · bavarde 1 / 5 · Clippy 20 s / 1 min ; Clippy préfixe « Toc toc toc ! ».
+- **Règles** : muette → jamais ; réduite → seul un départ bloqué passe ; un départ bloqué échappe au délai (demandé par l'explorateur), les autres le respectent.
+- **Aides** : ligne rouge eau → tâche `citerne`, batterie → `panneaux` ; radio, trousse, foulard, position → explication ciblée (aucune tâche ne les corrige). Première ligne rouge dans l'ordre de la porte.
+- **Vérifié** : `npx vitest run src/domain/mascot.test.ts` (82 tests) ; `npm run check` vert. Critères : muette → `null` (it.each situations × niveaux) ; départ bloqué par l'eau → aide vers `citerne` (aussi avec la vraie `checkGate`).
+- **Pas fait** : rien hors plan. **Plus tard** : le raccourci vers une tâche déjà faite n'est pas filtré (la situation ne porte pas l'état) ; texte de l'interface, mémorisation des réglages et dessin : S014.
+
 ## S008 — Écran Verdict, alerte plein écran, bouton SOS — 2026-12-03 22h45
 
 - **Fait** : `src/ui/screens/verdict.ts` (+ `verdict.css`), `src/ui/alert-overlay.ts`, `src/ui/sos.ts` (+ `alerte.css`) et leurs tests. Verdict = mot + forme (`DECISION_SHAPES` ▲ / ❚❚ / ■) + couleur, deux raisons, fenêtre ; la sortie annoncée dans l'état préremplit durée et moyen, deux `<select>` permettent d'en essayer une autre. Heure = `localHour` (Namib).

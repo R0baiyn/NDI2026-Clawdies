@@ -11,7 +11,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 02 Socle
 
 - [x] [S001](02%20Socle/S001-mission-etat-actions.md) Données de mission, état partagé et actions
-- [ ] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
+- [x] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
 - [ ] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
 - [x] [S004](02%20Socle/S004-store-web.md) Accès à l'état partagé côté web
 - [x] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
@@ -27,16 +27,17 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 04 Terminal
 
 - [ ] [S011](04%20Terminal/S011-ecrans-curl-et-actions.md) Écrans curl du cockpit et actions (paliers 2 et 3)
+- [ ] [S022](04%20Terminal/S022-segment-heure-locale.md) Heure locale dans le terminal : verdict de maintenant, retards, alertes
 - [ ] [S012](04%20Terminal/S012-panache-terminal.md) Panache du terminal : ASCII, couleurs, animation
 
 ## 05 Mascotte
 
-- [ ] [S013](05%20Mascotte/S013-toktok-regles.md) Toktok : règles de réaction et réglages
+- [x] [S013](05%20Mascotte/S013-toktok-regles.md) Toktok : règles de réaction et réglages
 - [ ] [S014](05%20Mascotte/S014-toktok-interface.md) Toktok : dessin, bulles, réglages, accessibilité
 
 ## 06 Casino
 
-- [ ] [S015](06%20Casino/S015-table-des-risques-domaine.md) Table des risques et croupier : les règles
+- [x] [S015](06%20Casino/S015-table-des-risques-domaine.md) Table des risques et croupier : les règles
 - [ ] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
 
 ## 07 Casse-site
