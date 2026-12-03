@@ -19,6 +19,7 @@ const SAMPLES: { readonly [K in keyof CockpitValues]: readonly CockpitValues[K][
   duration: OUTING_DURATIONS,
   mode: OUTING_MODES,
   sos: ['ready', 'armed', 'sent'],
+  view: [null],
 };
 
 const keys = Object.keys(COCKPIT) as (keyof CockpitValues)[];
@@ -69,13 +70,30 @@ describe('planche de bord', () => {
   it('chaque commande de la planche est cliquable, et chaque pièce cliquable a sa commande', () => {
     const controls = INSTRUMENTS.flatMap((instrument) => instrument.controls.map((control) => `${instrument.spec.id}/${control.id}`));
     expect(controls).toEqual(
-      expect.arrayContaining(['duration/next', 'duration/2h', 'mode/toggle', 'mode/pied', 'sos/cover', 'sos/press', 'sos/cancel']),
+      expect.arrayContaining(['duration/next', 'duration/2h', 'mode/toggle', 'mode/pied', 'sos/cover', 'sos/press', 'sos/cancel', 'view/classic']),
     );
   });
 
   it('les cinq écrans de texte portent l’identifiant d’un panneau du poste et restent lisibles', () => {
     expect(DISPLAYS.map((slot) => slot.id).sort()).toEqual(['carte', 'center', 'porte', 'qg', 'tache']);
     expect(DISPLAYS.every((slot) => slot.size[0] >= 0.3 && slot.size[1] >= 0.2)).toBe(true);
+  });
+
+  it('chaque écran est un appareil nommé', () => {
+    expect(Object.fromEntries(DISPLAYS.map((slot) => [slot.id, slot.label]))).toEqual({
+      tache: 'Carnet de tâches',
+      carte: 'Traceur de carte',
+      porte: 'Navigateur de la porte de sortie',
+      qg: 'Radio du QG',
+      center: 'Ordinateur de bord',
+    });
+    expect(DISPLAYS.every((slot) => slot.label.trim() !== '')).toBe(true);
+  });
+
+  it('l’interrupteur « Poste classique » déclare la commande classic, portée par une pièce', () => {
+    expect(COCKPIT.view.controls).toEqual([{ id: 'classic', label: 'Poste classique', kind: 'button' }]);
+    expect(COCKPIT.view.spec.parts.filter((part) => part.control === 'classic')).toHaveLength(1);
+    expect(COCKPIT.view.describe(null)).toBe('Poste classique : appuyez pour passer au poste à panneaux.');
   });
 
   it('la durée et le mode disent leur valeur en toutes lettres', () => {

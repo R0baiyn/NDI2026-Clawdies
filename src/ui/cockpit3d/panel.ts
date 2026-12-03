@@ -5,8 +5,8 @@
  * `y` de -0,70 à -0,25).
  *
  *   planche, haut : jauges du camp · voyants du verdict · risque · compas · silence radio · voyants du QG · porte
- *   planche, bas  : écrans de texte `tache`, `carte`, `porte`, `qg`
- *   console       : commandes (durée, mode, SOS) puis le grand écran `center`
+ *   planche, bas  : écrans d'appareils `tache`, `carte`, `porte`, `qg`
+ *   console       : commandes (durée, mode, SOS, poste classique) puis l'écran `center`
  *
  * Les seuils, les zones et les libellés viennent de `src/domain/` et des calculs de S025 ; rien
  * n'est inventé ici.
@@ -26,7 +26,7 @@ import { compass } from './instruments/compass';
 import { COLORS, slotBounds, type Bounds } from './instruments/geometry';
 import { gauge } from './instruments/gauge';
 import { lampInstrument } from './instruments/lamp';
-import { rotarySelector, sosButton, toggleSwitch, type Choice, type SosState } from './instruments/switches';
+import { pushButton, rotarySelector, sosButton, toggleSwitch, type Choice, type SosState } from './instruments/switches';
 import type { DisplaySlot, Instrument } from './contract';
 
 /** La planche et la console : chaque instrument et chaque écran tient entièrement dans l'une des deux. */
@@ -144,7 +144,7 @@ const choice = <V extends string>(value: V, label: string, tag: string): Choice<
 const duration = rotarySelector<OutingDuration>({
   id: 'duration',
   label: 'Durée',
-  position: [-0.2, -0.335, 0],
+  position: [-0.24, -0.335, 0],
   choices: OUTING_DURATIONS.map((value) => choice(value, DURATION_LABELS[value], DURATION_TAGS[value])),
 });
 
@@ -152,19 +152,28 @@ const duration = rotarySelector<OutingDuration>({
 const mode = toggleSwitch<OutingMode>({
   id: 'mode',
   label: 'Mode',
-  position: [0, -0.335, 0],
+  position: [-0.06, -0.335, 0],
   choices: [
     choice(OUTING_MODES[0], MODE_LABELS[OUTING_MODES[0]], MODE_TAGS[OUTING_MODES[0]]),
     choice(OUTING_MODES[1], MODE_LABELS[OUTING_MODES[1]], MODE_TAGS[OUTING_MODES[1]]),
   ],
 });
 
-const sos = sosButton({ id: 'sos', label: 'SOS', position: [0.2, -0.335, 0] });
+const sos = sosButton({ id: 'sos', label: 'SOS', position: [0.1, -0.335, 0] });
+
+/** Rend la main au poste à panneaux de S023 (mission, réglages, jeux, à propos) ; rien à montrer. */
+const view = pushButton({
+  id: 'view',
+  label: 'Poste classique',
+  position: [0.255, -0.335, 0],
+  control: 'classic',
+  sentence: 'appuyez pour passer au poste à panneaux.',
+});
 
 /**
  * Les instruments de la planche, par identifiant, avec le type de leur valeur :
  * jauges de 0 à 100 (`energy`, `water`, `shelter`), risque de 0 à 1, minutes de silence,
- * cap et distance, décision du verdict, statut du QG, voyant de porte, durée, mode, état du SOS.
+ * cap et distance, décision du verdict, statut du QG, voyant de porte, durée, mode, état du SOS, et `view` (bouton « Poste classique », commande `classic`, sans valeur).
  * `null` dit « pas de mesure » (aiguille au repos, voyants éteints).
  */
 export const COCKPIT = {
@@ -180,6 +189,7 @@ export const COCKPIT = {
   duration,
   mode,
   sos,
+  view,
 } satisfies Record<string, Instrument<never>>;
 
 export type CockpitValues = {
@@ -195,6 +205,8 @@ export type CockpitValues = {
   readonly duration: OutingDuration;
   readonly mode: OutingMode;
   readonly sos: SosState;
+  /** Rien à montrer : un bouton-poussoir. */
+  readonly view: null;
 };
 
 /** Tous les instruments, dans l'ordre de la planche. */
@@ -203,15 +215,16 @@ export const INSTRUMENTS: readonly Instrument<never>[] = Object.values(COCKPIT);
 // ── Écrans de texte encastrés ─────────────────────────────────────────────
 
 /**
- * Un écran par panneau HTML du poste, à 1000 px par mètre : `center` (le grand écran central :
- * verdict, mission, jeux), `tache`, `carte`, `porte` et `qg`, tous d'au moins 0,30 m de large.
+ * Les cinq écrans d'appareils du poste, dessinés par la scène (D-032) : ordinateur de bord au
+ * centre de la console, puis carnet de tâches, traceur de carte, navigateur de la porte de sortie
+ * et radio du QG alignés sous les cadrans. Mêmes identifiants que les panneaux de S023.
  */
 export const DISPLAYS: readonly DisplaySlot[] = [
-  { id: 'tache', position: [-0.585, -0.1, 0], size: [0.37, 0.28] },
-  { id: 'carte', position: [-0.195, -0.1, 0], size: [0.37, 0.28] },
-  { id: 'porte', position: [0.195, -0.1, 0], size: [0.37, 0.28] },
-  { id: 'qg', position: [0.585, -0.1, 0], size: [0.37, 0.28] },
-  { id: 'center', position: [0, -0.55, 0], size: [0.62, 0.26] },
+  { id: 'tache', label: 'Carnet de tâches', position: [-0.6, -0.115, 0], size: [0.34, 0.24] },
+  { id: 'carte', label: 'Traceur de carte', position: [-0.2, -0.115, 0], size: [0.34, 0.24] },
+  { id: 'porte', label: 'Navigateur de la porte de sortie', position: [0.2, -0.115, 0], size: [0.34, 0.24] },
+  { id: 'qg', label: 'Radio du QG', position: [0.6, -0.115, 0], size: [0.34, 0.24] },
+  { id: 'center', label: 'Ordinateur de bord', position: [0, -0.56, 0], size: [0.5, 0.26] },
 ];
 
 export const displayBounds = (slot: DisplaySlot): Bounds => slotBounds(slot.position, slot.size);

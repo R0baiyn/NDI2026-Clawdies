@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { instrumentProblems } from './check';
 import { COLORS } from './geometry';
-import { rotarySelector, sosButton, toggleSwitch, type SosState } from './switches';
+import { pushButton, rotarySelector, sosButton, toggleSwitch, type SosState } from './switches';
 
 const mode = toggleSwitch<'pied' | 'qrx16'>({
   id: 'mode',
@@ -111,5 +111,22 @@ describe('bouton SOS sous capot', () => {
     ['sent', 'SOS : envoyé au QG, appuyez sur Annuler pour le retirer.'],
   ] as const)('dit l’état %s', (state, sentence) => {
     expect(sos.describe(state)).toBe(sentence);
+  });
+});
+
+describe('bouton-poussoir', () => {
+  const view = pushButton({ id: 'view', label: 'Poste classique', position: [0, 0, 0], control: 'classic', sentence: 'à vous.' });
+
+  it('respecte le contrat : une commande, portée par le bouton, étiquette imprimée', () => {
+    expect(instrumentProblems(view, [null])).toEqual([]);
+    expect(view.controls).toEqual([{ id: 'classic', label: 'Poste classique', kind: 'button' }]);
+    expect(controlsOf(view)).toEqual({ button: 'classic' });
+    const plate = view.spec.parts.find((part) => part.name === 'plate')?.material.face;
+    expect(plate).toEqual([expect.objectContaining({ text: 'POSTE CLASSIQUE' })]);
+  });
+
+  it('n’a rien à poser et dit ce qu’il fait', () => {
+    expect(view.pose(null)).toEqual({});
+    expect(view.describe(null)).toBe('Poste classique : à vous.');
   });
 });

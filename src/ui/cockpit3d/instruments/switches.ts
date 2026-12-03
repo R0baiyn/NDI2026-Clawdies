@@ -181,3 +181,30 @@ export function sosButton({ id, label, position }: SosConfig): Instrument<SosSta
     describe: (state) => `${label} : ${SOS_SENTENCES[state]}`,
   };
 }
+
+// ── Bouton-poussoir ───────────────────────────────────────────────────────
+
+export interface PushButtonConfig {
+  readonly id: string;
+  readonly label: string;
+  readonly position: Vec3;
+  /** Identifiant de la commande, portée par le bouton. */
+  readonly control: string;
+  /** Phrase lue pour dire ce que fait le bouton. */
+  readonly sentence: string;
+}
+
+/** Bouton-poussoir étiqueté, sans état à montrer : seule sa commande compte (« Poste classique »). */
+export function pushButton({ id, label, position, control, sentence }: PushButtonConfig): Instrument<null> {
+  const parts: PartSpec[] = [
+    { name: 'plate', shape: { kind: 'box', size: [0.11, 0.05, 0.01] }, position: [0, 0, -0.005], material: { color: COLORS.case, finish: 'matte', face: [{ kind: 'text', text: label.toUpperCase(), x: 0.3, y: 0, size: 0.3, color: COLORS.print }] } },
+    { name: 'ring', shape: { kind: 'ring', inner: 0.012, outer: 0.019, depth: 0.008 }, position: [-0.04, 0, 0.004], material: { color: COLORS.metal, finish: 'metal' } },
+    { name: 'button', shape: { kind: 'cylinder', radius: 0.012, depth: 0.012 }, position: [-0.04, 0, 0.008], material: { color: COLORS.steel, finish: 'matte' }, control },
+  ];
+  return {
+    spec: { id, label, position, parts },
+    controls: [{ id: control, label, kind: 'button' }],
+    pose: () => ({}),
+    describe: () => `${label} : ${sentence}`,
+  };
+}
