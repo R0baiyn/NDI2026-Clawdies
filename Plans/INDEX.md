@@ -37,7 +37,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 06 Casino
 
 - [x] [S015](06%20Casino/S015-table-des-risques-domaine.md) Table des risques et croupier : les règles
-- [ ] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
+- [x] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
 
 ## 07 Casse-site
 
