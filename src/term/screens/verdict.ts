@@ -1,26 +1,24 @@
 /**
  * Verdict de raid (`curl ADRESSE/verdict/`) pour la sortie annoncée :
  * décision, raisons, prochaine fenêtre et risques en tableau (`decideRaid`,
- * `assessRisks`). Le serveur ne connaît pas l'heure du Namib : la décision
- * est donnée pour chaque heure de départ, puis détaillée pour `REFERENCE_HOUR`.
+ * `assessRisks`) : d'abord la décision de maintenant, à l'heure du Namib
+ * (une variante par heure locale, D-022), puis la décision pour chaque heure de départ.
  */
 import { MISSION } from '../../domain/mission';
 import { assessRisks, RISK_OUTCOME_LABELS, type OutingPlan } from '../../domain/risk';
 import { decideRaid, type RaidDecision } from '../../domain/verdict';
 import { block, frame, paint, table, TERM_WIDTH, wrap, type Color } from '../layout';
+import { byLocalHour, hourText } from '../clock';
 import { baseLine, footer } from '../nav';
-import { ANNOUNCE_HELP, byOuting, planLabel, RETURN_COMMAND } from '../plan';
+import { ANNOUNCE_HELP, byOuting, byPlan, planLabel, RETURN_COMMAND } from '../plan';
 import type { TermScreen } from '../segments';
 
-/** Heure de départ détaillée : le pic de chaleur, celle du scénario de la mission. */
-export const REFERENCE_HOUR = 14;
 const HOURS_PER_COLUMN = 8;
 const FACTORS_SHOWN = 2;
 
 const DECISION_COLORS: Readonly<Record<RaidDecision, Color>> = { PARTIR: 'green', ATTENDRE: 'yellow', RENTRER: 'red' };
 
 const percent = (probability: number) => `${Math.round(probability * 100)} %`;
-const hourText = (hour: number) => `${String(hour).padStart(2, '0')} h`;
 
 function detail(plan: OutingPlan, hour: number): string[] {
   const verdict = decideRaid(MISSION, plan, hour);
@@ -68,30 +66,24 @@ export function verdictAt(plan: OutingPlan, hour: number): string[] {
   ];
 }
 
-/** Tableau des 24 heures de départ, puis le détail à `REFERENCE_HOUR`. */
-function verdictLines(plan: OutingPlan, announced: boolean): string[] {
-  return [
-    `Sortie : ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`,
-    'Décision selon l’heure du DÉPART, à l’heure du Namib (UTC+2) :',
-    '',
-    ...hourGrid(plan),
-    '',
-    `Exemple détaillé : un départ à ${hourText(REFERENCE_HOUR)} (pic de chaleur), pas l’heure actuelle.`,
-    ...verdictAt(plan, REFERENCE_HOUR),
-    '',
-  ];
+/** Décision de maintenant pour `plan` quand il est `hour` h au Namib : celle que le web donne à la même heure. */
+export function verdictNow(plan: OutingPlan, hour: number): string[] {
+  return [paint(`DÉCISION DE MAINTENANT : à ${hourText(hour)}, heure du Namib (UTC+2)`, 'bold'), ...verdictAt(plan, hour), ''];
 }
 
-const ready = (plan: OutingPlan, announced: boolean) => block([...verdictLines(plan, announced), ...ANNOUNCE_HELP]);
+const gridLines = (plan: OutingPlan) =>
+  block(['Décision selon l’heure du DÉPART, à l’heure du Namib (UTC+2) :', '', ...hourGrid(plan), '']);
+
+const readyHeading = (plan: OutingPlan, announced: boolean) =>
+  block([`Sortie : ${planLabel(plan)}${announced ? '' : ' (aucune sortie annoncée)'}`, '']);
 
 /** Déjà dehors : le verdict ne vaut plus que pour la prochaine sortie. */
-const outside = (plan: OutingPlan) =>
+const outsideHeading = (plan: OutingPlan) =>
   block([
     paint(`SORTIE EN COURS : ${planLabel(plan)}.`, 'yellow'),
     'Le verdict ci-dessous vaut pour la prochaine sortie.',
     RETURN_COMMAND,
     '',
-    ...verdictLines(plan, true),
   ]);
 
 export const screen: TermScreen = {
@@ -102,7 +94,10 @@ export const screen: TermScreen = {
 
 ` },
     ...baseLine(),
-    byOuting(outside, ready),
+    byOuting(outsideHeading, readyHeading),
+    byPlan((plan) => [byLocalHour((hour) => block(verdictNow(plan, hour)))]),
+    byPlan(gridLines),
+    byOuting(() => '', () => block(ANNOUNCE_HELP)),
     footer('/verdict'),
   ],
 };

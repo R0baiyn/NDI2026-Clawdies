@@ -30,7 +30,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 04 Terminal
 
 - [x] [S011](04%20Terminal/S011-ecrans-curl-et-actions.md) Écrans curl du cockpit et actions (paliers 2 et 3)
-- [ ] [S022](04%20Terminal/S022-segment-heure-locale.md) Heure locale dans le terminal : verdict de maintenant, retards, alertes
+- [x] [S022](04%20Terminal/S022-segment-heure-locale.md) Heure locale dans le terminal : verdict de maintenant, retards, alertes
 - [ ] [S012](04%20Terminal/S012-panache-terminal.md) Panache du terminal : ASCII, couleurs, animation
 
 ## 05 Mascotte

@@ -11,13 +11,13 @@ Le terminal ne connaît pas l'heure qu'il est : `curl` ne peut ni donner le verd
 `AGENTS.md` ; D-014, D-019, D-020, D-021 et D-022 dans `Docs/DECISIONS.md` ; les entrées PROGRESS de S002 (segments) et de S011 (écarts terminal ↔ web, variantes pré-rendues par heure) ; `src/term/segments.ts`, `server/index.php`, `src/domain/tasks.ts` (`NAMIB_UTC_OFFSET_HOURS`, `localHour`).
 
 ## Étapes
-- [ ] `segments.ts` : un type de segment qui choisit une variante d'après l'heure locale (décalage UTC donné par le segment) ; l'heure vient du `now` déjà passé au rendu, jamais d'une horloge lue dans le module
-- [ ] `server/index.php` : le même segment, le plus petit ajout possible, sans règle métier ; les tests fixent l'heure comme ils le font déjà pour `age`
-- [ ] `server/server.test.ts` : sortie identique octet pour octet entre `renderScreen` et le PHP à plusieurs heures, dont le passage de 23 h à 0 h et le décalage UTC+2
-- [ ] Écran verdict : la décision de maintenant en tête (variante de l'heure locale pour le plan en cours), le tableau des 24 heures de S011 conservé dessous
-- [ ] Écrans tâches et statut : les tâches en retard et les alertes actives à l'heure locale, pré-rendues avec `overdueTasks`, `activeAlerts` et `decideRaid`, sans recopier une règle du domaine
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, `npm run build`, puis `curl.exe` contre `php -S`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `segments.ts` : un type de segment qui choisit une variante d'après l'heure locale (décalage UTC donné par le segment) ; l'heure vient du `now` déjà passé au rendu, jamais d'une horloge lue dans le module
+- [x] `server/index.php` : le même segment, le plus petit ajout possible, sans règle métier ; les tests fixent l'heure comme ils le font déjà pour `age`
+- [x] `server/server.test.ts` : sortie identique octet pour octet entre `renderScreen` et le PHP à plusieurs heures, dont le passage de 23 h à 0 h et le décalage UTC+2
+- [x] Écran verdict : la décision de maintenant en tête (variante de l'heure locale pour le plan en cours), le tableau des 24 heures de S011 conservé dessous
+- [x] Écrans tâches et statut : les tâches en retard et les alertes actives à l'heure locale, pré-rendues avec `overdueTasks`, `activeAlerts` et `decideRaid`, sans recopier une règle du domaine
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, `npm run build`, puis `curl.exe` contre `php -S`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe avec `REQUIRE_PHP=1` ; `npm run check` est vert.

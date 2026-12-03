@@ -257,6 +257,15 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Pas fait** : pas de test serveur dédié (`server/server.test.ts` appartient à S022) ; pas de sons ; palette non redessinée.
 - **Plus tard** : neuf onglets défilent, un menu ou des pictogrammes seraient plus lisibles (🧑 Dimitri) ; `ErrorDocument` Apache → `introuvable/`.
 
+## S022 — Heure locale dans le terminal — 2026-12-03 23h51
+
+- **Fait** : segment `{ hours: Variant[24], utcOffset }` (`src/term/segments.ts`, 4 lignes dans `server/index.php`) ; `collapse()` (un segment dont toutes les variantes rendent le même texte devient ce texte) ; `src/term/clock.ts` (`byLocalHour(render)`, `instantAtLocalHour(h)`, `hourText`) ; `verdict/` (décision de maintenant en tête, « à 14 h, heure du Namib », tableau des 24 h dessous), `taches/` (heure en tête, « EN RETARD » par `overdueTasks`), `statut/` (statut `hqReport` avec les tâches en retard, liste des retards, alertes `activeAlerts` avec `curl -X POST ${B}alertes/<id>/acquitter/`) ; explications après une commande derrière un `#` ; `tests/e2e/cockpit.e2e.ts`.
+- **Forme du segment, pour S012** : `byLocalHour((hour) => variante)` donne 24 variantes à l'heure du Namib ; l'heure vient du `now` du rendu (PHP : `microtime`), jamais d'une entrée. Une règle du domaine qui lit l'heure se pré-rend avec `instantAtLocalHour(hour)`. Le statut descend jusqu'à `OVERDUE_SLOW_COUNT` tâches en retard par des `first` imbriqués, chaque feuille calculée par `hqReport`.
+- **Vérifié** : `REQUIRE_PHP=1 npx vitest run src/term server` ; le PHP rend les mêmes octets que `renderScreen` à 23 h, 0 h, UTC+2, UTC-5 et UTC+14, et sur `verdict/` à 06 h (PARTIR) et 14 h (ATTENDRE) ; un signe inversé dans le PHP fait échouer 6 tests ; une tâche est « EN RETARD » à son heure, pas une heure avant (test par tâche) ; `npm run check` vert ; `npm run build` : `term.json` 447 Ko, écrans en moins de 30 ms via `curl.exe` contre `php -S` ; PR #30 : gate vert, nouveau code 98,9 %.
+- **Couverture de `main`, PHP à zéro** : 2052 lignes nouvelles dont 132 non couvertes (94,1 %, API SonarCloud) ; S022 ajoute 56 lignes TS couvertes et 3 lignes PHP → (2111 − 135) / 2111 = **93,6 %** (≥ 84 %).
+- **e2e** : `cockpit.e2e.ts` passe contre `php -S` ; il ne tournera contre le site en ligne qu'après le prochain dépôt (`npm run deploy`, non fait ici).
+- **Écart terminal ↔ web restant** : une alerte active est listée sur `statut/` avec sa commande, sans prendre tout l'écran comme sur le web.
+
 ## S023 — Poste de pilotage PC : coque à panneaux inclinés — 2026-12-04 00h05
 
 - **Fait** : plus de téléphone dessiné (`.device` remplit la fenêtre). `src/ui/cockpit/layout.ts` : `mountCockpit` (poste de pilotage) et `mountLayout` (choix de la coque, remontée au passage du seuil) ; `src/ui/styles/cockpit.css` ; `shell.ts` découpé en briques partagées (`mountStatusBar`, `createScreenView`, `createNavLinks`, `createSlots`), `mountShell` inchangé pour la coque compacte ; `main.ts` remplit les emplacements à chaque montage (`decorate`).

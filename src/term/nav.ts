@@ -36,6 +36,6 @@ function link(path: string, current: string): string {
 export function footer(current: string): Segment {
   const links = COCKPIT_PATHS.map((path) => link(path, current)).join(' ');
   return {
-    text: `${'─'.repeat(TERM_WIDTH)}\nÉcrans : ${links}   accueil : curl $B\nOuvrir un écran : curl \${B}taches/   (remplacer taches/ par l’écran voulu)\n`,
+    text: `${'─'.repeat(TERM_WIDTH)}\nÉcrans : ${links}   accueil : curl $B\nOuvrir un écran : curl \${B}taches/   # remplacer taches/ par l’écran voulu\n`,
   };
 }
