@@ -1,19 +1,15 @@
 /*
  * Cockpit 3D (D-031), posé sur le poste de pilotage quand la scène existe (`data-cockpit3d`).
- * La scène remplit le poste, derrière tout ; les panneaux quittent la grille et sont plaqués
- * sur les écrans du tableau de bord par la transformation que donne la scène ; le bandeau
- * (état, commandes, SOS) reste par-dessus. Sans scène, ce fichier ne change rien.
+ * La scène remplit le poste, derrière le bandeau ; les panneaux passent dans son hôte et sont
+ * plaqués sur les écrans du tableau de bord par la transformation qu'elle donne (perspective
+ * comprise). Sans scène, ce fichier ne change rien.
  */
 
 .cockpit3d__host {
   position: absolute;
   inset: 0;
   z-index: -1;
-}
-
-.cockpit[data-cockpit3d] {
-  /* La perspective vient de la scène, dans chaque transformation. */
-  perspective: none;
+  overflow: hidden;
 }
 
 /* Le décor de S024 n'est plus que le repli : la scène a son propre extérieur. */
@@ -21,18 +17,26 @@
   display: none;
 }
 
-/* Ailes et console ne font plus de boîte : leurs panneaux se placent par rapport au poste. */
+/* Ailes et console vidées de leurs panneaux : elles laissent passer les clics vers la scène. */
 .cockpit[data-cockpit3d] .cockpit__wing,
 .cockpit[data-cockpit3d] .cockpit__console {
-  display: contents;
+  pointer-events: none;
 }
 
-/* Un écran encastré : taille fixe en pixels, plaqué depuis le coin haut gauche du poste. */
-.cockpit[data-cockpit3d] .cockpit3d__display {
+.cockpit[data-cockpit3d] .cockpit__wing > *,
+.cockpit[data-cockpit3d] .cockpit__console > * {
+  pointer-events: auto;
+}
+
+/* Un écran encastré : taille fixe en pixels (1 m = 1000 px), plaqué depuis le coin haut gauche de l'hôte. */
+.cockpit3d__host > .cockpit3d__display {
   position: absolute;
   top: 0;
   left: 0;
-  flex: none;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
   transform-origin: 0 0;
   box-shadow: none;
   backface-visibility: hidden;

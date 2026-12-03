@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISSION } from '../../domain/mission';
-import { initialState } from '../../domain/state';
+import { initialState, OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore } from '../../store/store';
 import { h, type ScreenContext } from '../screen';
+import { screen as verdictScreen } from '../screens/verdict';
 import { createSlots, type Shell } from '../shell';
 import { mountSos, SOS_CANCEL_REQUEST } from '../sos';
-import { type Binding, send, sos } from './bindings';
+import { type Binding, type Inputs, nextOf, send, sos } from './bindings';
 import type { Instrument, InstrumentPose, Stage, StageFactory, StageOptions } from './contract';
 import { COCKPIT3D_TICK_MS, type Dashboard, mountCockpit3d } from './mount';
 
@@ -31,12 +32,34 @@ const clockDial: Instrument<number> = {
   describe: (now) => `${now}`,
 };
 
+/** Doublure du sélecteur de raid : montre le raid envisagé, deux commandes rotatives. */
+const planKnob: Instrument<string> = {
+  spec: { id: 'plan', label: 'Raid envisagé', position: [0, 0, 0], parts: [] },
+  controls: [
+    { id: 'duration', label: 'Durée', kind: 'selector' },
+    { id: 'mode', label: 'Moyen', kind: 'selector' },
+  ],
+  pose: (text) => ({ knob: { color: text } }),
+  describe: (text) => text,
+};
+
 const PANEL: Dashboard = {
   bindings: [
-    { instrument: sosLamp, value: (state) => state.sos.active, commands: { press: sos, cancel: send(SOS_CANCEL_REQUEST) } },
-    { instrument: clockDial, value: (_state, now) => now },
+    { instrument: sosLamp, value: ({ state }: Inputs) => state.sos.active, commands: { press: sos, cancel: send(SOS_CANCEL_REQUEST) } },
+    { instrument: clockDial, value: ({ now }: Inputs) => now },
+    {
+      instrument: planKnob,
+      value: ({ plan }: Inputs) => `${plan.duration} ${plan.mode}`,
+      commands: {
+        duration: ({ plan }: Inputs) => ({ kind: 'plan', plan: { ...plan, duration: nextOf(OUTING_DURATIONS, plan.duration) } }),
+        mode: ({ plan }: Inputs) => ({ kind: 'plan', plan: { ...plan, mode: nextOf(OUTING_MODES, plan.mode) } }),
+      },
+    },
   ] as Binding<unknown>[],
-  displays: [{ id: 'tache', position: [0, 0, 0], size: [0.4, 0.25] }],
+  displays: [
+    { id: 'tache', position: [0, 0, 0], size: [0.4, 0.25] },
+    { id: 'center', position: [0, 0, 0], size: [0.6, 0.4] },
+  ],
 };
 
 /** Doublure de scène : retient les poses et les appels. */
@@ -65,6 +88,7 @@ describe('cockpit 3D', () => {
   let tick: () => void;
   let stopTicker: ReturnType<typeof vi.fn<() => void>>;
   let stopSos: () => void;
+  let stopVerdict: () => void;
 
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
   const mount = (create: StageFactory): (() => void) =>
@@ -92,14 +116,24 @@ describe('cockpit 3D', () => {
     context = { store, mission: MISSION, rng: () => 0.5, now: () => clock };
     const slots = createSlots();
     const panel = h('section', { class: 'panel', 'data-panel': 'tache' }, h('h2', {}, 'Tâche'));
-    cockpit = h('div', { class: 'cockpit', 'data-layout': 'cockpit' }, slots.scenery, panel, slots.sos);
+    const center = h('main', { 'data-panel': 'center' });
+    cockpit = h(
+      'div',
+      { class: 'cockpit', 'data-layout': 'cockpit' },
+      slots.scenery,
+      h('div', { class: 'cockpit__bar' }, slots.sos),
+      panel,
+      center,
+    );
     document.body.append(cockpit);
     shell = { layout: 'cockpit', slots, destroy: () => cockpit.remove() };
     stopSos = mountSos(slots.sos, context, () => () => undefined);
+    stopVerdict = verdictScreen.mount(center, context);
     stopTicker = vi.fn<() => void>();
   });
   afterEach(() => {
     stopSos();
+    stopVerdict();
     document.body.replaceChildren();
   });
 
@@ -128,8 +162,9 @@ describe('cockpit 3D', () => {
     const options = fake.options();
 
     expect(options.host.parentElement).toBe(cockpit);
-    expect(options.host.getAttribute('aria-hidden')).toBe('true');
-    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'clock']);
+    expect(options.host.previousElementSibling?.className).toBe('cockpit__bar');
+    expect([...options.host.children].map((element) => (element as HTMLElement).dataset.panel)).toEqual(['tache', 'center']);
+    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'clock', 'plan']);
     expect(options.displays).toBe(PANEL.displays);
     expect(options.now()).toBe(NOW);
     expect(cockpit.dataset.cockpit3d).toBe('on');
@@ -143,7 +178,7 @@ describe('cockpit 3D', () => {
 
     await store.send({ method: 'POST', path: '/sos', body: {} });
     expect(fake.poses.get('sos')).toEqual({ bulb: { glow: 1 } });
-    expect(cockpit.querySelector('[aria-live]')?.textContent).toBe('Appel au QG : SOS envoyé');
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : SOS envoyé');
 
     clock = NOW + 60_000;
     tick();
@@ -191,6 +226,34 @@ describe('cockpit 3D', () => {
     expect(cockpit.querySelector<HTMLElement>('[data-panel="tache"]')?.style.transform).toBe(
       'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,5,6,0,1)',
     );
+  });
+
+  it('un sélecteur de raid règle le formulaire du verdict, qui recalcule ; le formulaire règle le sélecteur', () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const durationSelect = cockpit.querySelector<HTMLSelectElement>('#verdict-duree');
+    const modeSelect = cockpit.querySelector<HTMLSelectElement>('#verdict-mode');
+    const verdictBefore = cockpit.querySelector('[data-testid="verdict"]');
+    expect(fake.poses.get('plan')).toEqual({ knob: { color: '2h pied' } });
+
+    fake.options().onPress('plan', 'duration');
+    expect(durationSelect?.value).toBe('demi-journee');
+    expect(cockpit.querySelector('[data-testid="verdict"]')).not.toBe(verdictBefore);
+    expect(fake.poses.get('plan')).toEqual({ knob: { color: 'demi-journee pied' } });
+
+    if (modeSelect) modeSelect.value = 'qrx16';
+    modeSelect?.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(fake.poses.get('plan')).toEqual({ knob: { color: 'demi-journee qrx16' } });
+
+    fake.options().onPress('plan', 'mode');
+    expect(modeSelect?.value).toBe('pied');
+  });
+
+  it('pendant une sortie, le raid montré est la sortie en cours', async () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    await store.send({ method: 'POST', path: '/sortie/depart', body: { duree: '4j', mode: 'qrx16' } });
+    expect(fake.poses.get('plan')).toEqual({ knob: { color: '4j qrx16' } });
   });
 
   it('le focus sur un bouton accessible met l’instrument en avant', () => {
