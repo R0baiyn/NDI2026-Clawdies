@@ -91,7 +91,7 @@ describe('cockpit 3D', () => {
   let stopVerdict: () => void;
 
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
-  const mount = (create: StageFactory): (() => void) =>
+  const mount = (create: StageFactory): (() => void) | null =>
     mountCockpit3d(shell, context, {
       createStage: create,
       panel: PANEL,
@@ -140,19 +140,15 @@ describe('cockpit 3D', () => {
   it('sans scène (fabrique null), ne monte rien : le poste à panneaux reste intact', () => {
     const before = cockpit.outerHTML;
     const create = vi.fn(() => null);
-    const unmount = mount(create);
-
+    expect(mount(create)).toBeNull();
     expect(create).toHaveBeenCalledOnce();
-    expect(cockpit.outerHTML).toBe(before);
-    expect(stopTicker).not.toHaveBeenCalled();
-    unmount();
     expect(cockpit.outerHTML).toBe(before);
   });
 
   it('en coque compacte, ne demande même pas de scène', () => {
     const create = vi.fn(() => null);
     shell = { ...shell, layout: 'compact' };
-    mount(create)();
+    expect(mount(create)).toBeNull();
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -268,7 +264,7 @@ describe('cockpit 3D', () => {
     const fake = fakeStage();
     const unmount = mount(fake.create);
     fake.options().onDisplayMove('tache', 'translate(1px, 1px)');
-    unmount();
+    unmount?.();
 
     expect(fake.stage.destroy).toHaveBeenCalledOnce();
     expect(stopTicker).toHaveBeenCalledOnce();

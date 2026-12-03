@@ -2,7 +2,7 @@
  * Le cockpit 3D (D-031) posé sur le poste de pilotage : la scène derrière, les aiguilles qui
  * suivent l'état partagé, les presses qui lancent les vraies actions, les panneaux HTML plaqués
  * sur les écrans du tableau de bord, et les commandes doublées de boutons accessibles.
- * Sans scène (WebGL absent), rien n'est monté : le poste à panneaux reste tel quel.
+ * Sans scène (WebGL absent), rien n'est monté (`null`) : le poste à panneaux reste tel quel.
  */
 import type { OutingPlan } from '../../domain/risk';
 import type { OutingDuration, OutingMode } from '../../domain/state';
@@ -57,9 +57,9 @@ export function mountCockpit3d(
   shell: Shell,
   context: ScreenContext,
   { createStage, panel, reducedMotion, ticker = intervalTicker }: Cockpit3dOptions,
-): () => void {
+): (() => void) | null {
   const cockpit = shell.slots.scenery.parentElement;
-  if (shell.layout !== 'cockpit' || !cockpit) return () => undefined;
+  if (shell.layout !== 'cockpit' || !cockpit) return null;
 
   let chosen: OutingPlan = DEFAULT_PLAN;
   const inputs = (): Inputs => {
@@ -94,7 +94,7 @@ export function mountCockpit3d(
   if (!stage) {
     displays.destroy();
     host.remove();
-    return () => undefined;
+    return null;
   }
 
   const proxies = createProxies({ instruments: panel.bindings.map(({ instrument }) => instrument), stage, reducedMotion, onPress });
