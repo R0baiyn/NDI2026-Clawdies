@@ -1,6 +1,6 @@
 # S012 — Panache du terminal : ASCII, couleurs, animation
 
-> Catégorie 04 Terminal · Modèle : Sonnet · Effort : élevé · Risque : faible · Dépend de : S011 · Taille : S · Humain : non
+> Catégorie 04 Terminal · Modèle : Sonnet · Effort : élevé · Risque : faible · Dépend de : S011, S022 · Taille : S · Humain : non
 > Fichiers touchés : `src/term/art.ts`, `src/term/screens/veille.ts` et leurs tests ; retouches de mise en page dans `src/term/screens/*.ts`
 > Tests : `npx vitest run src/term`
 
