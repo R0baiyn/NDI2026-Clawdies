@@ -13,3 +13,13 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Pas fait** : aucun scan Toyota ni SonarCloud (l'équipe n'est pas inscrite, le dépôt est privé) ; `main` n'est pas protégée ; pas d'analyse SonarCloud sur les PR ; rien n'est déployé ; les vraies conditions du Quality Gate ne sont pas confirmées (D-007).
 - **Bloqué par des humains** : étapes de Stéban et de Dimitri listées dans PLAN.md « Étapes humaines ».
 - **Suite** : `/plan-generate`, en commençant par la catégorie 01 Usine.
+
+## S000 (suite) — Inscription Toyota et premier scan — 2026-12-03 20h54
+
+- **Fait** : équipe inscrite (issue Haingue/nuitdelinfo2026#76), dépôt public, `main` protégée, fichier d'appel déposé tel quel dans `.github/workflows/appeler-tps-challenge.yml` (empreinte SHA-256 identique au bloc du bot), analyse SonarCloud ajoutée aux PR dans `ci.yml`.
+- **Premier scan Toyota (run 47189118812) : rouge.** Conformité, tests et régularité verts. Deux jobs en échec :
+  - *Scan SonarCloud* : « You are running CI analysis while Automatic Analysis is enabled ». 🧑 Stéban doit désactiver l'analyse automatique dans SonarCloud.
+  - *Supply chain* : « Rapport Trivy absent ou invalide ». Cause : aucune dépendance de production, donc rapport sans `Results`. Corrigé par D-010.
+- **Constats SonarCloud (analyse automatique)** : 2 vulnérabilités majeures, note de sécurité C. `ci.yml` (`npm ci` sans `--ignore-scripts`) : corrigé. Fichier d'appel Toyota (`@v1` au lieu d'un SHA) : non corrigeable, le fichier est intouchable ; à revoir après le premier scan réussi.
+- **Vérifié** : installation propre `npm ci --ignore-scripts`, puis `npm run check` et `npm run build` verts ; `npm audit` : 0 vulnérabilité.
+- **Pas fait** : aucun scan Toyota vert ; l'analyse SonarCloud des PR n'a jamais tourné avec succès ; le contrôle « Quality Gate SonarCloud » n'est pas encore exigé par la protection de `main`.
