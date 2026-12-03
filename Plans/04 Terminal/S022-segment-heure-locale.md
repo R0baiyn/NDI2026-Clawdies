@@ -16,7 +16,7 @@ Le terminal ne connaît pas l'heure qu'il est : `curl` ne peut ni donner le verd
 - [x] `server/server.test.ts` : sortie identique octet pour octet entre `renderScreen` et le PHP à plusieurs heures, dont le passage de 23 h à 0 h et le décalage UTC+2
 - [x] Écran verdict : la décision de maintenant en tête (variante de l'heure locale pour le plan en cours), le tableau des 24 heures de S011 conservé dessous
 - [x] Écrans tâches et statut : les tâches en retard et les alertes actives à l'heure locale, pré-rendues avec `overdueTasks`, `activeAlerts` et `decideRaid`, sans recopier une règle du domaine
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, `npm run build`, puis `curl.exe` contre `php -S`
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, `npm run build`, puis `curl.exe` contre `php -S`
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
