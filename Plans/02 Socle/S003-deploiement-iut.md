@@ -11,14 +11,14 @@ Mettre le site en ligne pour la première fois et prouver le palier éliminatoir
 `AGENTS.md` ; `Docs/DECISIONS.md` D-013 ; l'entrée PROGRESS de S002 ; `.claude/skills/verify/SKILL.md` (flux critiques 1 et 2).
 
 ## Étapes
-- [ ] `Docs/DEPLOIEMENT.md` : la préparation à faire une seule fois par le compte étudiant qui héberge — `ssh LOGIN@162.38.222.93 -p 6666`, créer `~/public_html/NuitInfo`, donner les droits au serveur web (`setfacl -R -m u:www-data:rwx,d:u:www-data:r-x NuitInfo`), rendre `NuitInfo/etat` inscriptible par `www-data` — puis la commande de dépôt
-- [ ] Script `deploy` : construit puis copie `dist/` vers `public_html/NuitInfo/` par `scp` (port 6666), en gardant `etat/etat.json` déjà présent sur le serveur ; le login vient d'une variable d'environnement, le mot de passe est demandé à l'humain dans son propre terminal, rien n'est écrit dans le dépôt
-- [ ] 🧑 Demander à l'orchestrateur : qui héberge (son login), puis faire faire la préparation et le premier dépôt
-- [ ] Tests de bout en bout paramétrés par `SITE_URL`, sans réseau dans `npm test` : la racine répond en texte sans balise en moins de 10 s ; un `POST` change l'état, visible dans l'écran terminal et dans `api/etat`
-- [ ] Lancer `curl.exe -sL --max-time 10 <adresse>` et `npm run e2e` contre le site en ligne ; noter la version de PHP constatée
-- [ ] Écrire l'adresse du site dans `AGENTS.md` §2 et `README.md` ; ajouter la ligne `npm run e2e` dans AGENTS.md §5
-- [ ] Vérifier (skill `verify`) : `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `Docs/DEPLOIEMENT.md` : la préparation à faire une seule fois par le compte étudiant qui héberge — `ssh LOGIN@162.38.222.93 -p 6666`, créer `~/public_html/NuitInfo`, donner les droits au serveur web (`setfacl -R -m u:www-data:rwx,d:u:www-data:r-x NuitInfo`), rendre `NuitInfo/etat` inscriptible par `www-data` — puis la commande de dépôt
+- [x] Script `deploy` : construit puis copie `dist/` vers `public_html/NuitInfo/` par `scp` (port 6666), en gardant `etat/etat.json` déjà présent sur le serveur ; le login vient d'une variable d'environnement, le mot de passe est demandé à l'humain dans son propre terminal, rien n'est écrit dans le dépôt
+- [x] 🧑 Demander à l'orchestrateur : qui héberge (son login), puis faire faire la préparation et le premier dépôt
+- [x] Tests de bout en bout paramétrés par `SITE_URL`, sans réseau dans `npm test` : la racine répond en texte sans balise en moins de 10 s ; un `POST` change l'état, visible dans l'écran terminal et dans `api/etat`
+- [x] Lancer `curl.exe -sL --max-time 10 <adresse>` et `npm run e2e` contre le site en ligne ; noter la version de PHP constatée
+- [x] Écrire l'adresse du site dans `AGENTS.md` §2 et `README.md` ; ajouter la ligne `npm run e2e` dans AGENTS.md §5
+- [x] Vérifier (skill `verify`) : `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - `curl.exe -sL --max-time 10 <adresse>` renvoie le nom de l'application, trois lignes de propos et la liste des commandes, sans `<`.
