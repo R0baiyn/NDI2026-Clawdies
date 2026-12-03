@@ -152,3 +152,13 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : commande de l'en-tête (22 tests) ; `npm run check` vert (396 tests, 100 % lignes) ; app regardée : verdict PARTIR la nuit, alerte serpent avec reste inerte, acquittement à Entrée, SOS envoyé puis annulable, console sans erreur.
 - **Pas fait** : sous l'alerte, le SOS est inerte aussi (l'alerte a une seule action, choix du plan).
 - **Plus tard** : la coque affiche l'heure du navigateur (`getHours`) alors que le domaine raisonne en heure du Namib (`localHour`) : 19:05 affiché pour 20 h au Namib.
+
+## S009 — Écran Porte de sortie — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/porte.ts` (id `porte`, order 30), `src/ui/silhouette.ts`, `src/ui/styles/porte.css` et leurs tests (26). Durée et mode en gros boutons `aria-pressed`, liste verte/rouge, phrase de blocage = première `reason` rouge de `checkGate`, mot pour mot. « Je sors » désactivé (`aria-describedby="porte-blocage"`) tant qu'une ligne est rouge ; départ `/sortie/depart`, retour `/sortie/retour`, tous deux par le store. En sortie, seul « Je suis rentré » reste.
+- **Silhouette** : SVG `aria-hidden` (la liste reste la source lisible), marquée `data-detail` (masquée en fatigue) ; un repère par équipement à son emplacement, conséquence du domaine coupée en deux lignes (`splitReason`).
+- **Identifiants de test** : `duree-{2h|demi-journee|4j}`, `mode-{pied|qrx16}`, `porte-ligne-{id}` (`data-ok`), `porte-blocage` (`data-blocked`), `porte-depart`, `porte-retour`, `porte-en-sortie`, `porte-message`.
+- **Pour la mascotte** : la racine de l'écran porte `data-blocked="true|false"` et `data-outing="true|false"` ; la ligne rouge se lit par `[data-ok="false"]`.
+- **Vérifié** : commande de l'en-tête (26 tests) ; `npm run check` vert (400 tests, 100 % lignes) ; app regardée en nuit (2 h et 4 jours, console sans erreur). Critère : `porte.test.ts` « bloque le départ avec la phrase du domaine ».
+- **Pas fait** : écrit sans sous-agents (deux petits fichiers liés). Avec `MISSION`, le foulard manque : le départ est toujours bloqué dans l'app.
+- **Plus tard** : pouvoir cocher un équipement pris (le paquetage est figé dans `MISSION`), sinon la démo ne montre jamais un départ accepté.
