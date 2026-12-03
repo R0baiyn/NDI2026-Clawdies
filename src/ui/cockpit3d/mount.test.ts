@@ -170,6 +170,7 @@ describe('cockpit 3D', () => {
 
     await store.send({ method: 'POST', path: '/sos', body: {} });
     expect(fake.poses.get('sos')).toEqual(face('sent'));
+    await Promise.resolve();
     expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : sent');
 
     clock = NOW + 5 * 60_000;

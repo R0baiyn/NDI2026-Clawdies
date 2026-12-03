@@ -61,6 +61,17 @@ export function displayText({ title, lines }: DisplayContent): string {
 
 export function createProxies({ instruments, displays, stage, reducedMotion, onPress }: ProxyOptions): Proxies {
   const live = h('p', { class: 'cockpit3d__live', 'aria-live': 'polite' });
+  /** Les changements d'un même rendu sont dits ensemble, dans l'ordre de la planche. */
+  let pending: string[] = [];
+  const announce = (message: string): void => {
+    if (pending.length === 0) {
+      queueMicrotask(() => {
+        live.textContent = pending.join(' ');
+        pending = [];
+      });
+    }
+    pending.push(message);
+  };
 
   const group = (target: string, label: string) => {
     const reading = h('p', { class: 'cockpit3d__reading' });
@@ -89,7 +100,7 @@ export function createProxies({ instruments, displays, stage, reducedMotion, onP
       },
       say(description: string): void {
         if (reading.textContent === description) return;
-        if (reading.textContent) live.textContent = `${label} : ${description}`;
+        if (reading.textContent) announce(`${label} : ${description}`);
         reading.textContent = description;
       },
     };

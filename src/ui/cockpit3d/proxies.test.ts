@@ -138,20 +138,23 @@ describe('commandes accessibles de la planche', () => {
     expect(onPress.mock.calls).toEqual([['radio', 'power']]);
   });
 
-  it('dit chaque valeur dans son groupe, et à voix haute seulement quand elle change', () => {
+  it('dit chaque valeur dans son groupe, et à voix haute seulement quand elle change', async () => {
     mount();
     const live = proxies.element.querySelector('[aria-live="polite"]');
     const reading = proxies.element.querySelector('[data-target="risk"] p');
 
     proxies.update('risk', 'faible, 12 %');
     expect(reading?.textContent).toBe('faible, 12 %');
+    await Promise.resolve();
     expect(live?.textContent).toBe('');
 
     proxies.update('risk', 'faible, 12 %');
     proxies.update('inconnu', 'rien');
+    await Promise.resolve();
     expect(live?.textContent).toBe('');
 
     proxies.update('risk', 'élevé, 61 %');
+    await Promise.resolve();
     expect(live?.textContent).toBe('Risque d’incident : élevé, 61 %');
   });
 
@@ -182,14 +185,19 @@ describe('commandes accessibles de la planche', () => {
     proxies.showDisplay('inconnu', gate(['x', 'X']));
   });
 
-  it('dit le nouveau contenu d’un écran quand il change', () => {
+  it('dit le nouveau contenu d’un écran quand il change', async () => {
     mount();
     const live = proxies.element.querySelector('.cockpit3d__live');
     proxies.showDisplay('porte', gate());
+    await Promise.resolve();
     expect(live?.textContent).toBe('');
     proxies.showDisplay('porte', { title: 'Porte de sortie', lines: [{ kind: 'text', text: 'Sortie en cours.' }] });
+    await Promise.resolve();
     expect(live?.textContent).toBe('Navigateur de la porte : Porte de sortie. Sortie en cours.');
     proxies.showDisplay('porte', { title: 'Porte', lines: [{ kind: 'text', text: 'Prête !' }] });
-    expect(live?.textContent).toBe('Navigateur de la porte : Porte. Prête !');
+    proxies.update('risk', 'faible');
+    proxies.update('risk', 'moyen');
+    await Promise.resolve();
+    expect(live?.textContent).toBe('Navigateur de la porte : Porte. Prête ! Risque d’incident : moyen');
   });
 });
