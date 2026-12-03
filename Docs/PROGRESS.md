@@ -189,3 +189,15 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : commande du plan (29 tests) ; `npm run check` vert (403 tests, 100 % lignes) ; app regardée (`vite`, nuit) : Valider passe à la tâche suivante, QG à jour, console sans erreur.
 - **Pas fait** : le statut QG ne se recalcule qu'à chaque événement du store (pas de minuteur propre) ; en mémoire (`npm run dev`), il ne bascule pas seul en SILENCE.
 - **Plus tard** : garder l'heure de chaque tâche dans l'état pour un vrai journal horodaté (`formatJournalEntry`).
+
+## S016 — Table des risques : l'interface — 2026-12-03 22h57
+
+- **Fait** : écran `#casino` « Table des risques » (`src/ui/screens/casino.ts`, `order: 70`), `src/ui/casino/wheel-view.ts` (roue en SVG, sans canvas), `cards-view.ts`, `src/ui/styles/casino.css` et leurs tests du DOM (30 tests). Aucune règle recalculée : tout vient de `domain/casino`, `risk`, `camp`.
+- **Roulette** : raid évalué = sortie annoncée dans l'état, sinon `DEFAULT_PLAN` (2 h à pied), à l'heure courante. Secteurs `sectorPath` à la taille des probabilités, lancer animé en CSS (`--turn`, `nextRotation` : 4 tours puis le milieu du secteur sous le repère), « Rejouer 100 raids » → `describeFrequencies`. Dessous : chaque risque, sa probabilité et ses facteurs (`data-detail`).
+- **Jetons** : `startingChips(campGauges(state))`, mise d'un jeton (eau ou énergie) sur « rien à signaler » à chaque lancer (`placeBet`/`settleBet`). Pile locale à l'écran, non persistée.
+- **Cartes** : apparaissent après le premier lancer ; « Je le crois » / « Je le défie », réaction mesurée par `now` du contexte ; fin de main → `POST /vigilance/cartes { score }` par le store, message d'envoi ou d'erreur. Le croupier garde sa mémoire d'une main à l'autre.
+- **Accessibilité** : boutons natifs (clavier), résultats dans des `role="status"`, focus déplacé en fin de main ; résultat de la roue lu tout de suite, montré visuellement à l'arrêt (2 s) ; `prefers-reduced-motion` : la roue saute, le résultat apparaît en fondu.
+- **Démo déterministe** : dans un test, `screen.mount(root, { store: createMemoryStore(...), mission: MISSION, rng: () => 0.5, now })` ; avec `rng: () => 0.5` et des réponses « je le crois » en moins d'une seconde, le croupier ne bluffe jamais : score 100 (voir `casino.test.ts`). Lente (> 3 s) et crédule : il bluffe aux trois derniers tours, score 28 (`cards-view.test.ts`).
+- **Vérifié** : `npx vitest run src/ui/screens/casino.test.ts src/ui/casino` (30 tests) ; `npm run check` vert (633 tests, 100 % lignes) ; app regardée sur `npm run dev` (mode nuit) : roue, mise, main complète, « Score 80 envoyé au QG. », console sans erreur.
+- **Pas fait** : jetons non persistés dans `SharedState`, ni gagnés par les tâches dans l'écran (`earnForTask` inutilisé) ; pas de rendu `curl` du casino.
+- **Plus tard** : persister les jetons si l'équipe le veut (touche `state.ts`, `actions.ts` et le PHP) ; choisir la durée et le mode du raid depuis la table.

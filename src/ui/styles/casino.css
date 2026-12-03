@@ -1,0 +1,216 @@
+/* Table des risques : une table de terrain, sobre comme le reste du cockpit. */
+.casino__section + .casino__section {
+  margin-top: var(--space-6);
+}
+
+.casino__heading {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.casino__subheading {
+  margin: var(--space-5) 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.casino__section p {
+  margin: var(--space-2) 0;
+}
+
+.casino__chips {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.casino__bet select {
+  min-height: var(--target-min);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--rule-strong);
+}
+
+.casino__note,
+.wheel__result,
+.cards__feedback {
+  min-height: 1.5em;
+}
+
+.casino__actions,
+.cards__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.casino__button {
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--rule-strong);
+  cursor: pointer;
+}
+
+.casino__button--primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.casino__button--big {
+  flex: 1 1 8rem;
+  min-height: calc(var(--target-min) * 1.6);
+  font-size: var(--text-lg);
+}
+
+.casino__button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Roue */
+.wheel__dial {
+  position: relative;
+  width: min(16rem, 100%);
+  margin: var(--space-4) auto var(--space-2);
+}
+
+.wheel__disc {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(var(--turn, 0deg));
+  transition: transform 2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.wheel__pointer {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  left: 50%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  border-left: 0.6rem solid transparent;
+  border-right: 0.6rem solid transparent;
+  border-top: 1rem solid var(--color-text);
+  transform: translateX(-50%);
+}
+
+.wheel__sector {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+}
+
+.wheel__sector--coup-de-chaleur {
+  fill: var(--color-danger);
+  background: var(--color-danger);
+}
+
+.wheel__sector--orage {
+  fill: var(--color-info);
+  background: var(--color-info);
+}
+
+.wheel__sector--panne-radio {
+  fill: var(--color-warn);
+  background: var(--color-warn);
+}
+
+.wheel__sector--rien {
+  fill: var(--color-ok);
+  background: var(--color-ok);
+}
+
+.wheel__result {
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Le résultat est lu tout de suite par les lecteurs d'écran, montré quand la roue s'arrête. */
+.wheel__reveal {
+  animation: casino-reveal 0.3s ease-out 2s both;
+}
+
+@keyframes casino-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Mouvement réduit : la roue saute au résultat, qui apparaît en fondu. */
+@media (prefers-reduced-motion: reduce) {
+  .wheel__disc {
+    transition: none !important;
+  }
+
+  .wheel__reveal {
+    animation-duration: 0.4s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+.wheel__frequencies {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* Lecture en clair des risques */
+.risks {
+  margin: 0;
+  border-top: var(--rule-strong);
+}
+
+.risks__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+  border-bottom: var(--rule);
+}
+
+.risks__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.risks__swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.risks__probability {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.risks__factor {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* Cartes */
+.cards__announce {
+  margin: var(--space-3) 0;
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.cards__rules {
+  color: var(--color-muted);
+}
