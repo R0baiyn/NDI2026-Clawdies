@@ -33,7 +33,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 05 Mascotte
 
 - [x] [S013](05%20Mascotte/S013-toktok-regles.md) Toktok : règles de réaction et réglages
-- [ ] [S014](05%20Mascotte/S014-toktok-interface.md) Toktok : dessin, bulles, réglages, accessibilité
+- [x] [S014](05%20Mascotte/S014-toktok-interface.md) Toktok : dessin, bulles, réglages, accessibilité
 
 ## 06 Casino
 
