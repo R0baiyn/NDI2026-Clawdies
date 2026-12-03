@@ -10,6 +10,7 @@ import { createHttpStore } from './store/http-store';
 import { createMemoryStore } from './store/memory-store';
 import type { StateStore } from './store/store';
 import { mountAlertOverlay } from './ui/alert-overlay';
+import { mountEggs } from './ui/egg';
 import { mountToktok } from './ui/mascot/toktok';
 import { mountShell, type Shell } from './ui/shell';
 import { mountSos } from './ui/sos';
@@ -26,6 +27,7 @@ export function start(root: HTMLElement, inMemory: boolean = import.meta.env.DEV
   mountSos(shell.slots.sos, context);
   mountToktok(shell.slots.mascot, context);
   mountAlertOverlay(shell.slots.alert, context);
+  mountEggs(document);
   return shell;
 }
 

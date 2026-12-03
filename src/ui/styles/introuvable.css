@@ -1,0 +1,14 @@
+/* Page introuvable thématisée casino : le « 0 » vert de la roulette, rien d'autre. */
+.introuvable__chip {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  margin: 0 0 var(--space-4);
+  border: 4px dashed var(--color-ok);
+  border-radius: 50%;
+  color: var(--color-ok);
+  font-family: var(--font-readout);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}

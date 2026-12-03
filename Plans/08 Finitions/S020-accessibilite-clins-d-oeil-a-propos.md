@@ -11,14 +11,14 @@ Le passage de finition qui pèse dans chaque défi : un site utilisable par tous
 `AGENTS.md` ; `PLAN.md` tableau des défis ; les entrées PROGRESS de S011 (chemins `curl`), S014, S016, S018.
 
 ## Étapes
-- [ ] `a11y.test.ts` : pour chaque écran découvert, un titre, des repères, des boutons nommés, un ordre de tabulation sans piège, et rien d'animé avec `prefers-reduced-motion`
-- [ ] Corriger ce que ce test et un parcours au clavier révèlent ; vérifier les contrastes des jetons de design dans les trois modes
-- [ ] Légèreté : mesurer le premier chargement dans `dist/` et retirer ce qui ne sert pas ; noter le poids dans PROGRESS
-- [ ] Page introuvable thématisée casino, côté web et côté terminal (« rien ne va plus »), plus deux clins d'œil discrets au casino dans l'interface
-- [ ] `screens/apropos.ts` : l'équipe, le sujet, les cinq défis et où les voir dans l'app, les commandes `curl` à essayer
-- [ ] `README.md` : adresse du site, commandes `curl`, comment lancer et tester
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un parcours complet au clavier
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `a11y.test.ts` : pour chaque écran découvert, un titre, des repères, des boutons nommés, un ordre de tabulation sans piège, et rien d'animé avec `prefers-reduced-motion`
+- [x] Corriger ce que ce test et un parcours au clavier révèlent ; vérifier les contrastes des jetons de design dans les trois modes
+- [x] Légèreté : mesurer le premier chargement dans `dist/` et retirer ce qui ne sert pas ; noter le poids dans PROGRESS
+- [x] Page introuvable thématisée casino, côté web et côté terminal (« rien ne va plus »), plus deux clins d'œil discrets au casino dans l'interface
+- [x] `screens/apropos.ts` : l'équipe, le sujet, les cinq défis et où les voir dans l'app, les commandes `curl` à essayer
+- [x] `README.md` : adresse du site, commandes `curl`, comment lancer et tester
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un parcours complet au clavier
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.

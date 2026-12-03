@@ -89,6 +89,22 @@ describe('mountShell', () => {
     expect(document.title).toBe('Écran beta · Namib 121');
   });
 
+  it('ramène l’onglet courant dans la barre quand elle défile (beaucoup d’écrans sur un téléphone)', async () => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      mount();
+
+      await go('#alpha');
+
+      expect(scrollIntoView.mock.contexts).toContain(query('a[aria-current="page"]'));
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it('change d’écran avec l’ancre, nettoie l’ancien et place le focus sur le titre', async () => {
     mount();
 
@@ -166,8 +182,9 @@ describe('mountShell', () => {
 });
 
 describe('découverte des écrans', () => {
+  /** `introuvable.ts` est le repli de la coque, pas un onglet : il n'exporte pas `screen`. */
   const screenFiles = readdirSync(join(import.meta.dirname, 'screens')).filter(
-    (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
+    (file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && file !== 'introuvable.ts',
   );
 
   it('trouve un écran par fichier de src/ui/screens/, sans les tests', () => {
