@@ -20,7 +20,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 - [x] [S006](03%20Cockpit/S006-domaine-risque-verdict-porte.md) Domaine : risque, verdict de raid, porte de sortie
 - [x] [S007](03%20Cockpit/S007-domaine-taches-jauges-vigilance.md) Domaine : tâches, jauges du camp, vigilance, alertes
-- [ ] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
+- [x] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
 - [ ] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
 - [ ] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
 
