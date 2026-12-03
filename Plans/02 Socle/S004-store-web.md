@@ -11,12 +11,12 @@ Donner aux écrans web une seule porte vers l'état partagé (AGENTS.md §3) : l
 `AGENTS.md` ; `Docs/DECISIONS.md` D-014 ; `src/domain/state.ts`, `src/domain/actions.ts` (S001).
 
 ## Étapes
-- [ ] `store.ts` : interface `StateStore` — lire l'état, envoyer une action (mêmes chemin et champs que `curl`), s'abonner aux changements
-- [ ] `memory-store.ts` : applique `applyAction` du domaine, prévient les abonnés
-- [ ] `http-store.ts` : `GET api/etat` et `POST <chemin>` en adresses relatives avec `Accept: application/json` ; `fetch` et le minuteur de rafraîchissement sont injectés ; une erreur réseau ne casse pas l'écran, elle est signalée aux abonnés
-- [ ] Tests : les deux implémentations passent la même suite de contrat (`describe.each`), plus les cas d'erreur réseau du store HTTP avec un `fetch` simulé
-- [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `store.ts` : interface `StateStore` — lire l'état, envoyer une action (mêmes chemin et champs que `curl`), s'abonner aux changements
+- [x] `memory-store.ts` : applique `applyAction` du domaine, prévient les abonnés
+- [x] `http-store.ts` : `GET api/etat` et `POST <chemin>` en adresses relatives avec `Accept: application/json` ; `fetch` et le minuteur de rafraîchissement sont injectés ; une erreur réseau ne casse pas l'écran, elle est signalée aux abonnés
+- [x] Tests : les deux implémentations passent la même suite de contrat (`describe.each`), plus les cas d'erreur réseau du store HTTP avec un `fetch` simulé
+- [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
