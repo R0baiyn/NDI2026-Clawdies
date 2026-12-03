@@ -18,6 +18,9 @@ jobs:
     name: Types, lint, tests et couverture
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Le PHP du runner est obligatoire : sans lui, les tests du serveur échouent au lieu d'être ignorés.
+      REQUIRE_PHP: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -36,6 +39,8 @@ jobs:
     timeout-minutes: 10
     # Une PR venue d'un fork n'a pas accès au secret : le scan ne tourne que depuis le dépôt.
     if: github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      REQUIRE_PHP: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
