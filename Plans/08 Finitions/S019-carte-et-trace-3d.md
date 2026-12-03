@@ -17,7 +17,7 @@ La carte du cockpit : le relief des dunes, la position, la météo du moment, et
 - [x] `screens/carte.ts` : la carte, la météo de l'heure, un curseur pour rejouer la trace, et les chiffres à côté ; une vue 2D de repli (SVG) quand WebGL manque ou que `prefers-reduced-motion` est actif
 - [x] Tests : calculs de la trace, relief reproductible, adaptateur testé avec un moteur de rendu simulé, repli 2D
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
