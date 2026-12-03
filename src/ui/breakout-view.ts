@@ -71,7 +71,7 @@ export function brickLabel(brick: Brick, mission: Mission): string {
   const [, key = ''] = /^[a-z]+-(.+)$/.exec(brick.id) ?? [];
   if (brick.kind === 'task') return key;
   const forecast = mission.forecast.find((hour) => String(hour.hour) === key);
-  return forecast ? `${key}h ${forecast.groundTemp}°` : `${key}h`;
+  return forecast ? `${key}h ${Math.round(forecast.groundTemp)}°` : `${key}h`;
 }
 
 /** Durée de l'effet de casse, en ms. */

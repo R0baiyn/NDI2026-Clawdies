@@ -62,6 +62,12 @@ describe('étiquettes des briques', () => {
     expect(brickLabel(brick(id), MISSION)).toBe(label);
   });
 
+  it('arrondit la température du sol au degré', () => {
+    const forecast = MISSION.forecast.map((hour) => (hour.hour === 14 ? { ...hour, groundTemp: 61.6 } : hour));
+
+    expect(brickLabel(brick('heure-14'), { ...MISSION, forecast })).toBe('14h 62°');
+  });
+
   it('se contente de l’heure quand la prévision manque', () => {
     expect(brickLabel(brick('heure-14'), { ...MISSION, forecast: [] })).toBe('14h');
   });

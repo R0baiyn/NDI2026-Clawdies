@@ -17,7 +17,7 @@ import { h, type ScreenContext, type UiScreen } from '../screen';
 import '../styles/reflexes.css';
 
 /** Résolution interne du canvas, en pixels (le CSS l'étire à la largeur de l'écran). */
-export const CANVAS_SIZE = 400;
+export const CANVAS_SIZE = 600;
 /** Écart (unités du terrain) au-delà duquel la raquette suit le pointeur à pleine vitesse. */
 export const POINTER_GAIN = 4;
 
