@@ -19,7 +19,7 @@ export const DASH_MOUNT: { readonly position: Vec3; readonly rotation: Vec3 } = 
 
 /** Œil du pilote dans la cabine, et le point qu'il regarde au repos (un peu sous l'horizon). */
 export const EYE: Vec3 = [0, 1.4, 0];
-export const HOME_TARGET: Vec3 = [0, 1.07, -1];
+export const HOME_TARGET: Vec3 = [0, 1.02, -1];
 
 /** Rotation qui annule l'inclinaison de la planche : une pièce ainsi tournée est droite dans la cabine. */
 const UPRIGHT: Vec3 = [-DASH_TILT, 0, 0];
@@ -87,8 +87,8 @@ export const CABIN: readonly InstrumentSpec[] = [
       // La face de la planche affleure z = 0 : les instruments se posent dessus.
       { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
       // Rebord bas de la planche, interrompu par la console centrale.
-      { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [-0.69, -0.32, 0.02], material: TRIM },
-      { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [0.69, -0.32, 0.02], material: TRIM },
+      { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [-0.69, -0.31, 0.01], material: TRIM },
+      { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [0.69, -0.31, 0.01], material: TRIM },
       // Casquette : l'auvent qui protège les cadrans du soleil, en surplomb vers le pilote.
       {
         name: 'glareshield',
