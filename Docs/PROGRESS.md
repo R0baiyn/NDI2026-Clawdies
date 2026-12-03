@@ -265,3 +265,12 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Couverture de `main`, PHP à zéro** : 2052 lignes nouvelles dont 132 non couvertes (94,1 %, API SonarCloud) ; S022 ajoute 56 lignes TS couvertes et 3 lignes PHP → (2111 − 135) / 2111 = **93,6 %** (≥ 84 %).
 - **e2e** : `cockpit.e2e.ts` passe contre `php -S` ; il ne tournera contre le site en ligne qu'après le prochain dépôt (`npm run deploy`, non fait ici).
 - **Écart terminal ↔ web restant** : une alerte active est listée sur `statut/` avec sa commande, sans prendre tout l'écran comme sur le web.
+
+## S012 — Panache du terminal : ASCII, couleurs, animation — 2026-12-04 00h06
+
+- **Fait** : `src/term/art.ts` (scène de 7 lignes : dunes à deux teintes, soleil, robot mule QrX16 dessinés pour le projet ; palette `tone` sable / ocre / alerte / gras en 256 couleurs ; `banner()`, `duneRule()`), `src/term/screens/veille.ts`, tests `art.test.ts` et `veille.test.ts`.
+- **Chemin de l'animation : `veille/`** (`curl ${B}veille/`) : QrX16 traverse les dunes pendant que le soleil se lève, 32 images × 150 ms = 4,8 s (< 8 s), jamais sur la racine. Listé à l'accueil, absent de la ligne de navigation du cockpit.
+- **Écrans fixes** : bandeau des dunes en tête de l'accueil ; ligne de dunes en tête de `verdict/`, `porte/`, `taches/`, `statut/`, `introuvable/` ; titre « RIEN NE VA PLUS » en ton alerte ; jauges de `taches/` doublées d'un mot (`ok` en vert, `basse` en rouge). Lignes d'heure locale, retards, alertes (S022) et commandes `${B}…` (D-026) intactes.
+- **Vérifié** : `npx vitest run src/term` (745 tests : chaque image ≤ 80 colonnes et sans balise, durée < 8 s sans image coupée, accueil lisible une fois les codes ANSI retirés) ; `npm run check` vert (1672 tests, 99,95 % lignes) ; `curl.exe` contre `php -S` sur `dist/` : `veille/` 5,0 s, 80 colonnes, sans balise ; racine, `verdict/`, `taches/`, `introuvable/` en moins de 40 ms.
+- **Pas fait** : rien testé sur l'Apache de l'IUT (l'animation y dépend du vidage progressif de PHP, à constater après `npm run deploy`) ; couleurs vues seulement dans le fichier brut, pas dans un terminal 256 couleurs ; pas de sous-agents (morceaux liés).
+- **Plus tard** : `veille/` pourrait montrer l'état réel de QrX16 (charge relevée par la tâche `qrx16`) ; un test e2e qui chronomètre `veille/` contre le site en ligne.

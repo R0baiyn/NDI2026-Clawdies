@@ -61,6 +61,14 @@ describe('écran taches', () => {
     ]);
   });
 
+  it('double la couleur d’une jauge du mot « ok » ou « basse », jamais sans mot', () => {
+    const text = render(initialState());
+
+    expect(text).toMatch(/Énergie .* 72 % {2}ok/);
+    expect(text).toMatch(/Abri .* 85 % {2}ok/);
+    expect(text).toMatch(/Eau .* 58 % {2}basse/);
+  });
+
   it('signale une jauge basse', () => {
     expect(render(initialState())).toMatch(/Eau .* 58 % {2}basse/);
   });
