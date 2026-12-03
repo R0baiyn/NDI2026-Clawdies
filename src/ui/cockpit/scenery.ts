@@ -307,6 +307,12 @@ export interface SceneryOptions {
 
 const nothing = (): void => undefined;
 
+/** `renderer.dispose()` garde le contexte WebGL : chaque bascule de coque en laisserait un de plus (le navigateur en limite le nombre). */
+function releaseContext(canvas: HTMLCanvasElement): void {
+  const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+  context?.getExtension('WEBGL_lose_context')?.loseContext();
+}
+
 /**
  * Monte le décor dans `host` (l'emplacement doit être positionné et dimensionné par la coque).
  * Rend le nettoyage. Sans WebGL : rien n'est monté, le repli CSS de l'emplacement reste visible.
@@ -386,6 +392,7 @@ export function mountScenery(host: HTMLElement, options: SceneryOptions): () => 
     observer.disconnect();
     doc.removeEventListener('visibilitychange', sync);
     view.dispose();
+    releaseContext(canvas);
     canvas.remove();
   };
 }

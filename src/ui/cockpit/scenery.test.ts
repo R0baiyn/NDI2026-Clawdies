@@ -307,10 +307,16 @@ describe('décor monté dans la page', () => {
     expect(renderer.frames).toHaveLength(1);
   });
 
-  it('libère tout au nettoyage : boucle, observateur, écoute, canevas et moteur', () => {
+  it('libère tout au nettoyage : boucle, observateur, écoute, canevas, moteur et contexte WebGL', () => {
+    const loseContext = vi.fn();
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ getExtension: () => ({ loseContext }) } as unknown as WebGL2RenderingContext);
     const { renderer, loop, host, cleanup } = mount();
     cleanup();
+    getContext.mockRestore();
 
+    expect(loseContext).toHaveBeenCalledOnce();
     expect(loop.stops).toBe(1);
     expect(observed.disconnect).toHaveBeenCalledOnce();
     expect(renderer.dispose).toHaveBeenCalledOnce();
