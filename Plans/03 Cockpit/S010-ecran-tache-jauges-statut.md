@@ -11,13 +11,13 @@ L'accueil du cockpit : une seule tâche à la fois, le camp en trois jauges, et 
 `AGENTS.md` ; `PLAN.md` lignes « Prochaine tâche » et « Statut QG » ; l'entrée PROGRESS de S005 ; `src/domain/tasks.ts`, `src/domain/camp.ts`, `src/domain/vigilance.ts` (S007).
 
 ## Étapes
-- [ ] `screens/tache.ts` (écran d'accueil, premier dans l'ordre) : la prochaine tâche seule — un geste, une preuve (fait, pas fait, ou une valeur à saisir avec de gros boutons), puis la suivante
-- [ ] `gauge.ts` : composant de jauge accessible (rôle, valeur, libellé), réutilisé pour énergie, eau, abri ; une jauge basse est annoncée et devient la tâche affichée
-- [ ] `screens/qg.ts` : la ligne que voit Star Command — OK, RALENTI ou SILENCE — le dernier point GPS, le dernier signe de vie, le message du QG s'il y en a un, et le journal des tâches
-- [ ] Les changements faits depuis `curl` apparaissent sans recharger la page (abonnement au store)
-- [ ] Tests du DOM : enchaînement de tâches, saisie d'une valeur, jauge basse prioritaire, les trois statuts, mise à jour sur changement d'état
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `screens/tache.ts` (écran d'accueil, premier dans l'ordre) : la prochaine tâche seule — un geste, une preuve (fait, pas fait, ou une valeur à saisir avec de gros boutons), puis la suivante
+- [x] `gauge.ts` : composant de jauge accessible (rôle, valeur, libellé), réutilisé pour énergie, eau, abri ; une jauge basse est annoncée et devient la tâche affichée
+- [x] `screens/qg.ts` : la ligne que voit Star Command — OK, RALENTI ou SILENCE — le dernier point GPS, le dernier signe de vie, le message du QG s'il y en a un, et le journal des tâches
+- [x] Les changements faits depuis `curl` apparaissent sans recharger la page (abonnement au store)
+- [x] Tests du DOM : enchaînement de tâches, saisie d'une valeur, jauge basse prioritaire, les trois statuts, mise à jour sur changement d'état
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
