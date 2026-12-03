@@ -96,3 +96,4 @@ Un plan est terminé quand : tous ses critères de fin sont **vérifiés par com
 | Dimitri (`Bourinou`) | orchestrateur des plans, direction visuelle | `dimitri/*` |
 | Lucie (`lucie-valette`) | _à remplir_ | `lucie/*` |
 | Alexis (`Alex060822`) | _à remplir_ | `alexis/*` |
+| Robin (`R0baiyn`) | _à remplir_ | `robin/*` |
