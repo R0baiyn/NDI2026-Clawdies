@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { campGauges } from '../../domain/camp';
 import { MISSION } from '../../domain/mission';
 import { initialState, type SharedState } from '../../domain/state';
-import { nextTask } from '../../domain/tasks';
+import { nextTask, overdueTasks, TASK_DUE_HOUR } from '../../domain/tasks';
+import { instantAtLocalHour } from '../clock';
 import { unstyled } from '../layout';
 import { renderScreen } from '../segments';
-import { doneCommand, screen } from './taches';
+import { doneCommand, overdueAt, screen } from './taches';
 
 const TASK_IDS = MISSION.tasks.map((task) => task.id);
 
@@ -86,5 +87,32 @@ describe('écran taches', () => {
     const text = render(state);
     expect(text).toContain('PROCHAINE TÂCHE ▶ Niveau de la citerne\n');
     expect(text).toMatch(/Eau +\[[█░]+\] +95 %/);
+  });
+});
+
+describe('écran taches à l’heure du Namib', () => {
+  const renderAt = (state: SharedState, hour: number) =>
+    unstyled(renderScreen(screen, state, { now: instantAtLocalHour(hour), base: 'https://h/' }));
+  const row = (text: string, title: string) => text.split('\n').find((line) => line.startsWith('[') && line.includes(` ${title} `)) ?? '';
+
+  it.each(MISSION.tasks)('marque $id en retard dès son heure au Namib, pas une heure avant', (task) => {
+    const due = TASK_DUE_HOUR[task.id] ?? 24;
+    expect(row(renderAt(initialState(), due - 1), task.title)).not.toContain('EN RETARD');
+    expect(row(renderAt(initialState(), due), task.title)).toContain('EN RETARD');
+  });
+
+  it.each([0, 9, 14, 23])('suit overdueTasks pour chaque tâche à %i h', (hour) => {
+    const late = overdueTasks(initialState(), instantAtLocalHour(hour)).map((task) => task.id);
+    const text = renderAt(initialState(), hour);
+    for (const task of MISSION.tasks) expect(row(text, task.title).includes('EN RETARD')).toBe(late.includes(task.id));
+    expect(overdueAt('journal', hour)).toBe(late.includes('journal'));
+  });
+
+  it('ne marque plus une tâche faite, et dit l’heure utilisée', () => {
+    const state = initialState();
+    state.tasksDone.citerne = true;
+    const text = renderAt(state, 23);
+    expect(row(text, 'Niveau de la citerne')).not.toContain('EN RETARD');
+    expect(text).toContain('il est 23 h au Namib (UTC+2)');
   });
 });
