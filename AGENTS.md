@@ -81,6 +81,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
 | Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
 | `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
+| Tests du DOM (`happy-dom`) | écrans web : `// @vitest-environment happy-dom` en tête du fichier de test, modèle `src/ui/shell.test.ts` | S005 |
 
 Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
 

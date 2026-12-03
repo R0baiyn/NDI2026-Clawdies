@@ -11,12 +11,12 @@ Les règles du casse-briques du défi Capgemini, détourné en test de réflexes
 `AGENTS.md` ; `PLAN.md` ligne « Capgemini — Casse-site » ; `src/domain/mission.ts` (S001) ; `src/domain/rng.ts`.
 
 ## Étapes
-- [ ] `createGame(mission, rng)` : le mur est construit avec les données du jour — une brique par heure de prévision, d'autant plus dure que l'heure est chaude, et une brique par tâche en retard
-- [ ] `step(jeu, entree, dtMs)` pure : déplacement de la raquette, de la balle, rebonds sur les murs, la raquette et les briques, briques cassées, balle perdue
-- [ ] Fin de partie à 30 secondes ou mur vide ; score de réflexes de 0 à 100 d'après les briques cassées, les balles perdues et la régularité des renvois
-- [ ] Tests : rebond sur chaque bord (`it.each`), brique dure cassée en plusieurs coups, partie complète rejouée à l'identique avec les mêmes entrées, la balle ne traverse jamais une brique même avec un grand `dtMs`
-- [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `createGame(mission, rng)` : le mur est construit avec les données du jour — une brique par heure de prévision, d'autant plus dure que l'heure est chaude, et une brique par tâche en retard
+- [x] `step(jeu, entree, dtMs)` pure : déplacement de la raquette, de la balle, rebonds sur les murs, la raquette et les briques, briques cassées, balle perdue
+- [x] Fin de partie à 30 secondes ou mur vide ; score de réflexes de 0 à 100 d'après les briques cassées, les balles perdues et la régularité des renvois
+- [x] Tests : rebond sur chaque bord (`it.each`), brique dure cassée en plusieurs coups, partie complète rejouée à l'identique avec les mêmes entrées, la balle ne traverse jamais une brique même avec un grand `dtMs`
+- [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.

@@ -77,6 +77,31 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : commande de l'en-tête (130 tests) ; `npm run check` vert, couverture 100 % lignes, 95,9 % branches ; test « Radio à 18 %. Insuffisant pour 4 jours. » → départ refusé.
 - **Pas fait** : rien hors plan.
 
+## S005 — Coque smartphone, jetons de design et tests du DOM — 2026-12-03 22h34
+
+- **Fait** : `src/ui/styles/` (`tokens.css`, `shell.css`, `mission.css`), `screen.ts`, `mode.ts`, `shell.ts`, `screens/mission.ts`, `src/main.ts`, `index.html` sémantique sans script en ligne.
+- **Contrat** : un fichier `src/ui/screens/x.ts` exporte `screen: UiScreen = { id, label, order, mount(root, context) }` ; `mount` renvoie son nettoyage. `context = { store, mission, rng, now }`. La coque l'affiche sous `#id`, met `label` en `<h1>`, trie par `order` puis `id`. Construire le DOM avec `h(tag, attributs, ...enfants)` de `screen.ts` (les textes deviennent des nœuds texte).
+- **Emplacements** : `mountShell(...).slots.sos | mascot | alert` (`[data-slot]`), vides et masqués tant qu'on n'y met rien ; `alert` couvre tout l'écran.
+- **Modes** : `<html data-mode="day|night|fatigue">` ; nuit de 19 h à 6 h, fatigue si un score de vigilance < `SCORE_SLOW_THRESHOLD` (50). En fatigue, tout élément marqué `data-detail` disparaît et les textes grossissent (`--scale`).
+- **Jetons** : `--color-{bg,surface,text,muted,rule,accent,on-accent,info,ok,warn,danger,focus}`, `--space-1…6`, `--text-xs…xxl`, `--font-instrument`, `--font-readout`, `--target-min` (44 px), `--rule`, `--rule-strong` ; classes `.label`, `.readout`. Aucune couleur en dur dans un écran.
+- **Store** : mémoire en `npm run dev` (pas de PHP), HTTP une fois construit (`import.meta.env.DEV`).
+- **Test du DOM** : première ligne `// @vitest-environment happy-dom` ; monter avec un `createMemoryStore`, une heure fixe (`new Date(2026, 11, 3, 14, 5)`), `rng: () => 0.5` ; changer d'écran avec `location.hash` puis attendre l'événement `hashchange` (voir `shell.test.ts`).
+- **Vérifié** : `npx vitest run src/ui src/main.test.ts` (48 tests) ; `npm run check` vert (374 tests, 100 % lignes) ; `npm run build` ; app regardée dans le navigateur (bureau jour, nuit, fatigue ; mobile 375 px sans défilement horizontal ; écran inconnu, focus sur le titre ; console sans erreur).
+- **Critère « un fichier suffit »** : `shell.test.ts` compte les fichiers de `src/ui/screens/` et monte un module d'écran ajouté.
+- **Pas fait** : avis 🧑 de Dimitri sur le rendu (demandé, non bloquant) ; aucun écran autre que Mission.
+- **Plus tard** : brancher SOS, mascotte et alerte sur les emplacements touchera `src/main.ts` : un plan à la fois, ou un dossier découvert comme les écrans.
+
+## S017 — Casse-briques : le moteur — 2026-12-03 22h30
+
+- **Fait** : `src/domain/breakout.ts` (règles pures, terrain 100×100, aucune horloge ni `Math.random()`).
+- **Forme de l'état** (`Game`) : `bricks` (`id` `heure-<h>` ou `tache-<id>`, `kind` hour|task, `x y w h`, `hp`, `maxHp`), `paddleX` (centre ; largeur 20, haut à y=93, hauteur 2), `ball` (`x y vx vy`, rayon 1,5, vitesse 55 u/s, l'axe y descend), `elapsedMs`, `status` playing|won|timeout, `totalBricks`, `broken`, `lost`, `returnTimes`. Constantes exportées (`FIELD`, `BALL_RADIUS`, `PADDLE_*`, `GAME_DURATION_MS`…) pour que l'interface fasse l'échelle.
+- **API** : `createGame(mission, rng, { lateTaskIds? })` · `step(jeu, { move }, dtMs)` · `reflexScore(jeu)`. `move` va de -1 à 1 (clavier ±1, pointeur analogique), constant sur le pas ; `step` ne modifie pas le jeu reçu et rend une partie finie telle quelle.
+- **Mur** : une brique par heure de prévision (24, dureté 1/2/3 coups selon sol < 35 / < 55 / ≥ 55 °C) + une brique à 1 coup par tâche en retard, 8 colonnes. `Mission` ne dit pas quelles tâches sont en retard : par défaut toutes (7 briques) ; l'écran peut passer `lateTaskIds` tiré de `SharedState.tasksDone`.
+- **Physique** : pas découpé en tranches de 10 ms (la balle avance de 0,55 au plus : jamais de traversée, même avec un grand `dtMs`) ; une brique touchée par tranche ; renvoi de raquette d'angle ±60° selon l'endroit touché ; balle perdue = nouvelle balle sur la raquette, ±20° en alternance. Seul le hasard de `createGame` (angle de la première balle, ±35°) varie.
+- **Score** (entier 0–100) : 60 % part du mur cassée + 20 % balles gardées (0 à 5 pertes) + 20 % régularité des renvois (1 − écart-type/moyenne des écarts entre renvois, 0 sous 3 renvois). Une partie sans rien casser ni perdre vaut donc 20.
+- **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
+- **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
+
 ## S015 — Table des risques et croupier : les règles — 2026-12-03 22h35
 
 - **Fait** : `src/domain/casino/wheel.ts`, `dealer.ts`, `chips.ts` et leurs tests (51 tests), réutilisant `assessRisks`, `RISK_OUTCOMES` et `RISK_OUTCOME_LABELS` de S006.
