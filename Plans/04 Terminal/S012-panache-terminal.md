@@ -16,7 +16,7 @@ Le palier « panache » de curl-moi ça (6 points : couleurs, tableaux, ASCII, a
 - [x] `screens/veille.ts` : une animation de moins de 8 secondes sur son propre chemin (QrX16 qui traverse les dunes, ou le lever du jour), jamais sur la racine
 - [x] Tests : 80 colonnes au plus pour chaque image de l'animation, durée totale plafonnée, écrans lisibles une fois les codes ANSI retirés
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis `curl.exe` contre `php -S` dans un vrai terminal
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
