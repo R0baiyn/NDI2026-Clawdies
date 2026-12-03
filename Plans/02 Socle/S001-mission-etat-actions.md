@@ -17,7 +17,7 @@ Poser les trois fondations que tous les autres plans lisent : le scénario de la
 - [x] `actions.ts` : `applyAction(state, request, now)` pure, qui interprète la table, met à jour le dernier signe de vie, et renvoie le nouvel état ou une erreur lisible
 - [x] Tests : chaque action en cas valide et invalide (`it.each`), chemin inconnu refusé, caractères de contrôle retirés des textes, l'état ne gagne jamais de clé inconnue
 - [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
