@@ -51,3 +51,18 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * Ce que les instruments 3D montrent déjà n'est pas dessiné une seconde fois sur les écrans :
+ * risque et verdict (cadran, forme, mot), jauges du camp, statut et silence du QG, voyant de
+ * la porte et compas du dernier raid. Leurs valeurs restent lues par la planche accessible.
+ */
+.cockpit3d__display .verdict__dial,
+.cockpit3d__display .verdict__shape,
+.cockpit3d__display .verdict__word,
+.cockpit3d__display .gauges,
+.cockpit3d__display .qg__lamps,
+.cockpit3d__display[data-panel='qg'] .dial,
+.cockpit3d__display .porte__instruments {
+  display: none;
+}
