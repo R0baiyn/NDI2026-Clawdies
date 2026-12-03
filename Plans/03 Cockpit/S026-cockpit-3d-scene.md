@@ -15,10 +15,10 @@ Sur grand écran, Namib 121 est une **vraie scène 3D vue depuis le siège du pi
 - [x] `face.ts` : dessine un tracé `FaceMark[]` sur un canevas 2D (cadran imprimé : arcs, graduations, chiffres), contexte injecté pour le test
 - [x] `build.ts` : fabrique les objets three d'un `InstrumentSpec` (formes, matériaux mat, métal, verre, lumineux, face imprimée) et applique une `InstrumentPose` ; fabrique three injectée
 - [x] `rig.ts` (pur) : la caméra du pilote — regard qui suit la souris dans des limites, vue qui se penche vers un instrument ou un écran (`lookAt`), retour à la vue d'ensemble, amortissement ; immobile si mouvement réduit
-- [ ] `stage.ts` : `createStage: StageFactory` — rendu, lumières selon l'heure du ciel, cabine, instruments, visée du clic et du survol (curseur main, `onPress`), `highlight`, `onDisplayMove` (matrice CSS de chaque écran encastré), redimensionnement, boucle arrêtée onglet caché, `destroy` qui libère tout ; `null` sans WebGL
-- [ ] Le monde extérieur : les dunes, le ciel et les étoiles de S024 dans la même scène que la cabine (demander à l'orchestrateur le groupe réutilisable de S024 ; en attendant, un sol et un ciel simples)
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil avec une page de démonstration locale non committée
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `stage.ts` : `createStage: StageFactory` — rendu, lumières selon l'heure du ciel, cabine, instruments, visée du clic et du survol (curseur main, `onPress`), `highlight`, `onDisplayMove` (matrice CSS de chaque écran encastré), redimensionnement, boucle arrêtée onglet caché, `destroy` qui libère tout ; `null` sans WebGL
+- [x] Le monde extérieur : les dunes, le ciel et les étoiles de S024 dans la même scène que la cabine (demander à l'orchestrateur le groupe réutilisable de S024 ; en attendant, un sol et un ciel simples)
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil avec une page de démonstration locale non committée
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
