@@ -101,3 +101,13 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Score** (entier 0–100) : 60 % part du mur cassée + 20 % balles gardées (0 à 5 pertes) + 20 % régularité des renvois (1 − écart-type/moyenne des écarts entre renvois, 0 sous 3 renvois). Une partie sans rien casser ni perdre vaut donc 20.
 - **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
+
+## S009 — Écran Porte de sortie — 2026-12-03 22h45
+
+- **Fait** : `src/ui/screens/porte.ts` (id `porte`, order 30), `src/ui/silhouette.ts`, `src/ui/styles/porte.css` et leurs tests (26). Durée et mode en gros boutons `aria-pressed`, liste verte/rouge, phrase de blocage = première `reason` rouge de `checkGate`, mot pour mot. « Je sors » désactivé (`aria-describedby="porte-blocage"`) tant qu'une ligne est rouge ; départ `/sortie/depart`, retour `/sortie/retour`, tous deux par le store. En sortie, seul « Je suis rentré » reste.
+- **Silhouette** : SVG `aria-hidden` (la liste reste la source lisible), marquée `data-detail` (masquée en fatigue) ; un repère par équipement à son emplacement, conséquence du domaine coupée en deux lignes (`splitReason`).
+- **Identifiants de test** : `duree-{2h|demi-journee|4j}`, `mode-{pied|qrx16}`, `porte-ligne-{id}` (`data-ok`), `porte-blocage` (`data-blocked`), `porte-depart`, `porte-retour`, `porte-en-sortie`, `porte-message`.
+- **Pour la mascotte** : la racine de l'écran porte `data-blocked="true|false"` et `data-outing="true|false"` ; la ligne rouge se lit par `[data-ok="false"]`.
+- **Vérifié** : commande de l'en-tête (26 tests) ; `npm run check` vert (400 tests, 100 % lignes) ; app regardée en nuit (2 h et 4 jours, console sans erreur). Critère : `porte.test.ts` « bloque le départ avec la phrase du domaine ».
+- **Pas fait** : écrit sans sous-agents (deux petits fichiers liés). Avec `MISSION`, le foulard manque : le départ est toujours bloqué dans l'app.
+- **Plus tard** : pouvoir cocher un équipement pris (le paquetage est figé dans `MISSION`), sinon la démo ne montre jamais un départ accepté.

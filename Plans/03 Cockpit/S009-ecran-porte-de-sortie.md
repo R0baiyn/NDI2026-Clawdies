@@ -16,7 +16,7 @@
 - [x] `silhouette.ts` : silhouette de l'explorateur dessinée en SVG par le code, où chaque équipement pris ou manquant se voit à son emplacement ; un équipement manquant affiche sa conséquence chiffrée
 - [x] Tests du DOM : chaque combinaison durée et mode (`it.each`), départ bloqué avec la bonne phrase, départ accepté, silhouette cohérente avec la liste
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
