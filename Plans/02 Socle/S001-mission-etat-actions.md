@@ -16,7 +16,7 @@ Poser les trois fondations que tous les autres plans lisent : le scénario de la
 - [x] `actions.ts` : table `ACTIONS` (méthode, chemin avec paramètre, champ, clé d'état, valeurs permises ou bornes) pour : tâche faite ou défaite, valeur d'une tâche, acquittement d'alerte, départ et retour de sortie, message du QG (60 caractères au plus), SOS, score de réflexes, score de cartes
 - [x] `actions.ts` : `applyAction(state, request, now)` pure, qui interprète la table, met à jour le dernier signe de vie, et renvoie le nouvel état ou une erreur lisible
 - [x] Tests : chaque action en cas valide et invalide (`it.each`), chemin inconnu refusé, caractères de contrôle retirés des textes, l'état ne gagne jamais de clé inconnue
-- [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
+- [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin

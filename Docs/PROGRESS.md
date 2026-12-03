@@ -32,3 +32,13 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Fait** : `.claude/worktrees/` ignoré par ESLint, exclu de Vitest (en plus des exclusions par défaut) et ajouté à `.gitignore`.
 - **Juges** : rien d'affaibli, chaque worktree est vérifié dans son propre dossier et par la CI de sa PR, où ce dossier n'existe pas.
 - **Vérifié** : `npm run check` vert dans le dépôt principal avec 4 worktrees présents (2 fichiers de test, 6 tests, couverture 100 %).
+
+## S001 — Mission, état partagé et actions — 2026-12-03 22h40
+
+- **Fait** : `src/domain/mission.ts` (scénario jour 47/121, prévisions 24 h calculées sans hasard — sol 70 °C, air 47 °C à 14 h, orage max à 17 h —, paquetage, 7 tâches, jauges, robots, 3 alertes, trace GPS de 20 points), `state.ts` (`SharedState`, `initialState`, `isSharedState` à clés exactes), `actions.ts` (table `ACTIONS` en pures données, `applyAction`, `stripControlChars`).
+- **Clés de `SharedState`** : `tasksDone.<tâche>` (bool) · `taskValues.<tâche à valeur>` (entier|null) · `alertsAcknowledged.<alerte>` (bool) · `outing.{active, duration ''|2h|demi-journee|4j, mode ''|pied|qrx16, startedAt}` · `hqMessage` · `sos.{active, at}` · `vigilance.{reflexes, cards}` (0–100|null) · `lastSignOfLife`. Heures = millisecondes Unix passées par l'appelant.
+- **Tâches** : `citerne` (valeur L), `panneaux`, `toile`, `sol` (valeur °C), `qrx16` (valeur %), `ch2019`, `journal`. **Alertes** : `orage`, `serpent`, `chaleur`.
+- **Actions** (toutes `POST`) : `/taches/{id}/fait` · `/taches/{id}/defait` · `/taches/{id}/valeur` champ `valeur` 0–9999 (marque aussi la tâche faite) · `/alertes/{id}/acquitter` · `/sortie/depart` champs `duree`, `mode` · `/sortie/retour` · `/qg/message` champ `texte` ≤ 60 caractères, nettoyé · `/sos` · `/sos/annuler` · `/vigilance/reflexes` et `/vigilance/cartes` champ `score` 0–100. Entier accepté en texte de formulaire ou en nombre JSON. Toute requête valide met `lastSignOfLife` à `now`.
+- **Ajout hors liste** : `/sos/annuler`, sans quoi un SOS de démonstration ne se lève jamais.
+- **Vérifié** : `npx vitest run` des 3 fichiers (92 tests) ; `npm run check` vert, couverture 100 % lignes, 94 % branches. Critères : valeur hors liste blanche → état inchangé (test) ; aller-retour JSON de `initialState()` (test) ; clé d'état inconnue refusée (test avec table injectée).
+- **Pas fait** : rien de la logique métier (verdict, paquetage rouge, refus d'un départ pendant une sortie) : plans suivants.
