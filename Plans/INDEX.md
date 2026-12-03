@@ -24,7 +24,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [x] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
 - [x] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
 - [x] [S023](03%20Cockpit/S023-poste-de-pilotage-pc.md) Poste de pilotage PC : coque à panneaux inclinés, plus de téléphone dessiné 🧑
-- [ ] [S024](03%20Cockpit/S024-decor-3d-du-poste.md) Décor 3D du poste de pilotage : dunes, ciel, pare-brise 🧑
+- [x] [S024](03%20Cockpit/S024-decor-3d-du-poste.md) Décor 3D du poste de pilotage : dunes, ciel, pare-brise 🧑
 - [x] [S025](03%20Cockpit/S025-instruments-de-bord.md) Instruments de bord : cadrans, compas, voyants 🧑
 - [ ] [S026](03%20Cockpit/S026-cockpit-3d-scene.md) Cockpit 3D : scène, cabine, caméra 🧑
 - [x] [S027](03%20Cockpit/S027-cockpit-3d-instruments.md) Cockpit 3D : instruments réalistes 🧑

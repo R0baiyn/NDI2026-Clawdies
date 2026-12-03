@@ -82,7 +82,7 @@ describe('mountCockpit', () => {
     expect(query('main [data-testid="body-verdict"]')).not.toBeNull();
     expect(query('.cockpit__wing--left [data-panel="tache"]')).not.toBeNull();
     expect(query('.cockpit__wing--right [data-panel="porte"]')).not.toBeNull();
-    expect(query('.cockpit__wing--right [data-panel="qg"]')).not.toBeNull();
+    expect(query('.cockpit__wing--left [data-panel="qg"]')).not.toBeNull();
     expect(query('.cockpit__console [data-panel="carte"]')).not.toBeNull();
     expect(query('[data-testid="body-mission"]')).toBeNull();
   });
@@ -92,7 +92,7 @@ describe('mountCockpit', () => {
 
     const panels = [...document.querySelectorAll('[data-panel]')];
     const titles = panels.map((panel) => document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.textContent);
-    expect(titles).toEqual(['Écran tache', 'Écran verdict', 'Écran porte', 'Écran qg', 'Écran carte']);
+    expect(titles).toEqual(['Écran tache', 'Écran qg', 'Écran verdict', 'Écran carte', 'Écran porte']);
     expect(new Set(titles).size).toBe(titles.length);
     expect(document.querySelectorAll('h1')).toHaveLength(1);
     const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
@@ -175,8 +175,8 @@ describe('mountCockpit', () => {
     for (const name of SLOT_NAMES) expect(query(`.cockpit [data-slot="${name}"]`)?.childElementCount, name).toBe(0);
     expect(query('.cockpit')?.firstElementChild).toBe(query('[data-slot="scenery"]'));
     expect(query('[data-slot="scenery"]')?.getAttribute('aria-hidden')).toBe('true');
-    expect(query('.cockpit__console [data-slot="sos"]')).not.toBeNull();
-    expect(query('.cockpit__console [data-slot="mascot"]')).not.toBeNull();
+    expect(query('.cockpit__bar [data-slot="sos"]')).not.toBeNull();
+    expect(query('.cockpit__wing--right [data-slot="mascot"]')).not.toBeNull();
   });
 
   it('se démonte proprement : chaque instrument nettoyé une fois, ancre ignorée', async () => {
@@ -285,7 +285,7 @@ describe('poste de pilotage avec les vrais écrans', () => {
     const cockpit = mountCockpit({ root: document.body, context: context(), screens: discoverScreens(), ticker: noTicker });
     try {
       const panels = [...document.querySelectorAll('[data-panel]')];
-      expect(panels.map((panel) => panel.getAttribute('data-panel'))).toEqual(['tache', 'center', 'porte', 'qg', 'carte']);
+      expect(panels.map((panel) => panel.getAttribute('data-panel'))).toEqual(['tache', 'qg', 'center', 'carte', 'porte']);
       for (const panel of panels) expect(document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.textContent).not.toBe('');
       expect(centerTitle()).toBe('Verdict');
       const ids = [...document.querySelectorAll('[id]')].map((element) => element.id);
