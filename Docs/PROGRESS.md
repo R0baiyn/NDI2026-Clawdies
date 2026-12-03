@@ -65,3 +65,14 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : commande de l'en-tête (66 tests) ; `npm run check` vert, couverture 100 % lignes, 95 % branches. Critères : jauge basse → prochaine tâche (`tasks.test.ts`, « fait passer devant ») ; OK → RALENTI → SILENCE avec heure injectée (`vigilance.test.ts`).
 - **Pas fait** : écrit sans sous-agents (quatre petits modules liés). Aucune baisse des jauges avec le temps ; acquittement valable toute la journée (pas de remise à zéro).
 - **Plus tard** : jauges qui baissent au fil des heures, pour qu'une jauge basse apparaisse pendant la démonstration.
+
+## S006 — Risque, verdict de raid, porte de sortie — 2026-12-03 22h06
+
+- **Fait** : `src/domain/risk.ts`, `verdict.ts`, `gate.ts` et leurs tests (130 tests). Type d'entrée commun `OutingPlan = { duration, mode }` (types de `state.ts`) ; heure = entier 0–23 passé en paramètre.
+- **Signatures** : `assessRisks(mission, plan, hour): RiskAssessment[]` (`{ outcome, probability, factors: { label, weight }[] }`, dans l'ordre de `RISK_OUTCOMES` = `coup-de-chaleur`, `orage`, `panne-radio`, `rien`, somme 1) · `hazardProbability(assessments)` · `decideRaid(mission, plan, hour): { decision: PARTIR|ATTENDRE|RENTRER, risk, reasons (≤ 2), nextWindow: 0–23|null }` · `checkGate(mission, plan): { lines: { id, label, ok, reason }[], blocked }`.
+- **Modèle** : additif et explicable, chaque danger = somme de facteurs nommés (« Air à 47 °C », « Pas de foulard », « Radio à 18 % »…), plafonné à `MAX_HAZARD` 0,95 ; « rien » prend le reste. Prévisions lues sur les heures du raid (au plus 24).
+- **Seuils exportés** (`risk.ts`) : `WATER_LITRES_PER_DAY` 6, `RADIO_PERCENT_PER_DAY` 20, `BATTERY_PERCENT_PER_DAY` 15, `MULE_WATER_LITRES` 20 (QrX16), `BASE_RISK` 0,01, `HEAT_AIR_THRESHOLD` 35 °C × 0,012/°C, `HYDRATION_THRESHOLD` 80 %, `NO_SCARF_RISK` 0,05, `ON_FOOT_RISK` 0,03, manques eau/radio/batterie 0,3/0,4/0,2, `STORM_EXPOSURE` 0,3 ; `OUTING_HOURS`, `OUTING_LABELS`. (`verdict.ts`) : `GO_MAX_RISK` 0,3, `RETURN_MIN_RISK` 0,5, `MAX_REASONS` 2.
+- **Règle du verdict** : PARTIR si risque ≤ 0,3 ; RENTRER si ≥ 0,5 ou aucune heure favorable dans les 24 h ; sinon ATTENDRE. Le verdict ne lit pas la porte : l'écran montre les deux (un manque d'eau ou de radio fait de toute façon monter le risque).
+- **Scénario** : 2 h à pied à 14 h → ATTENDRE jusqu'à 18 h ; 4 jours → RENTRER (sans QrX16 : 6 L pour 24 L). Porte : foulard absent, donc départ bloqué tant que le foulard manque.
+- **Vérifié** : commande de l'en-tête (130 tests) ; `npm run check` vert, couverture 100 % lignes, 95,9 % branches ; test « Radio à 18 %. Insuffisant pour 4 jours. » → départ refusé.
+- **Pas fait** : rien hors plan.
