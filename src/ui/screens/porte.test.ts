@@ -6,7 +6,7 @@ import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore, StoreListener } from '../../store/store';
 import { isUiScreen } from '../screen';
-import { blockingReason, screen } from './porte';
+import { blockingReason, lastRaidCompass, screen } from './porte';
 
 const AT_14H = new Date(2026, 11, 3, 14, 5).getTime();
 /** Mission où tout est pris : le départ à pied pour 2 h est vert. */
@@ -136,5 +136,40 @@ describe('écran porte de sortie', () => {
     await store.send({ method: 'POST', path: '/sortie/depart', body: { duree: '2h', mode: 'pied' } });
 
     expect(root.dataset.outing).toBe('false');
+  });
+
+  it.each([
+    ['bloquée', MISSION, 'alert', 'Porte fermée'],
+    ['ouverte', PACKED, 'on', 'Porte ouverte'],
+  ])('un voyant dit la porte %s, en forme et en mot', (_name, mission, state, text) => {
+    const { get } = mount(mission);
+    const light = get('porte-voyant').querySelector('.lamp');
+
+    expect(light?.getAttribute('data-state')).toBe(state);
+    expect(light?.textContent).toBe(text);
+  });
+
+  it('le voyant suit le choix de durée', () => {
+    const { get, button } = mount(PACKED);
+    expect(get('porte-voyant').querySelector('.lamp')?.getAttribute('data-state')).toBe('on');
+
+    button('duree-4j').click();
+
+    expect(get('porte-voyant').querySelector('.lamp')?.getAttribute('data-state')).toBe('alert');
+  });
+
+  it('pose le compas du dernier raid, secondaire en mode fatigue', () => {
+    const { root } = mount();
+    const compassElement = root.querySelector('.compass');
+
+    expect(compassElement?.hasAttribute('data-detail')).toBe(true);
+    expect(compassElement?.querySelector('.compass__readout')?.textContent).toMatch(/^Cap \d+° est/);
+  });
+
+  it('n’affiche pas de compas sans trace GPS', () => {
+    expect(lastRaidCompass({ ...MISSION, gpsTrace: [] })).toBeNull();
+    const { root } = mount({ ...MISSION, gpsTrace: [] });
+
+    expect(root.querySelector('.compass')).toBeNull();
   });
 });

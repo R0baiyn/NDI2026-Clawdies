@@ -19,6 +19,10 @@
   --verdict-color: var(--color-danger);
 }
 
+.verdict__dial {
+  max-width: 16rem;
+}
+
 .verdict__shape {
   margin: 0;
   font-size: var(--text-xxl);

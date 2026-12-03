@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { MISSION } from '../../domain/mission';
+import { decideRaid, GO_MAX_RISK, RETURN_MIN_RISK } from '../../domain/verdict';
 import { initialState } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import { isUiScreen } from '../screen';
-import { DECISION_SHAPES, screen, windowText } from './verdict';
+import { DECISION_SHAPES, riskDial, screen, windowText } from './verdict';
 
 const NBSP = String.fromCodePoint(0xa0);
 /** Heure du Namib (UTC+2) au 3 décembre 2026. */
@@ -40,6 +41,33 @@ describe('écran verdict', () => {
     expect(root.querySelector('.verdict__shape')?.textContent).toBe(DECISION_SHAPES[decision as 'PARTIR']);
     expect(root.querySelectorAll('[data-testid="verdict-reasons"] li').length).toBeLessThanOrEqual(2);
     if (window) expect(text(root, 'verdict-window')).toBe(window);
+  });
+
+  it.each([
+    { hour: 18, outing: {}, tone: 'ok', word: 'faible' },
+    { hour: 14, outing: { duration: '4j' as const }, tone: 'danger', word: 'élevé' },
+  ])('le cadran de risque suit le verdict ($word) et nomme sa zone', ({ hour, outing, tone, word }) => {
+    const root = mount(hour, outing);
+    const meter = root.querySelector('[role="meter"]');
+    const risk = decideRaid(
+      MISSION,
+      { duration: outing.duration ?? '2h', mode: 'pied' },
+      hour,
+    ).risk;
+
+    expect(meter?.getAttribute('aria-label')).toBe('Risque d’incident');
+    expect(meter?.getAttribute('aria-valuenow')).toBe(String(risk));
+    expect(meter?.getAttribute('data-tone')).toBe(tone);
+    expect(meter?.querySelector('.dial__word')?.textContent).toBe(word);
+    expect(meter?.getAttribute('aria-valuetext')).toContain(word);
+  });
+
+  it('le cadran garde les paliers du verdict', () => {
+    const zones = [...riskDial(0.4).querySelectorAll('.dial__zone')];
+
+    expect(zones).toHaveLength(3);
+    expect(riskDial(GO_MAX_RISK).dataset.tone).toBe('ok');
+    expect(riskDial(RETURN_MIN_RISK).dataset.tone).toBe('danger');
   });
 
   it('donne une forme différente à chaque verdict', () => {
