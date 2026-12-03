@@ -26,12 +26,15 @@ export const HOME_SCREEN_ID = 'verdict';
 
 export type PanelZone = 'left' | 'right' | 'console';
 
-/** Instruments permanents hors du centre, dans l'ordre de lecture (et de tabulation). */
+/**
+ * Instruments permanents hors du centre, dans l'ordre de lecture (et de tabulation) : colonne de
+ * gauche, console sous le verdict, colonne de droite (la porte, la plus haute, a toute la hauteur).
+ */
 export const PANELS: readonly { readonly id: string; readonly zone: PanelZone }[] = [
   { id: 'tache', zone: 'left' },
-  { id: 'porte', zone: 'right' },
-  { id: 'qg', zone: 'right' },
+  { id: 'qg', zone: 'left' },
   { id: 'carte', zone: 'console' },
+  { id: 'porte', zone: 'right' },
 ];
 
 export const panelTitleId = (id: string): string => `panel-${id}-title`;
@@ -84,11 +87,12 @@ export function mountCockpit({ root, context, screens: unsorted = discoverScreen
         { class: 'cockpit__bar' },
         statusBar.element,
         h('nav', { class: 'cockpit__commands', 'aria-label': 'Commandes' }, h('ul', {}, ...nav.items)),
+        slots.sos,
       ),
       h('div', { class: 'cockpit__wing cockpit__wing--left' }, ...zone('left')),
       view.main,
-      h('div', { class: 'cockpit__wing cockpit__wing--right' }, ...zone('right')),
-      h('div', { class: 'cockpit__console' }, slots.mascot, ...zone('console'), slots.sos),
+      h('div', { class: 'cockpit__console' }, ...zone('console')),
+      h('div', { class: 'cockpit__wing cockpit__wing--right' }, ...zone('right'), slots.mascot),
       slots.alert,
     ),
   );
