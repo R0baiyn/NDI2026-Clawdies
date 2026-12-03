@@ -1,0 +1,129 @@
+/* Alerte plein écran et bouton SOS : les deux gestes d'urgence. */
+.alert {
+  --alert-color: var(--color-danger);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-5);
+  border: 6px solid var(--alert-color);
+  text-align: center;
+}
+
+.alert--chaleur {
+  --alert-color: var(--color-warn);
+}
+
+.alert__sign {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  margin: 0;
+  border: 4px solid var(--alert-color);
+  border-radius: 50%;
+  color: var(--alert-color);
+  font-family: var(--font-instrument);
+  font-size: var(--text-xxl);
+  font-weight: 700;
+}
+
+.alert__title {
+  margin: 0;
+  font-family: var(--font-instrument);
+  font-size: var(--text-xl);
+}
+
+.alert__source {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.alert__action,
+.sos__button {
+  min-width: 12rem;
+  min-height: calc(var(--target-min) * 1.5);
+  padding: 0 var(--space-5);
+  border: 0;
+  background: var(--color-danger);
+  color: var(--color-bg);
+  font-family: var(--font-instrument);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  cursor: pointer;
+}
+
+/* Une animation sobre par alerte : éclair pour l'orage, glissement pour le serpent, pulsation pour la chaleur. */
+.alert--orage .alert__sign {
+  animation: alert-flash 1.6s steps(2, jump-none) infinite;
+}
+
+.alert--serpent .alert__sign {
+  animation: alert-slither 1.2s ease-in-out infinite alternate;
+}
+
+.alert--chaleur .alert__sign {
+  animation: alert-pulse 2s ease-in-out infinite;
+}
+
+@keyframes alert-flash {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes alert-slither {
+  from {
+    transform: translateX(-0.5rem);
+  }
+  to {
+    transform: translateX(0.5rem);
+  }
+}
+
+@keyframes alert-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert .alert__sign {
+    animation: none;
+  }
+}
+
+.sos {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+  max-width: 16rem;
+}
+
+.sos__button {
+  min-width: var(--target-min);
+  padding: 0 var(--space-4);
+  border-radius: calc(var(--target-min) * 0.75);
+}
+
+.sos__secondary {
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  border: var(--rule-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sos__status,
+.sos__return {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--rule);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  text-align: right;
+}
