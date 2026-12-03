@@ -1,6 +1,6 @@
 /**
  * Types du seul sous-ensemble de `three` utilisé par la carte (`map/scene.ts`) et le décor du poste
- * de pilotage (`cockpit/scenery.ts`) : le paquet ne fournit pas ses types et `@types/three`
+ * de pilotage (`cockpit/scenery.ts`, `cockpit3d/`) : le paquet ne fournit pas ses types et `@types/three`
  * serait une dépendance de plus (D-025).
  */
 declare module 'three' {
@@ -30,8 +30,46 @@ declare module 'three' {
       y: number;
       z: number;
     };
+    readonly scale: { set(x: number, y: number, z: number): void };
+    readonly matrixWorld: Matrix4;
+    parent: Object3D | null;
+    userData: Record<string, unknown>;
     add(...objects: Object3D[]): this;
+    remove(...objects: Object3D[]): this;
     lookAt(x: number, y: number, z: number): void;
+    updateMatrixWorld(force?: boolean): void;
+    getWorldPosition(target: Vector3): Vector3;
+  }
+
+  export class Group extends Object3D {}
+
+  export class Matrix4 {}
+
+  export class Vector2 {
+    constructor(x?: number, y?: number);
+    x: number;
+    y: number;
+    set(x: number, y: number): this;
+  }
+
+  export class Vector3 {
+    constructor(x?: number, y?: number, z?: number);
+    x: number;
+    y: number;
+    z: number;
+    set(x: number, y: number, z: number): this;
+    applyMatrix4(matrix: Matrix4): this;
+    project(camera: PerspectiveCamera): this;
+  }
+
+  export interface Intersection {
+    readonly object: Object3D;
+    readonly distance: number;
+  }
+
+  export class Raycaster {
+    setFromCamera(coords: Vector2, camera: PerspectiveCamera): void;
+    intersectObjects(objects: Object3D[], recursive?: boolean): Intersection[];
   }
 
   export class Fog {
@@ -47,6 +85,9 @@ declare module 'three' {
   export class PerspectiveCamera extends Object3D {
     constructor(fov: number, aspect: number, near: number, far: number);
     aspect: number;
+    fov: number;
+    readonly matrixWorldInverse: Matrix4;
+    readonly projectionMatrix: Matrix4;
     updateProjectionMatrix(): void;
   }
 
@@ -65,6 +106,7 @@ declare module 'three' {
     getAttribute(name: string): BufferAttribute | undefined;
     setIndex(indices: readonly number[]): this;
     computeVertexNormals(): void;
+    rotateX(angle: number): this;
     dispose(): void;
   }
 
@@ -75,6 +117,38 @@ declare module 'three' {
   export class BoxGeometry extends BufferGeometry {
     constructor(width: number, height: number, depth: number);
   }
+
+  export class CylinderGeometry extends BufferGeometry {
+    constructor(radiusTop: number, radiusBottom: number, height: number, radialSegments: number);
+  }
+
+  export class ConeGeometry extends BufferGeometry {
+    constructor(radius: number, height: number, radialSegments: number);
+  }
+
+  export class CircleGeometry extends BufferGeometry {
+    constructor(radius: number, segments: number);
+  }
+
+  export class LatheGeometry extends BufferGeometry {
+    constructor(points: Vector2[], segments: number);
+  }
+
+  export class PlaneGeometry extends BufferGeometry {
+    constructor(width: number, height: number);
+  }
+
+  export class Texture {
+    colorSpace: string;
+    needsUpdate: boolean;
+    dispose(): void;
+  }
+
+  export class CanvasTexture extends Texture {
+    constructor(canvas: HTMLCanvasElement);
+  }
+
+  export const SRGBColorSpace: string;
 
   export const BackSide: number;
 
@@ -94,6 +168,7 @@ declare module 'three' {
 
   export class Material {
     opacity: number;
+    transparent: boolean;
     dispose(): void;
   }
 
@@ -111,14 +186,34 @@ declare module 'three' {
     constructor(parameters: MaterialParameters);
   }
 
+  export class MeshStandardMaterial extends Material {
+    constructor(parameters: MaterialParameters & { roughness?: number; metalness?: number });
+    readonly color: Color;
+    readonly emissive: Color;
+    emissiveIntensity: number;
+    map: Texture | null;
+    emissiveMap: Texture | null;
+  }
+
+  export class ShaderMaterial extends Material {
+    constructor(
+      parameters: MaterialParameters & {
+        uniforms: Record<string, { value: unknown }>;
+        vertexShader: string;
+        fragmentShader: string;
+      },
+    );
+    readonly uniforms: Record<string, { value: unknown }>;
+  }
+
   export class PointsMaterial extends Material {
     constructor(parameters: MaterialParameters);
   }
 
   export class Mesh extends Object3D {
-    constructor(geometry: BufferGeometry, material: Material);
+    constructor(geometry: BufferGeometry, material: Material | Material[]);
     readonly geometry: BufferGeometry;
-    readonly material: Material;
+    readonly material: Material | Material[];
   }
 
   export class Points extends Object3D {
@@ -144,6 +239,11 @@ declare module 'three' {
 
   export class DirectionalLight extends Light {
     constructor(color: Color, intensity: number);
+  }
+
+  export class HemisphereLight extends Light {
+    constructor(sky: Color, ground: Color, intensity: number);
+    readonly groundColor: Color;
   }
 
   export class WebGLRenderer {
