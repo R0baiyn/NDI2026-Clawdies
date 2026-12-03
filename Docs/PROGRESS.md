@@ -257,14 +257,16 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Pas fait** : pas de test serveur dédié (`server/server.test.ts` appartient à S022) ; pas de sons ; palette non redessinée.
 - **Plus tard** : neuf onglets défilent, un menu ou des pictogrammes seraient plus lisibles (🧑 Dimitri) ; `ErrorDocument` Apache → `introuvable/`.
 
-## S024 — Décor 3D du poste de pilotage — 2026-12-04 00h20 (branchement en attente de S023)
+## S024 — Décor 3D du poste de pilotage — 2026-12-04 00h20
 
 - **Fait** : `src/ui/cockpit/sky.ts` (ciel pur selon l'heure : hauteur du soleil, palettes jour/crépuscule/nuit mélangées par hauteur, lumière, étoiles, brume) ; `src/ui/cockpit/scenery.ts` (dunes de `terrain.ts` à échelle verticale 0,65, dôme dégradé, soleil, 450 étoiles `seededRng(2026)`, montants du pare-brise collés à la caméra, roulis lent) ; `src/ui/styles/scenery.css` ; `three.d.ts` étendu (D-025).
 - **Signature** : `mountScenery(host, { hour: () => number, motion?: 0..1, createRenderer?, loop?, reducedMotion? }) => () => void` (nettoyage). `host` doit être positionné et dimensionné par la coque (le canevas `.scenery` est `position: absolute; inset: 0`, `aria-hidden`, `pointer-events: none`). Le CSS est importé par `scenery.ts` : il arrive avec le morceau chargé à la demande.
 - **Comportement** : ≈ 30 images/s au plus ; boucle arrêtée onglet caché ; une image fixe sans mouvement (`prefers-reduced-motion`), repeinte au retour de l'onglet et au redimensionnement ; rien monté (aucune erreur) si WebGL manque ; emplacement de taille 0 : aucun dessin.
 - **Réglable** : `hour` (lue à chaque image, ciel recalculé à la minute) ; `motion` ; palettes dans `sky.ts` (`PALETTE_STOPS`), `SUN_ARC` ; relief `DUNE_RELIEF`, `EYE_HEIGHT`, `LOOK_RISE`, brouillard `FOG_*` dans `scenery.ts`.
 - **Vérifié** : `npx vitest run src/ui/cockpit` (32 tests : ciel ≠ midi/crépuscule/minuit et reproductible ; fabrique factice : image fixe, boucle arrêtée caché, tout libéré, rien sans WebGL) ; `npm run check` vert (1454 tests, scenery.ts 192/192 lignes) ; rendu regardé dans le navigateur à 12 h 30, 18 h 42 (soleil couchant) et 0 h 30 (étoiles), console sans erreur.
-- **Pas fait** : branchement dans `src/main.ts` et contrôle du morceau dans `dist/` (S023 pas encore fusionné, nom de l'emplacement `scenery` inconnu) ; poids du morceau à mesurer à ce moment (`three` est déjà partagé avec `scene-*.js`, 534 kB).
+- **Branché** : `src/main.ts`, `mountSceneryLater(slots.scenery)` dans `decorate`, seulement si `layout === 'cockpit'`, par `import()` ; le nettoyage est valable avant la fin du chargement ; `mountScenery` rend aussi le contexte WebGL (`WEBGL_lose_context`).
+- **Poids** (`npm run build`) : entrée 78,6 kB (30,3 gzip), sans `three` ; `scenery-*.js` 6,7 kB (3,2 gzip) + `scenery-*.css` 0,1 kB ; `three` reste dans `scene-*.js` 537 kB (132 gzip), partagé avec la carte ; `app.html` ne précharge rien. À 375×812 : aucun canevas, aucun fichier `scen*`/`three` chargé. À 1440×900 : décor derrière les panneaux, ciel jour (12 h 30) et nuit (0 h 12) vus.
+- **Pas fait** : rien de bloquant.
 - **Plus tard** : 🧑 avis de Dimitri sur le rendu (pointes des dunes, épaisseur des montants, position du soleil) ; densité de pixels non plafonnée (`webglRenderer`, S019) : à plafonner à 2 si un 4K rame.
 
 ## S025 — Instruments de bord : cadrans, compas, voyants — 2026-12-04 00h10

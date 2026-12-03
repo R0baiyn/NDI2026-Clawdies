@@ -16,8 +16,8 @@ Derrière les instruments du poste de pilotage (S023, D-030), le Namib en 3D vu 
 - [x] `mountScenery(host, options)` rend un nettoyage : boucle d'animation arrêtée quand l'onglet est caché, une seule image fixe si `prefers-reduced-motion`, redimensionnement suivi, tout libéré au nettoyage
 - [x] Sans WebGL : aucune erreur, on laisse le repli CSS de l'emplacement
 - [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur, de jour et de nuit
-- [ ] Quand S023 est sur `main` : fusionner `origin/main`, brancher `mountScenery` sur l'emplacement `scenery` dans `src/main.ts` par un import dynamique (le téléphone ne charge rien), revérifier
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Quand S023 est sur `main` : fusionner `origin/main`, brancher `mountScenery` sur l'emplacement `scenery` dans `src/main.ts` par un import dynamique (le téléphone ne charge rien), revérifier
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
