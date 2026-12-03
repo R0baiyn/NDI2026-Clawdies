@@ -43,7 +43,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 07 Casse-site
 
 - [x] [S017](07%20Casse-site/S017-casse-briques-moteur.md) Test de réflexes : le moteur du casse-briques
-- [ ] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
+- [x] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
 
 ## 08 Finitions
 
