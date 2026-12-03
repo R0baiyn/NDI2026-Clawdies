@@ -133,4 +133,9 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Constaté sur le vrai Apache** (PHP 8.5.4, Apache 2.4.67) : (1) `etat/etat.json` → 403 ✔ ; (2) chemin sans `/` final → **301 HTML** vers le chemin avec `/` ; `POST` sans `-X` suivi par `-L` redevient `GET` (« Méthode non permise »), `--post301` le garde ; (3) chemin inconnu → **404 HTML d'Apache** (`text/html`), pas le 404 texte du routeur ; (4) racine 0,1 s, 80 colonnes, sans `<`. Le routeur tourne sous le compte `paped`.
 - **Vérifié** : `curl.exe -sL --max-time 10 <adresse>` (nom, propos, commandes, sans `<`) ; `npm run e2e` contre le site en ligne (3 fichiers, 8 tests) ; `npm test` vert sans `SITE_URL` ; `npm run check` vert.
 - **Pas fait** : 404 HTML d'Apache non corrigé (`server/` figé, plan dédié) ; pas testé depuis un autre réseau que celui de la machine de dev.
-- **Plus tard** : (a) un `.htaccess` à la racine (`ErrorDocument 404 "…"` texte, `DirectorySlash Off` à sonder : une directive refusée donne une 500 sur tout le site) ; (b) S004 : `http-store.ts` doit appeler `api/etat/` et les actions avec `/` final, sinon ses `POST` seront redirigés en `GET` ; (c) S011 ajoute ses flux dans `tests/e2e/`.
+- **Plus tard** : (a) un `.htaccess` à la racine (`ErrorDocument 404 "…"` texte, `DirectorySlash Off` à sonder : une directive refusée donne une 500 sur tout le site) ; (b) fait depuis par S004 (`/` final dans `http-store.ts`) ; (c) S011 ajoute ses flux dans `tests/e2e/`.
+
+## S004 (suite) — `/` final sur les appels au serveur — 2026-12-03 22h55
+
+- **Fait** : `http-store.ts` lit `api/etat/` et envoie les actions à `./<chemin>/` (`actionUrl`, un seul `/` final, relatif) ; sans cela Apache redirige et un `POST` devient un `GET` (D-021). `src/main.test.ts` attendait l'ancienne adresse : mis à jour.
+- **Vérifié** : tests de régression qui échouent sur l'ancien code ; `npm run check` vert (606 tests, 100 % lignes) ; contre `php -S 127.0.0.1:8080 -t dist` après `npm run build` : `GET api/etat/` et `POST taches/citerne/fait/` répondent en JSON (le serveur PHP intégré ne redirige pas : la redirection Apache reste à voir sur l'IUT, S003).
