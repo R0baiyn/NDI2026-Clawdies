@@ -30,6 +30,11 @@ export function paint(text: string, color: Color): string {
   return `${ESC}[${COLORS[color]}m${text}${RESET}`;
 }
 
+/** `text` sans ses codes ANSI de style. */
+export function unstyled(text: string): string {
+  return text.replaceAll(ANSI, '');
+}
+
 /** Nombre de colonnes occupées, codes ANSI exclus. */
 export function visibleWidth(text: string): number {
   return [...text.replaceAll(ANSI, '')].length;

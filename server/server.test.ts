@@ -16,6 +16,10 @@ import { applyAction } from '../src/domain/actions';
 import { initialState, type SharedState } from '../src/domain/state';
 import { buildBundle, writeSite, type TermBundle } from '../src/term/bundle';
 import { TERM_WIDTH, visibleWidth } from '../src/term/layout';
+import { screen as porte } from '../src/term/screens/porte';
+import { screen as statut } from '../src/term/screens/statut';
+import { screen as taches } from '../src/term/screens/taches';
+import { screen as verdict } from '../src/term/screens/verdict';
 import { BASE_ADDRESS, CLEAR, renderScreen, type TermScreen } from '../src/term/segments';
 
 const PHP = process.env.PHP_BIN ?? 'php';
@@ -146,6 +150,9 @@ const toBody = (raw: string): Record<string, unknown> =>
 
 const linesOf = (text: string) => text.split(CLEAR).join('\n').split('\n');
 
+/** Écrans du cockpit (S011), servis à côté de l'écran d'essai. */
+const COCKPIT: readonly TermScreen[] = [verdict, porte, taches, statut];
+
 describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
   let root = '';
   let site = '';
@@ -168,7 +175,7 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     site = join(root, 'site');
     mkdirSync(site);
     writeFileSync(join(site, 'index.html'), APP_HTML);
-    bundle = buildBundle([FIXTURE]);
+    bundle = buildBundle([FIXTURE, ...COCKPIT]);
     writeSite(site, import.meta.dirname, bundle);
     const port = await freePort();
     base = `http://127.0.0.1:${port}/`;
@@ -322,6 +329,36 @@ describe.skipIf(!hasPhp && !process.env.REQUIRE_PHP)('serveur PHP', () => {
     expect(response.status).toBe(status);
     expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
     expect(await response.text()).toBe(text);
+  });
+
+  it.each(COCKPIT.map((screen) => [screen.path, screen] as const))(
+    'sert l’écran %s en texte, en moins de 10 s, identique au TypeScript',
+    async (path, screen) => {
+      const started = performance.now();
+      const response = await get(`${path.slice(1)}/`);
+      const body = await response.text();
+
+      expect(performance.now() - started).toBeLessThan(10_000);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+      expect(body).toBe(renderScreen(screen, initialState(), { now: Date.now(), base }));
+      expect(body).toContain(`B=${base}
+`);
+      for (const line of linesOf(body)) expect(visibleWidth(line)).toBeLessThanOrEqual(TERM_WIDTH);
+    },
+  );
+
+  it('curl -d fait=1 sur taches/<id>/fait/ change l’écran taches et api/etat', async () => {
+    expect(await (await get('taches/')).text()).toContain('[ ] Panneaux solaires');
+
+    const response = await post('taches/panneaux/fait/', 'fait=1');
+    expect(response.status).toBe(200);
+
+    const state = await readState();
+    expect(state.tasksDone.panneaux).toBe(true);
+    const screen = await (await get('taches/')).text();
+    expect(screen).toBe(renderScreen(taches, state, { now: state.lastSignOfLife ?? 0, base }));
+    expect(screen).toMatch(/\[x\].* Panneaux solaires +\S*fait/);
   });
 
   it('protège etat/ de la lecture directe chez Apache', () => {
