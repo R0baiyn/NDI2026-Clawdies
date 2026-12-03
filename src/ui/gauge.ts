@@ -1,6 +1,7 @@
 /** Jauges du camp (énergie, eau, abri) : composant accessible, une jauge basse est annoncée. */
-import { GAUGE_IDS, lowGauges, type GaugeId } from '../domain/camp';
+import { GAUGE_FULL, GAUGE_IDS, GAUGE_LOW_THRESHOLD, lowGauges, type GaugeId } from '../domain/camp';
 import type { CampGauges } from '../domain/mission';
+import { dial, type DialZone } from './instruments/dial';
 import { h } from './screen';
 
 export const GAUGE_LABELS: Readonly<Record<GaugeId, string>> = {
@@ -9,26 +10,25 @@ export const GAUGE_LABELS: Readonly<Record<GaugeId, string>> = {
   shelter: 'Abri',
 };
 
-/** Une jauge : rôle `meter`, valeur de 0 à 100, libellé lisible. */
+const GAUGE_ZONES: readonly DialZone[] = [
+  { from: 0, to: GAUGE_LOW_THRESHOLD, tone: 'danger', word: 'bas' },
+  { from: GAUGE_LOW_THRESHOLD, to: GAUGE_FULL, tone: 'ok', word: '' },
+];
+
+/** Une jauge : petit cadran de rôle `meter`, valeur de 0 à 100, libellé lisible. */
 export function gauge(label: string, value: number, low: boolean): HTMLElement {
-  const bar = h('span', { class: 'gauge__bar', 'aria-hidden': 'true' });
-  bar.style.setProperty('--level', `${value}%`);
-  return h(
-    'div',
-    {
-      class: 'gauge',
-      role: 'meter',
-      'aria-label': label,
-      'aria-valuemin': '0',
-      'aria-valuemax': '100',
-      'aria-valuenow': String(value),
-      'aria-valuetext': `${value} %${low ? ', bas' : ''}`,
-      'data-low': String(low),
-    },
-    h('span', { class: 'gauge__label label' }, label),
-    h('span', { class: 'gauge__value readout' }, `${value} %`),
-    bar,
-  );
+  const element = dial({
+    label,
+    value,
+    min: 0,
+    max: GAUGE_FULL,
+    zones: GAUGE_ZONES,
+    format: (current) => `${current} %`,
+    compact: true,
+    className: 'gauge',
+  });
+  element.dataset.low = String(low);
+  return element;
 }
 
 /** Les trois jauges du camp, suivies d'une annonce (`role="status"`) des jauges basses. */

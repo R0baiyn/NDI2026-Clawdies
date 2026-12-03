@@ -5,7 +5,9 @@
 import type { GeoPoint } from '../../domain/mission';
 import type { SharedState } from '../../domain/state';
 import { localHour, taskResult } from '../../domain/tasks';
-import { hqReport } from '../../domain/vigilance';
+import { hqReport, SILENCE_AFTER_MS, SLOW_AFTER_MS, type HqStatus } from '../../domain/vigilance';
+import { dial, type DialZone } from '../instruments/dial';
+import { lamp } from '../instruments/lamp';
 import { h, type UiScreen } from '../screen';
 import '../styles/tache.css';
 
@@ -26,6 +28,37 @@ export function formatTime(at: number | null): string {
 const row = (label: string, value: string, testId: string): HTMLElement =>
   h('div', { class: 'facts__item' }, h('dt', { class: 'label' }, label), h('dd', { class: 'readout', 'data-testid': testId }, value));
 
+const MINUTE_MS = 60_000;
+const STATUSES: readonly HqStatus[] = ['OK', 'RALENTI', 'SILENCE'];
+const STATUS_LABELS: Readonly<Record<HqStatus, string>> = { OK: 'OK', RALENTI: 'Ralenti', SILENCE: 'Silence' };
+
+/** Cadran du silence : ses paliers sont ceux de `hqReport` (RALENTI dès 30 min, SILENCE dès 2 h). */
+const SILENCE_MAX_MIN = (SILENCE_AFTER_MS * 1.5) / MINUTE_MS;
+const SILENCE_ZONES: readonly DialZone[] = [
+  { from: 0, to: SLOW_AFTER_MS / MINUTE_MS, tone: 'ok', word: 'liaison normale' },
+  { from: SLOW_AFTER_MS / MINUTE_MS, to: SILENCE_AFTER_MS / MINUTE_MS, tone: 'warn', word: 'ralenti' },
+  { from: SILENCE_AFTER_MS / MINUTE_MS, to: SILENCE_MAX_MIN, tone: 'danger', word: 'silence' },
+];
+
+/** Un voyant par statut : seul le statut courant est allumé (vert si OK, alerte sinon). */
+export function statusLamps(status: HqStatus): HTMLElement[] {
+  const lit = status === 'OK' ? 'on' : 'alert';
+  return STATUSES.map((id) => lamp(STATUS_LABELS[id], id === status ? lit : 'off'));
+}
+
+/** Cadran du temps écoulé sans signe de vie, ou `null` si aucun signe n'a jamais été reçu. */
+export function silenceDial(silentForMs: number | null): HTMLElement | null {
+  if (silentForMs === null) return null;
+  return dial({
+    label: 'Sans signe de vie',
+    value: Math.floor(silentForMs / MINUTE_MS),
+    min: 0,
+    max: SILENCE_MAX_MIN,
+    zones: SILENCE_ZONES,
+    format: (minutes) => `${minutes} min`,
+  });
+}
+
 export const screen: UiScreen = {
   id: 'qg',
   label: 'Statut QG',
@@ -43,6 +76,8 @@ export const screen: UiScreen = {
           { class: 'qg__status', 'data-status': report.status, 'data-testid': 'hq-status', role: 'status' },
           report.status,
         ),
+        h('div', { class: 'qg__lamps', 'data-testid': 'hq-lamps' }, ...statusLamps(report.status)),
+        silenceDial(report.silentForMs) ?? '',
         h('ul', { class: 'qg__reasons', 'data-detail': '' }, ...report.reasons.map((reason) => h('li', {}, reason))),
         h(
           'dl',

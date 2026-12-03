@@ -11,13 +11,13 @@ Les écrans permanents du poste de pilotage (D-030) ressemblent à de vrais inst
 `AGENTS.md` ; D-030 dans `Docs/DECISIONS.md` ; `src/ui/gauge.ts`, `src/ui/screens/verdict.ts`, `porte.ts`, `tache.ts`, `qg.ts` et leurs tests ; `src/ui/styles/tokens.css` ; l'entrée PROGRESS de S020.
 
 ## Étapes
-- [ ] `instruments/dial.ts` : cadran à aiguille en SVG (valeur, bornes, zones verte, ocre et rouge), avec sa valeur en texte
-- [ ] `instruments/compass.ts` et `instruments/lamp.ts` : compas (cap et distance) et voyant d'état (allumé, éteint, alerte), toujours doublés d'un mot
-- [ ] Verdict : le risque sur le cadran, le verdict écrit en grand dessous
-- [ ] Porte de sortie, jauges du camp, statut QG : compas, jauges et voyants, seulement là où la donnée existe déjà dans le domaine
-- [ ] `instruments.css` : graduations, verre, lueur sobre tirés de `tokens.css` ; aiguilles animées sauf si `prefers-reduced-motion`
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur à 375×812
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `instruments/dial.ts` : cadran à aiguille en SVG (valeur, bornes, zones verte, ocre et rouge), avec sa valeur en texte
+- [x] `instruments/compass.ts` et `instruments/lamp.ts` : compas (cap et distance) et voyant d'état (allumé, éteint, alerte), toujours doublés d'un mot
+- [x] Verdict : le risque sur le cadran, le verdict écrit en grand dessous
+- [x] Porte de sortie, jauges du camp, statut QG : compas, jauges et voyants, seulement là où la donnée existe déjà dans le domaine
+- [x] `instruments.css` : graduations, verre, lueur sobre tirés de `tokens.css` ; aiguilles animées sauf si `prefers-reduced-motion`
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis à l'œil dans un navigateur à 375×812
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.

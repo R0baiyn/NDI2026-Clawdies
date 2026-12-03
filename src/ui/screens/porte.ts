@@ -3,8 +3,11 @@
  * et ne partir que si tout est vert. Les règles et les phrases viennent de `checkGate`.
  */
 import { checkGate, type GateCheck, type GateLine } from '../../domain/gate';
+import type { Mission } from '../../domain/mission';
 import { OUTING_LABELS, type OutingPlan } from '../../domain/risk';
 import { OUTING_DURATIONS, OUTING_MODES, type Outing, type OutingDuration, type OutingMode } from '../../domain/state';
+import { bearingTo, compass, farthestPoint } from '../instruments/compass';
+import { lamp } from '../instruments/lamp';
 import { h, type UiScreen } from '../screen';
 import { silhouette } from '../silhouette';
 import '../styles/porte.css';
@@ -64,6 +67,12 @@ function outingSummary(outing: Outing): string {
   return `Sortie en cours : ${OUTING_LABELS[outing.duration]}, ${MODE_LABELS[outing.mode].toLowerCase()}.`;
 }
 
+/** Compas du dernier raid : cap et distance du point le plus lointain de la trace GPS depuis le camp. */
+export function lastRaidCompass(mission: Mission): HTMLElement | null {
+  const far = farthestPoint(mission.camp.position, mission.gpsTrace);
+  return far ? compass('Dernier raid, point le plus loin', bearingTo(mission.camp.position, far)) : null;
+}
+
 export const screen: UiScreen = {
   id: 'porte',
   label: 'Porte de sortie',
@@ -77,6 +86,7 @@ export const screen: UiScreen = {
     const message = h('p', { class: 'porte__message', role: 'status', 'data-testid': 'porte-message' });
     const go = h('button', { type: 'button', class: 'porte__go', 'data-testid': 'porte-depart' }, 'Je sors');
     const back = h('button', { type: 'button', class: 'porte__go', 'data-testid': 'porte-retour' }, 'Je suis rentré');
+    const lights = h('div', { class: 'porte__lights', 'data-testid': 'porte-voyant' });
     const summary = h('p', { class: 'porte__summary readout', 'data-testid': 'porte-en-sortie' });
 
     const update = (): void => {
@@ -86,6 +96,9 @@ export const screen: UiScreen = {
       const reason = blockingReason(check);
       list.replaceChildren(...check.lines.map(gateItem));
       figure.replaceChildren(silhouette(check));
+      lights.replaceChildren(
+        check.blocked ? lamp('Porte', 'alert', 'fermée') : lamp('Porte', 'on', 'ouverte'),
+      );
       blocking.textContent = reason ?? 'Tout est vert : départ possible.';
       blocking.dataset.blocked = String(check.blocked);
       root.dataset.blocked = String(check.blocked);
@@ -135,7 +148,14 @@ export const screen: UiScreen = {
       else message.textContent = event.message;
     });
 
-    root.append(planning, away, message);
+    const raidCompass = lastRaidCompass(mission);
+    if (raidCompass) raidCompass.setAttribute('data-detail', '');
+    root.append(
+      h('section', { class: 'porte__instruments', 'aria-label': 'Instruments' }, lights, raidCompass ?? ''),
+      planning,
+      away,
+      message,
+    );
     update();
     show(store.getState().outing);
     return unsubscribe;

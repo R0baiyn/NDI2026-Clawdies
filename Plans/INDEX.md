@@ -25,7 +25,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [x] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG
 - [ ] [S023](03%20Cockpit/S023-poste-de-pilotage-pc.md) Poste de pilotage PC : coque à panneaux inclinés, plus de téléphone dessiné 🧑
 - [ ] [S024](03%20Cockpit/S024-decor-3d-du-poste.md) Décor 3D du poste de pilotage : dunes, ciel, pare-brise 🧑
-- [ ] [S025](03%20Cockpit/S025-instruments-de-bord.md) Instruments de bord : cadrans, compas, voyants 🧑
+- [x] [S025](03%20Cockpit/S025-instruments-de-bord.md) Instruments de bord : cadrans, compas, voyants 🧑
 
 ## 04 Terminal
 
