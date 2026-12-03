@@ -7,6 +7,7 @@
 import { intervalTicker, type Ticker } from '../store/http-store';
 import { chooseMode, MODE_LABELS } from './mode';
 import { h, isUiScreen, type ScreenContext, type UiScreen } from './screen';
+import { NOT_FOUND_TITLE, renderNotFound } from './screens/introuvable';
 
 /** Emplacements remplis par les plans suivants : bouton SOS, mascotte, alerte plein écran. */
 export const SLOT_NAMES = ['sos', 'mascot', 'alert'] as const;
@@ -15,7 +16,7 @@ export type SlotName = (typeof SLOT_NAMES)[number];
 /** Rafraîchissement de l'horloge et du mode. */
 export const CLOCK_TICK_MS = 30_000;
 export const APP_TITLE = 'Namib 121';
-export const NOT_FOUND_TITLE = 'Écran introuvable';
+export { NOT_FOUND_TITLE };
 
 export interface ShellOptions {
   /** Élément vidé puis rempli par la coque. */
@@ -87,9 +88,7 @@ export function mountShell({
 
   const showNotFound = (): void => {
     title.textContent = NOT_FOUND_TITLE;
-    body.append(h('p', {}, 'Cet écran n’existe pas.'));
-    const [home] = screens;
-    if (home) body.append(h('p', {}, h('a', { href: `#${home.id}` }, `Revenir à l’écran « ${home.label} »`)));
+    renderNotFound(body, screens[0]);
   };
 
   const render = (): void => {
@@ -99,8 +98,10 @@ export function mountShell({
     const id = location.hash.slice(1) || screens[0]?.id;
     const screen = screens.find((candidate) => candidate.id === id);
     for (const [linkId, link] of links) {
-      if (linkId === screen?.id) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
+      if (linkId === screen?.id) {
+        link.setAttribute('aria-current', 'page');
+        link.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      } else link.removeAttribute('aria-current');
     }
     if (screen) {
       title.textContent = screen.label;

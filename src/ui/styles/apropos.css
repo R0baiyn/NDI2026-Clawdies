@@ -1,0 +1,42 @@
+/* À propos : texte courant en sections, commandes dans des blocs qui se replient sans défiler. */
+.apropos__section {
+  margin: 0 0 var(--space-5);
+}
+
+.apropos__heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.apropos__section p,
+.apropos__section ul {
+  margin: 0 0 var(--space-2);
+}
+
+.apropos__challenges {
+  padding: 0;
+  list-style: none;
+}
+
+.apropos__challenges li {
+  padding: var(--space-3) 0;
+  border-top: var(--rule);
+}
+
+.apropos__challenge-name {
+  display: block;
+  font-weight: 700;
+}
+
+.apropos__commands {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  border: var(--rule);
+  background: var(--color-surface);
+  font-family: var(--font-readout);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
