@@ -55,6 +55,42 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Pas fait** : aucun test contre le vrai serveur PHP (S002/S003).
 - **Plus tard** : brancher le choix mémoire/HTTP au démarrage de l'app (S005) ; heure `Date.now()` côté mémoire seulement, le serveur fait foi en HTTP.
 
+## S007 — Tâches, jauges du camp, vigilance, alertes — 2026-12-03 22h05
+
+- **Fait** : quatre modules purs dans `src/domain/`, heure passée en millisecondes Unix, heure locale du Namib = UTC+2 (`localHour`).
+- **`camp.ts`** : `campGauges(state, base = MISSION.gauges)` (jauge remise à `GAUGE_FULL` = 100 quand sa tâche est faite ; l'eau suit le relevé `citerne` / `CISTERN_CAPACITY_L` = 200 L), `lowGauges`, `priorityTaskIds`. Seuil `GAUGE_LOW_THRESHOLD` = 60 ; `GAUGE_TASK` : énergie → `panneaux`, eau → `citerne`, abri → `toile`. Avec la mission (eau 58 %), la citerne est prioritaire dès le départ.
+- **`tasks.ts`** : `nextTask(state, gauges?)` → `{ task, reason: 'gauge' | 'order' }` ou `null` ; `overdueTasks(state, now)` d'après `TASK_DUE_HOUR` (citerne 8 h … journal 20 h) ; journal : `journalEntry(state, taskId, now)`, `taskResult`, `formatJournalEntry` → `09:05 Niveau de la citerne : 120 L`.
+- **`vigilance.ts`** : `hqReport(state, now)` → `{ status: 'OK'|'RALENTI'|'SILENCE', reasons, silentForMs }`. `SLOW_AFTER_MS` 30 min, `SILENCE_AFTER_MS` 2 h, `OVERDUE_SLOW_COUNT` 2, `SCORE_SLOW_THRESHOLD` 50. `needsReturnProposal(state, now)` : SILENCE, ou SOS sans signe de vie depuis `SOS_NO_REACTION_MS` (5 min) ; destinations `RETURN_DESTINATIONS` = `camp`, `helisurface`.
+- **`alerts.ts`** : `activeAlerts(state, now)`, `topAlert`, `acknowledgeRequest(id)` (requête à passer à `applyAction`). Identifiants et priorité `ALERT_PRIORITY` : `serpent` (19 h–22 h), `orage` (risque ≥ `STORM_RISK_THRESHOLD` 25 %, 16 h–18 h), `chaleur` (air ≥ `HEAT_AIR_TEMP_THRESHOLD` 42 °C, 12 h–16 h). Acquitter retire l'alerte et met à jour le signe de vie.
+- **Vérifié** : commande de l'en-tête (66 tests) ; `npm run check` vert, couverture 100 % lignes, 95 % branches. Critères : jauge basse → prochaine tâche (`tasks.test.ts`, « fait passer devant ») ; OK → RALENTI → SILENCE avec heure injectée (`vigilance.test.ts`).
+- **Pas fait** : écrit sans sous-agents (quatre petits modules liés). Aucune baisse des jauges avec le temps ; acquittement valable toute la journée (pas de remise à zéro).
+- **Plus tard** : jauges qui baissent au fil des heures, pour qu'une jauge basse apparaisse pendant la démonstration.
+
+## S006 — Risque, verdict de raid, porte de sortie — 2026-12-03 22h06
+
+- **Fait** : `src/domain/risk.ts`, `verdict.ts`, `gate.ts` et leurs tests (130 tests). Type d'entrée commun `OutingPlan = { duration, mode }` (types de `state.ts`) ; heure = entier 0–23 passé en paramètre.
+- **Signatures** : `assessRisks(mission, plan, hour): RiskAssessment[]` (`{ outcome, probability, factors: { label, weight }[] }`, dans l'ordre de `RISK_OUTCOMES` = `coup-de-chaleur`, `orage`, `panne-radio`, `rien`, somme 1) · `hazardProbability(assessments)` · `decideRaid(mission, plan, hour): { decision: PARTIR|ATTENDRE|RENTRER, risk, reasons (≤ 2), nextWindow: 0–23|null }` · `checkGate(mission, plan): { lines: { id, label, ok, reason }[], blocked }`.
+- **Modèle** : additif et explicable, chaque danger = somme de facteurs nommés (« Air à 47 °C », « Pas de foulard », « Radio à 18 % »…), plafonné à `MAX_HAZARD` 0,95 ; « rien » prend le reste. Prévisions lues sur les heures du raid (au plus 24).
+- **Seuils exportés** (`risk.ts`) : `WATER_LITRES_PER_DAY` 6, `RADIO_PERCENT_PER_DAY` 20, `BATTERY_PERCENT_PER_DAY` 15, `MULE_WATER_LITRES` 20 (QrX16), `BASE_RISK` 0,01, `HEAT_AIR_THRESHOLD` 35 °C × 0,012/°C, `HYDRATION_THRESHOLD` 80 %, `NO_SCARF_RISK` 0,05, `ON_FOOT_RISK` 0,03, manques eau/radio/batterie 0,3/0,4/0,2, `STORM_EXPOSURE` 0,3 ; `OUTING_HOURS`, `OUTING_LABELS`. (`verdict.ts`) : `GO_MAX_RISK` 0,3, `RETURN_MIN_RISK` 0,5, `MAX_REASONS` 2.
+- **Règle du verdict** : PARTIR si risque ≤ 0,3 ; RENTRER si ≥ 0,5 ou aucune heure favorable dans les 24 h ; sinon ATTENDRE. Le verdict ne lit pas la porte : l'écran montre les deux (un manque d'eau ou de radio fait de toute façon monter le risque).
+- **Scénario** : 2 h à pied à 14 h → ATTENDRE jusqu'à 18 h ; 4 jours → RENTRER (sans QrX16 : 6 L pour 24 L). Porte : foulard absent, donc départ bloqué tant que le foulard manque.
+- **Vérifié** : commande de l'en-tête (130 tests) ; `npm run check` vert, couverture 100 % lignes, 95,9 % branches ; test « Radio à 18 %. Insuffisant pour 4 jours. » → départ refusé.
+- **Pas fait** : rien hors plan.
+
+## S005 — Coque smartphone, jetons de design et tests du DOM — 2026-12-03 22h34
+
+- **Fait** : `src/ui/styles/` (`tokens.css`, `shell.css`, `mission.css`), `screen.ts`, `mode.ts`, `shell.ts`, `screens/mission.ts`, `src/main.ts`, `index.html` sémantique sans script en ligne.
+- **Contrat** : un fichier `src/ui/screens/x.ts` exporte `screen: UiScreen = { id, label, order, mount(root, context) }` ; `mount` renvoie son nettoyage. `context = { store, mission, rng, now }`. La coque l'affiche sous `#id`, met `label` en `<h1>`, trie par `order` puis `id`. Construire le DOM avec `h(tag, attributs, ...enfants)` de `screen.ts` (les textes deviennent des nœuds texte).
+- **Emplacements** : `mountShell(...).slots.sos | mascot | alert` (`[data-slot]`), vides et masqués tant qu'on n'y met rien ; `alert` couvre tout l'écran.
+- **Modes** : `<html data-mode="day|night|fatigue">` ; nuit de 19 h à 6 h, fatigue si un score de vigilance < `SCORE_SLOW_THRESHOLD` (50). En fatigue, tout élément marqué `data-detail` disparaît et les textes grossissent (`--scale`).
+- **Jetons** : `--color-{bg,surface,text,muted,rule,accent,on-accent,info,ok,warn,danger,focus}`, `--space-1…6`, `--text-xs…xxl`, `--font-instrument`, `--font-readout`, `--target-min` (44 px), `--rule`, `--rule-strong` ; classes `.label`, `.readout`. Aucune couleur en dur dans un écran.
+- **Store** : mémoire en `npm run dev` (pas de PHP), HTTP une fois construit (`import.meta.env.DEV`).
+- **Test du DOM** : première ligne `// @vitest-environment happy-dom` ; monter avec un `createMemoryStore`, une heure fixe (`new Date(2026, 11, 3, 14, 5)`), `rng: () => 0.5` ; changer d'écran avec `location.hash` puis attendre l'événement `hashchange` (voir `shell.test.ts`).
+- **Vérifié** : `npx vitest run src/ui src/main.test.ts` (48 tests) ; `npm run check` vert (374 tests, 100 % lignes) ; `npm run build` ; app regardée dans le navigateur (bureau jour, nuit, fatigue ; mobile 375 px sans défilement horizontal ; écran inconnu, focus sur le titre ; console sans erreur).
+- **Critère « un fichier suffit »** : `shell.test.ts` compte les fichiers de `src/ui/screens/` et monte un module d'écran ajouté.
+- **Pas fait** : avis 🧑 de Dimitri sur le rendu (demandé, non bloquant) ; aucun écran autre que Mission.
+- **Plus tard** : brancher SOS, mascotte et alerte sur les emplacements touchera `src/main.ts` : un plan à la fois, ou un dossier découvert comme les écrans.
+
 ## S017 — Casse-briques : le moteur — 2026-12-03 22h30
 
 - **Fait** : `src/domain/breakout.ts` (règles pures, terrain 100×100, aucune horloge ni `Math.random()`).

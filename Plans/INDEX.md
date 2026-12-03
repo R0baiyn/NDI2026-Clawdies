@@ -14,12 +14,12 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [ ] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
 - [ ] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
 - [x] [S004](02%20Socle/S004-store-web.md) Accès à l'état partagé côté web
-- [ ] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
+- [x] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
 
 ## 03 Cockpit
 
-- [ ] [S006](03%20Cockpit/S006-domaine-risque-verdict-porte.md) Domaine : risque, verdict de raid, porte de sortie
-- [ ] [S007](03%20Cockpit/S007-domaine-taches-jauges-vigilance.md) Domaine : tâches, jauges du camp, vigilance, alertes
+- [x] [S006](03%20Cockpit/S006-domaine-risque-verdict-porte.md) Domaine : risque, verdict de raid, porte de sortie
+- [x] [S007](03%20Cockpit/S007-domaine-taches-jauges-vigilance.md) Domaine : tâches, jauges du camp, vigilance, alertes
 - [ ] [S008](03%20Cockpit/S008-ecran-verdict-alertes-sos.md) Écran Verdict de raid, alertes plein écran, bouton SOS
 - [ ] [S009](03%20Cockpit/S009-ecran-porte-de-sortie.md) Écran Porte de sortie
 - [ ] [S010](03%20Cockpit/S010-ecran-tache-jauges-statut.md) Écrans Prochaine tâche, jauges du camp et statut QG

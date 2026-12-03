@@ -1,0 +1,120 @@
+/*
+ * Jetons de design de Namib 121 : un instrument de terrain, lisible en plein soleil.
+ * Le thème est porté par l'attribut `data-mode` de <html> : `day`, `night` ou `fatigue`
+ * (choisi par src/ui/mode.ts). Les écrans n'utilisent que les variables `--color-*`,
+ * `--space-*`, `--text-*` et `--target-min`, jamais une couleur en dur.
+ */
+:root {
+  /* Matières du Namib */
+  --sand-50: #faf3e6;
+  --sand-100: #f1e3c8;
+  --sand-300: #dcb57c;
+  --dune-500: #c4622d;
+  --dune-700: #8e3e14;
+  --rock-950: #110f0d;
+  --rock-900: #1c1916;
+  --rock-800: #2a2520;
+  --rock-600: #4f463c;
+  --rock-400: #8a7d6d;
+  --sky-700: #1f5578;
+  --sky-300: #8cc2e6;
+  --signal-ok-day: #2f6b2a;
+  --signal-ok-night: #8fcf7f;
+  --signal-warn-day: #8a5a00;
+  --signal-warn-night: #f0b443;
+  --signal-danger-day: #a3231b;
+  --signal-danger-night: #ff8a7a;
+
+  /* Typographie d'instrument de bord : polices système, rien à télécharger */
+  --font-instrument: 'Bahnschrift', 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-readout: 'Bahnschrift', 'DIN Alternate', ui-monospace, 'Cascadia Mono', monospace;
+  --scale: 1;
+  --text-xs: calc(0.75rem * var(--scale));
+  --text-sm: calc(0.875rem * var(--scale));
+  --text-md: calc(1rem * var(--scale));
+  --text-lg: calc(1.375rem * var(--scale));
+  --text-xl: calc(2rem * var(--scale));
+  --text-xxl: calc(3rem * var(--scale));
+  --tracking-label: 0.12em;
+
+  /* Espacements et cibles */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --target-min: 44px;
+  --rule: 1px solid var(--color-rule);
+  --rule-strong: 2px solid var(--color-text);
+  --duration-theme: 300ms;
+
+  /* Thème jour (par défaut) : sable clair, encre de roche, contraste fort */
+  --color-bg: var(--sand-100);
+  --color-surface: var(--sand-50);
+  --color-text: var(--rock-950);
+  --color-muted: var(--rock-600);
+  --color-rule: var(--sand-300);
+  --color-accent: var(--dune-700);
+  --color-on-accent: var(--sand-50);
+  --color-info: var(--sky-700);
+  --color-ok: var(--signal-ok-day);
+  --color-warn: var(--signal-warn-day);
+  --color-danger: var(--signal-danger-day);
+  --color-focus: var(--sky-700);
+  --color-backdrop: var(--rock-800);
+  --color-frame: var(--rock-900);
+}
+
+/* Nuit : fond de roche, encre sable atténuée, accent ambré qui ménage la vision nocturne */
+:root[data-mode='night'] {
+  --color-bg: var(--rock-950);
+  --color-surface: var(--rock-900);
+  --color-text: var(--sand-100);
+  --color-muted: var(--rock-400);
+  --color-rule: var(--rock-600);
+  --color-accent: var(--signal-warn-night);
+  --color-on-accent: var(--rock-950);
+  --color-info: var(--sky-300);
+  --color-ok: var(--signal-ok-night);
+  --color-warn: var(--signal-warn-night);
+  --color-danger: var(--signal-danger-night);
+  --color-focus: var(--sky-300);
+  --color-backdrop: #000;
+  --color-frame: var(--rock-800);
+}
+
+/* Fatigue : contraste maximal, tout plus gros, détails masqués (voir [data-detail]) */
+:root[data-mode='fatigue'] {
+  --scale: 1.3;
+  --color-bg: #000;
+  --color-surface: var(--rock-950);
+  --color-text: #fff6e0;
+  --color-muted: var(--sand-300);
+  --color-rule: var(--rock-600);
+  --color-accent: #ffc35a;
+  --color-on-accent: #000;
+  --color-info: var(--sky-300);
+  --color-ok: var(--signal-ok-night);
+  --color-warn: #ffc35a;
+  --color-danger: var(--signal-danger-night);
+  --color-focus: #ffc35a;
+  --color-backdrop: #000;
+  --color-frame: var(--rock-800);
+}
+
+/* En mode fatigue, un écran marque ses éléments secondaires avec `data-detail` : ils disparaissent. */
+:root[data-mode='fatigue'] [data-detail] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
