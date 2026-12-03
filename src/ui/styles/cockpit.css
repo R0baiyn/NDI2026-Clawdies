@@ -115,7 +115,7 @@
   color: var(--color-on-accent);
 }
 
-/* Ailes : inclinées vers le pilote, elles se redressent quand on y travaille. */
+/* Ailes : inclinées vers le pilote, elles se redressent quand on y travaille au clavier (un clic ne fait rien bouger sous la souris). */
 .cockpit__wing {
   display: flex;
   flex-direction: column;
@@ -148,8 +148,8 @@
   transition: transform var(--duration-theme);
 }
 
-.cockpit__wing:focus-within,
-.cockpit__console:focus-within {
+.cockpit__wing:has(:focus-visible),
+.cockpit__console:has(:focus-visible) {
   transform: none;
 }
 
