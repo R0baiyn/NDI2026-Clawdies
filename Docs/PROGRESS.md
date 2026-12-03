@@ -54,3 +54,14 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Vérifié** : `npx vitest run src/store` (32 tests, contrat `describe.each` sur les deux stores + test de parité sur la même suite d'actions) ; `npm run check` vert, couverture 100 % lignes.
 - **Pas fait** : aucun test contre le vrai serveur PHP (S002/S003).
 - **Plus tard** : brancher le choix mémoire/HTTP au démarrage de l'app (S005) ; heure `Date.now()` côté mémoire seulement, le serveur fait foi en HTTP.
+
+## S017 — Casse-briques : le moteur — 2026-12-03 22h30
+
+- **Fait** : `src/domain/breakout.ts` (règles pures, terrain 100×100, aucune horloge ni `Math.random()`).
+- **Forme de l'état** (`Game`) : `bricks` (`id` `heure-<h>` ou `tache-<id>`, `kind` hour|task, `x y w h`, `hp`, `maxHp`), `paddleX` (centre ; largeur 20, haut à y=93, hauteur 2), `ball` (`x y vx vy`, rayon 1,5, vitesse 55 u/s, l'axe y descend), `elapsedMs`, `status` playing|won|timeout, `totalBricks`, `broken`, `lost`, `returnTimes`. Constantes exportées (`FIELD`, `BALL_RADIUS`, `PADDLE_*`, `GAME_DURATION_MS`…) pour que l'interface fasse l'échelle.
+- **API** : `createGame(mission, rng, { lateTaskIds? })` · `step(jeu, { move }, dtMs)` · `reflexScore(jeu)`. `move` va de -1 à 1 (clavier ±1, pointeur analogique), constant sur le pas ; `step` ne modifie pas le jeu reçu et rend une partie finie telle quelle.
+- **Mur** : une brique par heure de prévision (24, dureté 1/2/3 coups selon sol < 35 / < 55 / ≥ 55 °C) + une brique à 1 coup par tâche en retard, 8 colonnes. `Mission` ne dit pas quelles tâches sont en retard : par défaut toutes (7 briques) ; l'écran peut passer `lateTaskIds` tiré de `SharedState.tasksDone`.
+- **Physique** : pas découpé en tranches de 10 ms (la balle avance de 0,55 au plus : jamais de traversée, même avec un grand `dtMs`) ; une brique touchée par tranche ; renvoi de raquette d'angle ±60° selon l'endroit touché ; balle perdue = nouvelle balle sur la raquette, ±20° en alternance. Seul le hasard de `createGame` (angle de la première balle, ±35°) varie.
+- **Score** (entier 0–100) : 60 % part du mur cassée + 20 % balles gardées (0 à 5 pertes) + 20 % régularité des renvois (1 − écart-type/moyenne des écarts entre renvois, 0 sous 3 renvois). Une partie sans rien casser ni perdre vaut donc 20.
+- **Vérifié** : `npx vitest run src/domain/breakout.test.ts` (49 tests : bords, raquette, briques dures, anti-traversée à 1000/2500/29 000 ms, fin à 30 s, score, partie rejouée à l'identique) ; `npm run check` vert, couverture 100 % lignes.
+- **Pas fait** : aucune interface (S018 et suivants) ; le score n'est pas envoyé au QG (`vigilance.reflexes`, action S001 déjà là).
