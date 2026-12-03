@@ -116,14 +116,19 @@ export function mountCockpit3d(
       const current = inputs();
       run(commandFor(panel.bindings, target, control, current) ?? DISPLAY_COMMANDS[target]?.[control]?.(current) ?? null);
     };
-    stage = createStage({
-      host,
-      instruments: panel.bindings.map(({ instrument }) => instrument.spec),
-      displays: panel.displays,
-      now: context.now,
-      reducedMotion,
-      onPress,
-    });
+    try {
+      stage = createStage({
+        host,
+        instruments: panel.bindings.map(({ instrument }) => instrument.spec),
+        displays: panel.displays,
+        now: context.now,
+        reducedMotion,
+        onPress,
+      });
+    } catch {
+      // Une scène qui plante à la naissance vaut une scène absente : le poste à panneaux reste.
+      stage = null;
+    }
     if (!stage) {
       host.remove();
       return false;

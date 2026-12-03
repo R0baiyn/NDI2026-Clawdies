@@ -54,8 +54,8 @@ export function mountSceneryLater(
 type Cockpit3dModule = typeof import('./ui/cockpit3d/mount');
 
 /**
- * Monte le cockpit 3D (D-031) par-dessus le poste de pilotage, chargé à la demande. Sans WebGL
- * ou si le chargement échoue, `fallback` (le décor de S024) prend sa place. Rend le nettoyage,
+ * Monte le cockpit 3D (D-031) par-dessus le poste de pilotage, chargé à la demande. Sans WebGL,
+ * si le chargement échoue ou si la scène plante au montage, `fallback` (le décor de S024) prend sa place. Rend le nettoyage,
  * valable même si le chargement n'est pas fini.
  */
 export function mountCockpit3dLater(
@@ -67,7 +67,14 @@ export function mountCockpit3dLater(
   let cancelled = false;
   let stop: (() => void) | undefined;
   const settle = (start: () => (() => void) | null): void => {
-    if (!cancelled) stop = start() ?? fallback();
+    if (cancelled) return;
+    let started: (() => void) | null = null;
+    try {
+      started = start();
+    } catch {
+      // Une scène qui plante ne doit pas emporter le site : le poste à panneaux reste.
+    }
+    stop = started ?? fallback();
   };
   load().then(
     ({ startCockpit3d }) => settle(() => startCockpit3d(shell, context)),

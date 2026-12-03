@@ -131,6 +131,16 @@ describe('cockpit 3D', () => {
     expect(cockpit.outerHTML).toBe(before);
   });
 
+  it('une scène qui plante à la naissance vaut une scène absente', () => {
+    const before = cockpit.outerHTML;
+    expect(
+      mount(() => {
+        throw new Error('WebGL');
+      }),
+    ).toBeNull();
+    expect(cockpit.outerHTML).toBe(before);
+  });
+
   it('en coque compacte, ne demande même pas de scène', () => {
     const create = vi.fn(() => null);
     shell = { ...shell, layout: 'compact' };

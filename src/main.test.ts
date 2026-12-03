@@ -134,6 +134,15 @@ describe('main', () => {
     it.each([
       ['sans WebGL', (load: () => Promise<never>) => load],
       ['si le chargement échoue', () => () => Promise.reject(new Error('réseau'))],
+      [
+        'si la scène plante au montage',
+        () => () =>
+          Promise.resolve({
+            startCockpit3d: () => {
+              throw new Error('WebGL');
+            },
+          } as never),
+      ],
     ])('%s, le décor prend sa place', async (_case, loader) => {
       const { mountCockpit3dLater } = await import('./main');
       const { fallback, fallbackStop, load } = setup(false);
