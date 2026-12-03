@@ -7,7 +7,7 @@ import type { SharedState } from '../../domain/state';
 import { localHour, taskResult } from '../../domain/tasks';
 import { hqReport, SILENCE_AFTER_MS, SLOW_AFTER_MS, type HqStatus } from '../../domain/vigilance';
 import { dial, type DialZone } from '../instruments/dial';
-import { lamp } from '../instruments/lamp';
+import { lamp, type LampState } from '../instruments/lamp';
 import { h, type UiScreen } from '../screen';
 import '../styles/tache.css';
 
@@ -29,12 +29,12 @@ const row = (label: string, value: string, testId: string): HTMLElement =>
   h('div', { class: 'facts__item' }, h('dt', { class: 'label' }, label), h('dd', { class: 'readout', 'data-testid': testId }, value));
 
 const MINUTE_MS = 60_000;
-const STATUSES: readonly HqStatus[] = ['OK', 'RALENTI', 'SILENCE'];
-const STATUS_LABELS: Readonly<Record<HqStatus, string>> = { OK: 'OK', RALENTI: 'Ralenti', SILENCE: 'Silence' };
+export const STATUSES: readonly HqStatus[] = ['OK', 'RALENTI', 'SILENCE'];
+export const STATUS_LABELS: Readonly<Record<HqStatus, string>> = { OK: 'OK', RALENTI: 'Ralenti', SILENCE: 'Silence' };
 
 /** Cadran du silence : ses paliers sont ceux de `hqReport` (RALENTI dès 30 min, SILENCE dès 2 h). */
-const SILENCE_MAX_MIN = (SILENCE_AFTER_MS * 1.5) / MINUTE_MS;
-const SILENCE_ZONES: readonly DialZone[] = [
+export const SILENCE_MAX_MIN = (SILENCE_AFTER_MS * 1.5) / MINUTE_MS;
+export const SILENCE_ZONES: readonly DialZone[] = [
   { from: 0, to: SLOW_AFTER_MS / MINUTE_MS, tone: 'ok', word: 'liaison normale' },
   { from: SLOW_AFTER_MS / MINUTE_MS, to: SILENCE_AFTER_MS / MINUTE_MS, tone: 'warn', word: 'ralenti' },
   { from: SILENCE_AFTER_MS / MINUTE_MS, to: SILENCE_MAX_MIN, tone: 'danger', word: 'silence' },
@@ -42,8 +42,13 @@ const SILENCE_ZONES: readonly DialZone[] = [
 
 /** Un voyant par statut : seul le statut courant est allumé (vert si OK, alerte sinon). */
 export function statusLamps(status: HqStatus): HTMLElement[] {
-  const lit = status === 'OK' ? 'on' : 'alert';
-  return STATUSES.map((id) => lamp(STATUS_LABELS[id], id === status ? lit : 'off'));
+  return STATUSES.map((id, index) => lamp(STATUS_LABELS[id], statusLampStates(status)[index]));
+}
+
+/** État de chaque voyant de `STATUSES`, dans le même ordre : seul le statut courant s'allume. */
+export function statusLampStates(status: HqStatus): LampState[] {
+  const lit: LampState = status === 'OK' ? 'on' : 'alert';
+  return STATUSES.map((id) => (id === status ? lit : 'off'));
 }
 
 /** Cadran du temps écoulé sans signe de vie, ou `null` si aucun signe n'a jamais été reçu. */

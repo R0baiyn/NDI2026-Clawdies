@@ -27,7 +27,7 @@ export const DEFAULT_PLAN: OutingPlan = { duration: '2h', mode: 'pied' };
 const NBSP = String.fromCodePoint(0xa0);
 
 /** Cadran du risque, de 0 à 1 comme le domaine : il part jusqu'à `GO_MAX_RISK` inclus, rentre dès `RETURN_MIN_RISK`. */
-const RISK_ZONES: readonly DialZone[] = [
+export const RISK_ZONES: readonly DialZone[] = [
   { from: 0, to: GO_MAX_RISK, tone: 'ok', word: 'faible', inclusive: true },
   { from: GO_MAX_RISK, to: RETURN_MIN_RISK, tone: 'warn', word: 'moyen' },
   { from: RETURN_MIN_RISK, to: 1, tone: 'danger', word: 'élevé' },

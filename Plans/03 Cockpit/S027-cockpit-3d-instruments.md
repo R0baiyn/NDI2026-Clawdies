@@ -11,14 +11,14 @@ Les **vrais compteurs** du cockpit 3D (D-031) : des objets réalistes, faits de 
 `AGENTS.md` ; D-031 dans `Docs/DECISIONS.md` ; `src/ui/cockpit3d/contract.d.ts` (le contrat, à respecter) ; `src/ui/instruments/dial.ts`, `compass.ts`, `lamp.ts` (angles et seuils déjà écrits, à réutiliser) ; `src/ui/screens/verdict.ts`, `porte.ts`, `qg.ts`, `tache.ts` pour les valeurs montrées ; l'entrée PROGRESS de S025.
 
 ## Étapes
-- [ ] `instruments/gauge.ts` : cadran à aiguille — boîtier, lunette métal, cadran imprimé (graduations, chiffres, zones verte, ocre, rouge), aiguille, axe, verre ; `pose` tourne l'aiguille, bornée
-- [ ] `instruments/compass.ts` : compas — rose imprimée qui tourne sous un repère fixe, distance sur un compteur
-- [ ] `instruments/lamp.ts` et `instruments/annunciator.ts` : voyant sous verre et rangée de voyants étiquetés ; `pose` règle la lueur et la couleur
-- [ ] `instruments/switches.ts` : interrupteur à bascule, sélecteur rotatif cranté, bouton-poussoir, et bouton SOS rouge sous capot de sécurité ; `pose` montre l'état, `controls` nomme chaque commande
-- [ ] `panel.ts` : la planche de bord de Namib 121 — quels instruments, où (dans le repère du contrat, sans chevauchement), et les emplacements `DisplaySlot` des écrans de texte : risque du raid, jauges du camp (énergie, eau, abri), compas de la porte de sortie, voyants du QG, silence radio, sélecteurs de durée et de mode du raid, SOS
-- [ ] Pour chaque instrument, `describe` dit la valeur en une phrase française
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `instruments/gauge.ts` : cadran à aiguille — boîtier, lunette métal, cadran imprimé (graduations, chiffres, zones verte, ocre, rouge), aiguille, axe, verre ; `pose` tourne l'aiguille, bornée
+- [x] `instruments/compass.ts` : compas — rose imprimée qui tourne sous un repère fixe, distance sur un compteur
+- [x] `instruments/lamp.ts` et `instruments/annunciator.ts` : voyant sous verre et rangée de voyants étiquetés ; `pose` règle la lueur et la couleur
+- [x] `instruments/switches.ts` : interrupteur à bascule, sélecteur rotatif cranté, bouton-poussoir, et bouton SOS rouge sous capot de sécurité ; `pose` montre l'état, `controls` nomme chaque commande
+- [x] `panel.ts` : la planche de bord de Namib 121 — quels instruments, où (dans le repère du contrat, sans chevauchement), et les emplacements `DisplaySlot` des écrans de texte : risque du raid, jauges du camp (énergie, eau, abri), compas de la porte de sortie, voyants du QG, silence radio, sélecteurs de durée et de mode du raid, SOS
+- [x] Pour chaque instrument, `describe` dit la valeur en une phrase française
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
