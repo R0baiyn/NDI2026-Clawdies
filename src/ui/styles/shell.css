@@ -37,6 +37,7 @@ a {
 .device {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   width: min(100vw - 2 * var(--space-4), 26rem);
   height: min(100dvh - 2 * var(--space-5), 54rem);
@@ -111,6 +112,11 @@ a {
   outline: none;
 }
 
+.tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .tabs ul {
   display: flex;
   margin: 0;
@@ -120,7 +126,7 @@ a {
 }
 
 .tabs li {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 .tabs a {

@@ -15,7 +15,7 @@
   --rock-900: #1c1916;
   --rock-800: #2a2520;
   --rock-600: #4f463c;
-  --rock-400: #8a7d6d;
+  --rock-400: #958878; /* 5,1:1 sur --rock-900 (le texte atténué de nuit lisait 4,4:1 en #8a7d6d) */
   --sky-700: #1f5578;
   --sky-300: #8cc2e6;
   --signal-ok-day: #2f6b2a;

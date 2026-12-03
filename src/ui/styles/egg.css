@@ -1,0 +1,20 @@
+/* Message des clins d'œil : discret, hors du flux, jamais cliquable ni capturant le focus. */
+.egg {
+  position: fixed;
+  inset-block-start: var(--space-4);
+  inset-inline: var(--space-4);
+  z-index: 5;
+  max-inline-size: 22rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border: var(--rule-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-align: center;
+  pointer-events: none;
+}
+
+.egg:empty {
+  display: none;
+}
