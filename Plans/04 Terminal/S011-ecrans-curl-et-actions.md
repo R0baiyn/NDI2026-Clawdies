@@ -11,12 +11,12 @@ La console de Star Command : le QG interroge le cockpit avec `curl` et agit dess
 `AGENTS.md` ; `PLAN.md` ligne « Othila — curl-moi ça » ; l'entrée PROGRESS de S002 (types de segment, déclaration d'un écran) ; `src/domain/verdict.ts`, `gate.ts`, `tasks.ts`, `camp.ts`, `vigilance.ts` ; `src/domain/actions.ts`.
 
 ## Étapes
-- [ ] `screens/verdict.ts` : le verdict de raid, ses raisons, la prochaine fenêtre, les risques en tableau
-- [ ] `screens/porte.ts` : le paquetage en lignes vertes et rouges selon la sortie en cours
-- [ ] `screens/taches.ts` : la liste des tâches avec leur état, la prochaine tâche mise en avant, les trois jauges du camp ; chaque tâche a son chemin (`taches/<id>`) et la commande `curl -d` qui la marque faite est écrite à côté
-- [ ] `screens/statut.ts` : OK, RALENTI ou SILENCE, dernier signe de vie, scores de vigilance, message du QG et la commande pour en envoyer un
-- [ ] Chaque écran finit par une ligne de navigation vers les autres ; l'accueil les liste tous
-- [ ] Tests : chaque écran rendu pour plusieurs états (`it.each`), 80 colonnes au plus pour toutes les variantes, aucune balise ; test serveur : `POST taches/<id>` puis lecture de l'écran et de `api/etat`
+- [x] `screens/verdict.ts` : le verdict de raid, ses raisons, la prochaine fenêtre, les risques en tableau
+- [x] `screens/porte.ts` : le paquetage en lignes vertes et rouges selon la sortie en cours
+- [x] `screens/taches.ts` : la liste des tâches avec leur état, la prochaine tâche mise en avant, les trois jauges du camp ; chaque tâche a son chemin (`taches/<id>`) et la commande `curl -d` qui la marque faite est écrite à côté
+- [x] `screens/statut.ts` : OK, RALENTI ou SILENCE, dernier signe de vie, scores de vigilance, message du QG et la commande pour en envoyer un
+- [x] Chaque écran finit par une ligne de navigation vers les autres ; l'accueil les liste tous
+- [x] Tests : chaque écran rendu pour plusieurs états (`it.each`), 80 colonnes au plus pour toutes les variantes, aucune balise ; test serveur : `POST taches/<id>` puis lecture de l'écran et de `api/etat`
 - [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis les vraies commandes `curl.exe` contre `php -S`
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 

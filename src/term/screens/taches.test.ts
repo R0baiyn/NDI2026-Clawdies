@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { campGauges } from '../../domain/camp';
+import { MISSION } from '../../domain/mission';
+import { initialState, type SharedState } from '../../domain/state';
+import { nextTask } from '../../domain/tasks';
+import { unstyled } from '../layout';
+import { renderScreen } from '../segments';
+import { doneCommand, screen } from './taches';
+
+const TASK_IDS = MISSION.tasks.map((task) => task.id);
+
+const render = (state: SharedState) => unstyled(renderScreen(screen, state, { now: 0, base: 'https://h/' }));
+
+/** État où les tâches marquées d'un bit de `mask` sont faites. */
+function doneByMask(mask: number): SharedState {
+  const state = initialState();
+  TASK_IDS.forEach((id, bit) => (state.tasksDone[id] = (mask & (1 << bit)) !== 0));
+  return state;
+}
+
+const gaugeLevel = (text: string, label: string) => Number(new RegExp(`${label} +\\[[█░]+\\] +(\\d+) %`).exec(text)?.[1]);
+
+describe('écran taches', () => {
+  it('est servi sur /taches', () => {
+    expect(screen.path).toBe('/taches');
+  });
+
+  it('met en avant la prochaine tâche de nextTask, pour chaque combinaison de tâches faites', () => {
+    for (let mask = 0; mask < 1 << TASK_IDS.length; mask++) {
+      const state = doneByMask(mask);
+      const next = nextTask(state);
+      const text = render(state);
+      if (next === null) expect(text).toContain('Toutes les tâches du jour sont faites.');
+      else expect(text).toContain(`PROCHAINE TÂCHE ▶ ${next.task.title}${next.reason === 'gauge' ? ' (jauge basse)' : '\n'}`);
+    }
+  });
+
+  it.each([0, 1, 50, 119, 120, 121, 199, 200, 201, 9999])('montre la jauge d’eau de campGauges pour %i L relevés', (litres) => {
+    const state = initialState();
+    state.tasksDone.citerne = true;
+    state.taskValues.citerne = litres;
+    const text = render(state);
+    expect(gaugeLevel(text, 'Eau')).toBe(campGauges(state).water);
+    expect(text).toContain(`[x] Niveau de la citerne`);
+    expect(text).toMatch(new RegExp(`Niveau de la citerne +${litres} L`));
+  });
+
+  it.each([
+    ['vierge', initialState()],
+    ['panneaux et toile faits', doneByMask(0b110)],
+    ['citerne faite sans relevé', doneByMask(0b1)],
+  ])('montre les trois jauges de campGauges (%s)', (_, state) => {
+    const text = render(state);
+    const gauges = campGauges(state);
+    expect([gaugeLevel(text, 'Énergie'), gaugeLevel(text, 'Eau'), gaugeLevel(text, 'Abri')]).toEqual([
+      gauges.energy,
+      gauges.water,
+      gauges.shelter,
+    ]);
+  });
+
+  it('signale une jauge basse', () => {
+    expect(render(initialState())).toMatch(/Eau .* 58 % {2}basse/);
+  });
+
+  it.each(MISSION.tasks)('écrit la commande qui marque $id faite, à côté de la tâche', (task) => {
+    expect(render(initialState())).toContain(`${task.title}`);
+    expect(render(initialState())).toContain(doneCommand(task));
+  });
+
+  it.each([
+    ['citerne', 'curl -d valeur=N ${B}taches/citerne/valeur/'],
+    ['panneaux', 'curl -X POST ${B}taches/panneaux/fait/'],
+  ])('donne pour %s la commande %s', (id, command) => {
+    expect(doneCommand(MISSION.tasks.find((task) => task.id === id) ?? MISSION.tasks[0])).toBe(command);
+  });
+
+  it('marque une tâche faite sans relevé comme « fait »', () => {
+    expect(render(doneByMask(0b1001))).toMatch(/\[x\] Relevé du sol +fait/);
+  });
+});
