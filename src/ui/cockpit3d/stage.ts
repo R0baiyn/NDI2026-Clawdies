@@ -1,8 +1,8 @@
 /**
- * La scène du cockpit 3D (D-031) : la cabine vue du siège, le tableau de bord et ses instruments,
- * le Namib derrière le pare-brise. Seul module de `cockpit3d/` qui dessine : il assemble les pièces
+ * La scène du cockpit 3D (D-031, D-032) : la cabine vue du siège, le tableau de bord, ses instruments
+ * et les écrans de ses appareils dessinés dans la scène, le Namib derrière les vitres. Seul module de `cockpit3d/` qui dessine : il assemble les pièces
  * de `build.ts`, la cabine de `cabin.ts`, la caméra de `rig.ts`, le ciel de `cockpit/sky.ts` et les
- * dunes de `map/terrain.ts`. Le moteur WebGL, la boucle et le dessin des faces sont injectés
+ * dunes de `map/terrain.ts`. Le moteur WebGL, la boucle, les faces et les canevas d'écran sont injectés
  * (`mountStage`) : le test les remplace, `createStage` branche les vrais.
  */
 import {
@@ -20,6 +20,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   PerspectiveCamera,
+  PlaneGeometry,
   Points,
   PointsMaterial,
   Raycaster,
@@ -30,6 +31,7 @@ import {
   Vector2,
   Vector3,
   type Object3D,
+  type Texture,
 } from 'three';
 import { animationLoop, starPositions, type FrameLoop } from '../cockpit/scenery';
 import { skyAt, type SkyState } from '../cockpit/sky';
@@ -37,14 +39,12 @@ import { webglRenderer, type MapRenderer, type RendererFactory } from '../map/sc
 import { createDunes, gridTriangles, gridVertices, heightGrid, toScene, type Bounds } from '../map/terrain';
 import { buildInstrument, type BuiltInstrument, type FacePainter, type PartTag } from './build';
 import { CABIN, DASH_MOUNT, EYE, HOME_TARGET } from './cabin';
-import type { DisplaySlot, InstrumentPose, Stage, StageFactory, StageOptions, Vec3 } from './contract';
+import type { DisplayContent, DisplaySlot, InstrumentPose, Stage, StageFactory, StageOptions, Vec3 } from './contract';
 import { drawFace, faceFrame } from './face';
 import { aimAt, goalView, settled, stepView, type Aim, type View } from './rig';
+import { buttonAt, drawScreen, screenSize, type ButtonRect, type ScreenContext, type ScreenSize } from './screen';
 
-/** Pixels CSS par mètre d'écran encastré : l'élément HTML d'un écran mesure `size × 1000` px. */
-export const DISPLAY_PX_PER_METER = 1000;
-
-const FIELD_OF_VIEW = 62;
+const FIELD_OF_VIEW = 58;
 const NEAR = 0.03;
 const FAR = 4000;
 const HOME: View = { eye: EYE, target: HOME_TARGET };
@@ -74,50 +74,26 @@ const CABIN_FILL_COLOR = '#ffe2bf';
 /** Le moteur de rendu, remplaçable par un double dans les tests (celui de la carte suffit). */
 export type StageRenderer = MapRenderer;
 
+/** Le canevas d'un écran d'appareil et sa texture ; `context` vaut `null` sans dessin 2D. */
+export interface ScreenSurface {
+  readonly context: ScreenContext | null;
+  readonly texture: Texture;
+}
+
+export type ScreenFactory = (size: ScreenSize) => ScreenSurface;
+
 export interface StageDeps {
   /** Lève une erreur sans WebGL. */
   readonly createRenderer: RendererFactory;
   readonly loop: FrameLoop;
   readonly paintFace: FacePainter;
+  readonly createScreen: ScreenFactory;
 }
 
 /** Heure locale décimale d'un instant (14,5 = 14 h 30). */
 export function localHour(timeMs: number): number {
   const date = new Date(timeMs);
   return date.getHours() + date.getMinutes() / 60;
-}
-
-type Point = readonly [x: number, y: number];
-export type Quad = readonly [Point, Point, Point, Point];
-
-/**
- * Homographie (matrice 4 × 4, colonnes à la suite comme `matrix3d`) qui envoie le rectangle
- * `width` × `height` (coins haut gauche, haut droit, bas droit, bas gauche) sur le quadrilatère `quad`.
- */
-export function homography(width: number, height: number, quad: Quad): number[] {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = quad;
-  const sx = x0 - x1 + x2 - x3;
-  const sy = y0 - y1 + y2 - y3;
-  const dx1 = x1 - x2;
-  const dx2 = x3 - x2;
-  const dy1 = y1 - y2;
-  const dy2 = y3 - y2;
-  const det = dx1 * dy2 - dx2 * dy1;
-  const g = det === 0 ? 0 : (sx * dy2 - dx2 * sy) / det;
-  const h = det === 0 ? 0 : (dx1 * sy - sx * dy1) / det;
-  const a = x1 - x0 + g * x1;
-  const b = x3 - x0 + h * x3;
-  const d = y1 - y0 + g * y1;
-  const e = y3 - y0 + h * y3;
-  // Carré unité → quadrilatère, précédé de la mise à l'échelle du rectangle vers le carré unité.
-  return [a / width, d / width, 0, g / width, b / height, e / height, 0, h / height, 0, 0, 1, 0, x0, y0, 0, 1];
-}
-
-/** Transformation qui fait disparaître un écran (derrière la caméra). */
-const HIDDEN_MATRIX = 'matrix3d(0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1)';
-
-export function cssMatrix(values: readonly number[]): string {
-  return values.every(Number.isFinite) ? `matrix3d(${values.join(',')})` : HIDDEN_MATRIX;
 }
 
 /** Dessine les faces imprimées au canevas du document. */
@@ -132,6 +108,18 @@ export function canvasFacePainter(doc: Document): FacePainter {
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     return texture;
+  };
+}
+
+/** Canevas d'écran du document, en texture sRGB. */
+export function canvasScreen(doc: Document): ScreenFactory {
+  return (size) => {
+    const canvas = doc.createElement('canvas');
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return { context: canvas.getContext('2d'), texture };
   };
 }
 
@@ -252,25 +240,72 @@ function createWorld(scene: Scene): World {
   };
 }
 
-/** Le cadre d'un écran encastré : un fond sombre derrière le HTML, et le repère de ses coins. */
-function createDisplay(slot: DisplaySlot, geometries: BoxGeometry[], material: MeshStandardMaterial) {
+/** Ce qu'une visée a touché : une pièce d'instrument ou un écran d'appareil, et sa commande éventuelle. */
+interface Target {
+  readonly target: string;
+  readonly control?: string;
+}
+
+/** Épaisseur du boîtier d'un appareil, et sa marge autour de l'écran. */
+const DEVICE_DEPTH = 0.03;
+const DEVICE_MARGIN = 0.016;
+
+/** Un appareil : un boîtier sombre et son écran, dont la face est un canevas redessiné à la demande. */
+function createDevice(slot: DisplaySlot, createScreen: ScreenFactory) {
   const [width, height] = slot.size;
+  const size = screenSize(width, height);
+  const surface = createScreen(size);
   const anchor = new Group();
   anchor.position.set(...slot.position);
   anchor.rotation.set(...(slot.rotation ?? [0, 0, 0]));
-  const bezel = new BoxGeometry(width + 0.02, height + 0.02, 0.012);
-  geometries.push(bezel);
-  const back = new Mesh(bezel, material);
-  back.position.set(0, 0, -0.007);
-  anchor.add(back);
-  // Coins dans l'ordre de `homography` : haut gauche, haut droit, bas droit, bas gauche.
-  const corners: Vec3[] = [
-    [-width / 2, height / 2, 0],
-    [width / 2, height / 2, 0],
-    [width / 2, -height / 2, 0],
-    [-width / 2, -height / 2, 0],
-  ];
-  return { slot, anchor, corners };
+  const caseShape = new BoxGeometry(width + 2 * DEVICE_MARGIN, height + 2 * DEVICE_MARGIN, DEVICE_DEPTH);
+  const caseMaterial = new MeshStandardMaterial({ color: new Color('#16181a'), roughness: 0.55, metalness: 0.3 });
+  const body = new Mesh(caseShape, caseMaterial);
+  body.position.set(0, 0, -DEVICE_DEPTH / 2);
+  const glassShape = new PlaneGeometry(width, height);
+  // L'écran éclaire par lui-même : ni le soleil ni la nuit ne changent sa lecture.
+  const glassMaterial = new MeshBasicMaterial({ map: surface.texture, fog: false });
+  const glass = new Mesh(glassShape, glassMaterial);
+  glass.position.set(0, 0, 0.001);
+  glass.userData = { display: slot.id };
+  anchor.add(body, glass);
+
+  let shown = '';
+  let buttons: readonly ButtonRect[] = [];
+  let content: DisplayContent = { title: slot.label, lines: [] };
+  let highlight: string | null = null;
+  const draw = (): void => {
+    const key = JSON.stringify([content, highlight]);
+    if (key === shown || !surface.context) return;
+    shown = key;
+    buttons = drawScreen(surface.context, size, content, highlight);
+    surface.texture.needsUpdate = true;
+  };
+  draw();
+
+  return {
+    slot,
+    anchor,
+    glass,
+    /** Vrai si l'image de l'écran a changé. */
+    show(next: DisplayContent, nextHighlight: string | null): boolean {
+      content = next;
+      highlight = nextHighlight;
+      const before = shown;
+      draw();
+      return shown !== before;
+    },
+    get content(): DisplayContent {
+      return content;
+    },
+    /** Le bouton sous un point de l'écran donné en coordonnées de texture (0 à 1, `v` vers le haut). */
+    buttonAt(u: number, v: number): ButtonRect | null {
+      return buttonAt(buttons, u * size.width, (1 - v) * size.height);
+    },
+    dispose(): void {
+      for (const item of [caseShape, caseMaterial, glassShape, glassMaterial, surface.texture]) item.dispose();
+    },
+  };
 }
 
 /** `renderer.dispose()` garde le contexte WebGL ; le navigateur en limite le nombre. */
@@ -280,7 +315,7 @@ function releaseContext(canvas: HTMLCanvasElement): void {
 }
 
 export function mountStage(options: StageOptions, deps: StageDeps): Stage | null {
-  const { host, now, reducedMotion, onPress, onDisplayMove } = options;
+  const { host, now, reducedMotion, onPress } = options;
   const doc = host.ownerDocument;
   const canvas = doc.createElement('canvas');
   let renderer: StageRenderer;
@@ -305,20 +340,21 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
   const instruments = new Map<string, BuiltInstrument>(
     options.instruments.map((spec) => [spec.id, buildInstrument(spec, deps.paintFace)]),
   );
-  const bezels: BoxGeometry[] = [];
-  const bezelMaterial = new MeshStandardMaterial({ color: new Color('#0b0c0d'), roughness: 0.6, metalness: 0 });
-  const displays = options.displays.map((slot) => createDisplay(slot, bezels, bezelMaterial));
+  const displays = new Map(options.displays.map((slot) => [slot.id, createDevice(slot, deps.createScreen)]));
   for (const built of [...cabin, ...instruments.values()]) dash.add(built.root);
-  for (const display of displays) dash.add(display.anchor);
+  for (const display of displays.values()) dash.add(display.anchor);
   // Lumière d'appoint venue de derrière le siège : le soleil est devant, la planche serait à contre-jour.
   const fill = new DirectionalLight(new Color(CABIN_FILL_COLOR), CABIN_FILL);
   fill.position.set(0, 2.2, 1.6);
   scene.add(...world.objects, dash, camera, fill);
 
   // Le verre ne se vise pas : un clic sur la vitre d'un cadran vise ce qu'il y a derrière.
-  const pickable = [...cabin, ...instruments.values()].flatMap((built) =>
-    [...built.parts.values()].filter((part) => part.spec.material.finish !== 'glass').map((part) => part.mesh),
-  );
+  const pickable = [
+    ...[...cabin, ...instruments.values()].flatMap((built) =>
+      [...built.parts.values()].filter((part) => part.spec.material.finish !== 'glass').map((part) => part.mesh),
+    ),
+    ...[...displays.values()].map((display) => display.glass),
+  ];
   const raycaster = new Raycaster();
 
   let width = 0;
@@ -327,6 +363,7 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
   let focus: Vec3 | null = null;
   let view: View = HOME;
   let dirty = true;
+  let highlighted: Target | null = null;
   let shownMinute = Number.NaN;
   let lastFrame: number | null = null;
 
@@ -334,18 +371,6 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
     camera.position.set(...view.eye);
     camera.lookAt(...view.target);
     camera.updateMatrixWorld();
-  };
-
-  const moveDisplays = (): void => {
-    for (const { slot, anchor, corners } of displays) {
-      const quad = corners.map((corner): Point => {
-        const point = new Vector3(...corner).applyMatrix4(anchor.matrixWorld).project(camera);
-        // Un coin derrière la caméra rend la projection fausse : l'écran disparaît.
-        return point.z > 1 ? [Number.NaN, Number.NaN] : [(point.x + 1) * width * 0.5, (1 - point.y) * height * 0.5];
-      }) as unknown as Quad;
-      const pixels = slot.size.map((size) => size * DISPLAY_PX_PER_METER);
-      onDisplayMove(slot.id, cssMatrix(homography(pixels[0] as number, pixels[1] as number, quad)));
-    }
   };
 
   const frame = (timeMs: number): void => {
@@ -364,8 +389,8 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
     if (moving) view = stepView(view, goal, seconds, reducedMotion);
     if (!moving && !dirty) return;
     placeCamera();
+    // La visée du clic lit les matrices : elles doivent suivre chaque image, même sans moteur réel.
     scene.updateMatrixWorld();
-    moveDisplays();
     renderer.render(scene, camera);
     dirty = false;
   };
@@ -378,10 +403,17 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
       -((event.clientY - rect.top) / (rect.height || 1)) * 2 + 1,
     );
   };
-  const pick = (event: MouseEvent): PartTag | null => {
+  const pick = (event: MouseEvent): Target | null => {
     raycaster.setFromCamera(pointer(event), camera);
     const hit = raycaster.intersectObjects(pickable, false).find(({ object }) => object.visible);
-    return hit ? (hit.object.userData as unknown as PartTag) : null;
+    if (!hit) return null;
+    const display = displays.get(String(hit.object.userData.display));
+    if (display) {
+      const control = hit.uv ? display.buttonAt(hit.uv.x, hit.uv.y)?.control : undefined;
+      return { target: display.slot.id, ...(control ? { control } : {}) };
+    }
+    const tag = hit.object.userData as unknown as PartTag;
+    return { target: tag.instrument, ...(tag.control ? { control: tag.control } : {}) };
   };
   const onMove = (event: PointerEvent): void => {
     const at = pointer(event);
@@ -393,8 +425,8 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
     canvas.style.cursor = '';
   };
   const onClick = (event: MouseEvent): void => {
-    const tag = pick(event);
-    if (tag?.control) onPress(tag.instrument, tag.control);
+    const hit = pick(event);
+    if (hit?.control) onPress(hit.target, hit.control);
   };
 
   const measure = (): void => {
@@ -433,14 +465,20 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
       instruments.get(id)?.pose(pose);
       dirty = true;
     },
+    setDisplay(id, content) {
+      const display = displays.get(id);
+      const own = highlighted?.target === id ? (highlighted.control ?? '') : null;
+      if (display?.show(content, own)) dirty = true;
+    },
     highlight(id, control) {
-      const target = control === undefined ? {} : { control };
-      for (const [key, built] of instruments) built.highlight(key === id ? target : null);
+      highlighted = id === null ? null : { target: id, ...(control === undefined ? {} : { control }) };
+      const part = control === undefined ? {} : { control };
+      for (const [key, built] of instruments) built.highlight(key === id ? part : null);
+      for (const [key, display] of displays) display.show(display.content, key === id ? (control ?? '') : null);
       dirty = true;
     },
     lookAt(target) {
-      const anchor =
-        instruments.get(target ?? '')?.root ?? displays.find((display) => display.slot.id === target)?.anchor;
+      const anchor = instruments.get(target ?? '')?.root ?? displays.get(target ?? '')?.anchor;
       if (!anchor) {
         focus = null;
         return;
@@ -458,8 +496,7 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
       canvas.removeEventListener('click', onClick);
       doc.removeEventListener('visibilitychange', sync);
       for (const built of [...cabin, ...instruments.values()]) built.dispose();
-      for (const geometry of bezels) geometry.dispose();
-      bezelMaterial.dispose();
+      for (const display of displays.values()) display.dispose();
       world.dispose();
       renderer.dispose();
       releaseContext(canvas);
@@ -474,4 +511,5 @@ export const createStage: StageFactory = (options) =>
     createRenderer: webglRenderer,
     loop: animationLoop,
     paintFace: canvasFacePainter(options.host.ownerDocument),
+    createScreen: canvasScreen(options.host.ownerDocument),
   });

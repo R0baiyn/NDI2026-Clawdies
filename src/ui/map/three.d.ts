@@ -69,6 +69,8 @@ declare module 'three' {
   export interface Intersection {
     readonly object: Object3D;
     readonly distance: number;
+    /** Coordonnées de texture du point touché (0 à 1, `v` vers le haut). */
+    readonly uv?: Vector2;
   }
 
   export class Raycaster {
@@ -168,6 +170,7 @@ declare module 'three' {
     vertexColors?: boolean;
     size?: number;
     sizeAttenuation?: boolean;
+    map?: Texture;
   }
 
   export class Material {

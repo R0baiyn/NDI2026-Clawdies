@@ -19,7 +19,7 @@ export const DASH_MOUNT: { readonly position: Vec3; readonly rotation: Vec3 } = 
 
 /** Œil du pilote dans la cabine, et le point qu'il regarde au repos (un peu sous l'horizon). */
 export const EYE: Vec3 = [0, 1.4, 0];
-export const HOME_TARGET: Vec3 = [0, 1.15, -1];
+export const HOME_TARGET: Vec3 = [0, 1.07, -1];
 
 /** Rotation qui annule l'inclinaison de la planche : une pièce ainsi tournée est droite dans la cabine. */
 const UPRIGHT: Vec3 = [-DASH_TILT, 0, 0];
@@ -128,8 +128,13 @@ export const CABIN: readonly InstrumentSpec[] = [
     position: [0, 0, 0],
     parts: [
       upright('roof', [2.1, 0.05, 1.4], [0, 1.76, 0], WALL),
-      upright('wall-left', [0.05, 1.6, 1.6], [-1.02, 1, -0.2], WALL),
-      upright('wall-right', [0.05, 1.6, 1.6], [1.02, 1, -0.2], WALL),
+      // Portières : bas plein, vitre latérale au-dessus de la ceinture de caisse.
+      upright('wall-left', [0.05, 1, 1.6], [-1.02, 0.7, -0.2], WALL),
+      upright('wall-right', [0.05, 1, 1.6], [1.02, 0.7, -0.2], WALL),
+      upright('window-left', [0.01, 0.56, 1.5], [-1.03, 1.48, -0.2], GLASS),
+      upright('window-right', [0.01, 0.56, 1.5], [1.03, 1.48, -0.2], GLASS),
+      upright('post-left', [0.05, 0.56, 0.08], [-1.02, 1.48, 0.45], FRAME),
+      upright('post-right', [0.05, 0.56, 0.08], [1.02, 1.48, 0.45], FRAME),
       upright('floor', [2.1, 0.05, 1.6], [0, 0.3, -0.3], TRIM),
       // Tablier sous la planche : ferme le plancher, on ne voit pas le sable sous le véhicule.
       upright('footwell', [2.04, 0.5, 0.05], [0, 0.55, -0.92], TRIM),
