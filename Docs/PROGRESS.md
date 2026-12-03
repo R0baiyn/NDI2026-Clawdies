@@ -76,3 +76,17 @@ Une entrée par session, la plus récente en dernier, ≤ 15 lignes : fait, vér
 - **Scénario** : 2 h à pied à 14 h → ATTENDRE jusqu'à 18 h ; 4 jours → RENTRER (sans QrX16 : 6 L pour 24 L). Porte : foulard absent, donc départ bloqué tant que le foulard manque.
 - **Vérifié** : commande de l'en-tête (130 tests) ; `npm run check` vert, couverture 100 % lignes, 95,9 % branches ; test « Radio à 18 %. Insuffisant pour 4 jours. » → départ refusé.
 - **Pas fait** : rien hors plan.
+
+## S005 — Coque smartphone, jetons de design et tests du DOM — 2026-12-03 22h34
+
+- **Fait** : `src/ui/styles/` (`tokens.css`, `shell.css`, `mission.css`), `screen.ts`, `mode.ts`, `shell.ts`, `screens/mission.ts`, `src/main.ts`, `index.html` sémantique sans script en ligne.
+- **Contrat** : un fichier `src/ui/screens/x.ts` exporte `screen: UiScreen = { id, label, order, mount(root, context) }` ; `mount` renvoie son nettoyage. `context = { store, mission, rng, now }`. La coque l'affiche sous `#id`, met `label` en `<h1>`, trie par `order` puis `id`. Construire le DOM avec `h(tag, attributs, ...enfants)` de `screen.ts` (les textes deviennent des nœuds texte).
+- **Emplacements** : `mountShell(...).slots.sos | mascot | alert` (`[data-slot]`), vides et masqués tant qu'on n'y met rien ; `alert` couvre tout l'écran.
+- **Modes** : `<html data-mode="day|night|fatigue">` ; nuit de 19 h à 6 h, fatigue si un score de vigilance < `SCORE_SLOW_THRESHOLD` (50). En fatigue, tout élément marqué `data-detail` disparaît et les textes grossissent (`--scale`).
+- **Jetons** : `--color-{bg,surface,text,muted,rule,accent,on-accent,info,ok,warn,danger,focus}`, `--space-1…6`, `--text-xs…xxl`, `--font-instrument`, `--font-readout`, `--target-min` (44 px), `--rule`, `--rule-strong` ; classes `.label`, `.readout`. Aucune couleur en dur dans un écran.
+- **Store** : mémoire en `npm run dev` (pas de PHP), HTTP une fois construit (`import.meta.env.DEV`).
+- **Test du DOM** : première ligne `// @vitest-environment happy-dom` ; monter avec un `createMemoryStore`, une heure fixe (`new Date(2026, 11, 3, 14, 5)`), `rng: () => 0.5` ; changer d'écran avec `location.hash` puis attendre l'événement `hashchange` (voir `shell.test.ts`).
+- **Vérifié** : `npx vitest run src/ui src/main.test.ts` (48 tests) ; `npm run check` vert (374 tests, 100 % lignes) ; `npm run build` ; app regardée dans le navigateur (bureau jour, nuit, fatigue ; mobile 375 px sans défilement horizontal ; écran inconnu, focus sur le titre ; console sans erreur).
+- **Critère « un fichier suffit »** : `shell.test.ts` compte les fichiers de `src/ui/screens/` et monte un module d'écran ajouté.
+- **Pas fait** : avis 🧑 de Dimitri sur le rendu (demandé, non bloquant) ; aucun écran autre que Mission.
+- **Plus tard** : brancher SOS, mascotte et alerte sur les emplacements touchera `src/main.ts` : un plan à la fois, ou un dossier découvert comme les écrans.
