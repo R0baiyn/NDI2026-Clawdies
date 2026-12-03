@@ -17,7 +17,7 @@ Le cœur du défi CGI : une mécanique de casino qui a un sens dans le cockpit e
 - [x] `chips.ts` : les jetons sont les marges d'eau et d'énergie ; ils se gagnent en faisant les tâches et se misent sur la table ; aucune monnaie, aucun achat
 - [x] Tests : secteurs de somme 1, tirages déterministes avec un `Rng` fixe, convergence des fréquences, le croupier bluffe moins contre un joueur qui défie toujours, bornes du score
 - [x] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
