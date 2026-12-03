@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   boundsOf,
+  cameraPose,
   createDunes,
   gridTriangles,
+  gridVertices,
   heightGrid,
+  pathVertices,
   seededRng,
   TERRAIN_SEED,
   toScene,
@@ -103,5 +106,32 @@ describe('toView', () => {
 
   it('centre la carte dans une vue plus haute que large', () => {
     expect(toView({ x: 0, z: 0 }, bounds, 400, 400)).toEqual([0, 100]);
+  });
+});
+
+describe('sommets 3D', () => {
+  it('aplatit la grille en x, y, z', () => {
+    const grid = heightGrid(({ x }) => 600 + x * 250, { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }, 2, 2);
+
+    expect(gridVertices(grid)).toEqual([0, 0, 0, 1, VERTICAL_EXAGGERATION / 4, 0, 0, 0, 1, 1, VERTICAL_EXAGGERATION / 4, 1]);
+  });
+
+  it('pose le chemin juste au-dessus du relief', () => {
+    const [x, y, z] = pathVertices([{ x: 2, z: 3 }], () => 600, 600);
+
+    expect([x, z]).toEqual([2, 3]);
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(0.1);
+  });
+});
+
+describe('cameraPose', () => {
+  it('vise le centre du terrain depuis le sud, en surplomb', () => {
+    const { position, target } = cameraPose({ minX: 0, maxX: 4, minZ: -1, maxZ: 1 });
+
+    expect(target).toEqual([2, 0, 0]);
+    expect(position[0]).toBe(2);
+    expect(position[1]).toBeGreaterThan(0);
+    expect(position[2]).toBeGreaterThan(1);
   });
 });

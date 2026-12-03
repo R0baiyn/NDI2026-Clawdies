@@ -139,3 +139,32 @@ export function toView(point: LocalPoint, bounds: Bounds, width: number, height:
   const offsetY = (height - (bounds.maxZ - bounds.minZ) * scale) / 2;
   return [offsetX + (point.x - bounds.minX) * scale, offsetY + (point.z - bounds.minZ) * scale];
 }
+
+/** Sommets 3D (x, y, z à plat) de la grille de relief, prêts pour une géométrie. */
+export function gridVertices(grid: HeightGrid): number[] {
+  return grid.points.flatMap((point, index) => toScene(point, grid.altitudes[index] as number, grid.minAltitude));
+}
+
+/** Hauteur de la trace au-dessus du sable, en unités de scène : visible sans flotter. */
+const PATH_LIFT = 0.02;
+
+/** Sommets 3D (à plat) d'un chemin posé sur le relief. */
+export function pathVertices(points: readonly LocalPoint[], elevation: Elevation, floor: number): number[] {
+  return points.flatMap((point) => {
+    const [x, y, z] = toScene(point, elevation(point), floor);
+    return [x, y + PATH_LIFT, z];
+  });
+}
+
+export interface CameraPose {
+  readonly position: [number, number, number];
+  readonly target: [number, number, number];
+}
+
+/** Caméra au sud du terrain, en surplomb : soleil et ombres lisibles, nord au fond. */
+export function cameraPose(bounds: Bounds): CameraPose {
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerZ = (bounds.minZ + bounds.maxZ) / 2;
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+  return { position: [centerX, span * 0.6, centerZ + span * 0.75], target: [centerX, 0, centerZ] };
+}
