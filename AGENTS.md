@@ -44,6 +44,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 - **Commandes** : installer `npm ci` · lancer `npm run dev` · tout vérifier `npm run check` · construire `npm run build`. Déploiement : défini par le plan de déploiement (catégorie 02).
 - **Défis** (détails et critères dans PLAN.md) : Toyota « Développez façon TPS » (01) · CGI « All in sur l'expérience utilisateur » (06) · Capgemini « Casse-site » (07) · Othila « curl-moi ça » (04) · CESI « Faire revenir une mascotte d'antan » (05).
 - **Score Toyota** : Quality Gate vert 20, maintenabilité A 15, sécurité A 10, couverture ≥ 60 % 10, zéro vulnérabilité haute ou critique 5, progression 20, redressements 10, régularité des commits 10. Éligible seulement avec ≥ 20 commits sur la nuit et le gate vert à la fin. Classement : https://haingue.github.io/nuitdelinfo2026/
+- **Quality Gate réel** (lu après le premier scan vert) : sur le nouveau code, notes de fiabilité, de sécurité et de maintenabilité à A, duplication ≤ 3 %, 100 % des points chauds revus. La couverture globale vue par SonarCloud inclut les fichiers de config à la racine (`eslint.config.js`, `vite.config.ts`), comptés comme non couverts.
 
 ## 3. Règles de code
 
