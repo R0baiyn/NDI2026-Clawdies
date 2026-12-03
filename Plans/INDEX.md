@@ -12,7 +12,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 - [x] [S001](02%20Socle/S001-mission-etat-actions.md) Données de mission, état partagé et actions
 - [x] [S002](02%20Socle/S002-terminal-de-bout-en-bout.md) Terminal de bout en bout : moteur 80 colonnes, pré-rendu, serveur PHP
-- [ ] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
+- [x] [S003](02%20Socle/S003-deploiement-iut.md) Déploiement sur le serveur de l'IUT et test curl de bout en bout 🧑
 - [x] [S004](02%20Socle/S004-store-web.md) Accès à l'état partagé côté web
 - [x] [S005](02%20Socle/S005-coque-smartphone.md) Coque smartphone, jetons de design et tests du DOM 🧑
 
@@ -26,7 +26,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 
 ## 04 Terminal
 
-- [ ] [S011](04%20Terminal/S011-ecrans-curl-et-actions.md) Écrans curl du cockpit et actions (paliers 2 et 3)
+- [x] [S011](04%20Terminal/S011-ecrans-curl-et-actions.md) Écrans curl du cockpit et actions (paliers 2 et 3)
 - [ ] [S022](04%20Terminal/S022-segment-heure-locale.md) Heure locale dans le terminal : verdict de maintenant, retards, alertes
 - [ ] [S012](04%20Terminal/S012-panache-terminal.md) Panache du terminal : ASCII, couleurs, animation
 
@@ -38,15 +38,15 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 06 Casino
 
 - [x] [S015](06%20Casino/S015-table-des-risques-domaine.md) Table des risques et croupier : les règles
-- [ ] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
+- [x] [S016](06%20Casino/S016-table-des-risques-interface.md) Table des risques : l'interface
 
 ## 07 Casse-site
 
 - [x] [S017](07%20Casse-site/S017-casse-briques-moteur.md) Test de réflexes : le moteur du casse-briques
-- [ ] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
+- [x] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
 
 ## 08 Finitions
 
-- [ ] [S019](08%20Finitions/S019-carte-et-trace-3d.md) Carte du raid et trace en 3D
+- [x] [S019](08%20Finitions/S019-carte-et-trace-3d.md) Carte du raid et trace en 3D
 - [ ] [S020](08%20Finitions/S020-accessibilite-clins-d-oeil-a-propos.md) Accessibilité, légèreté, clins d'œil casino, écran « À propos »
 - [ ] [S021](08%20Finitions/S021-gel-et-livraison.md) Gel et livraison 🧑

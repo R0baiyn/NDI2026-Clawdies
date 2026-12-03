@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "check": "npm run typecheck && npm run lint && npm run coverage"
+    "check": "npm run typecheck && npm run lint && npm run coverage",
+    "deploy": "npm run build && scp -r -P 6666 dist/. paped@162.38.222.93:public_html/NuitInfo/",
+    "e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
