@@ -12,7 +12,7 @@ Sur grand écran, Namib 121 est une **vraie scène 3D vue depuis le siège du pi
 
 ## Étapes
 - [x] `cabin.ts` (données pures) : la cabine en pièces du contrat — planche de bord inclinée, casquette, montants et cadre du pare-brise, console centrale — dans le repère du tableau de bord
-- [ ] `face.ts` : dessine un tracé `FaceMark[]` sur un canevas 2D (cadran imprimé : arcs, graduations, chiffres), contexte injecté pour le test
+- [x] `face.ts` : dessine un tracé `FaceMark[]` sur un canevas 2D (cadran imprimé : arcs, graduations, chiffres), contexte injecté pour le test
 - [ ] `build.ts` : fabrique les objets three d'un `InstrumentSpec` (formes, matériaux mat, métal, verre, lumineux, face imprimée) et applique une `InstrumentPose` ; fabrique three injectée
 - [ ] `rig.ts` (pur) : la caméra du pilote — regard qui suit la souris dans des limites, vue qui se penche vers un instrument ou un écran (`lookAt`), retour à la vue d'ensemble, amortissement ; immobile si mouvement réduit
 - [ ] `stage.ts` : `createStage: StageFactory` — rendu, lumières selon l'heure du ciel, cabine, instruments, visée du clic et du survol (curseur main, `onPress`), `highlight`, `onDisplayMove` (matrice CSS de chaque écran encastré), redimensionnement, boucle arrêtée onglet caché, `destroy` qui libère tout ; `null` sans WebGL
