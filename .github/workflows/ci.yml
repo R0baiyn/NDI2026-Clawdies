@@ -41,7 +41,7 @@ jobs:
     if: github.event.pull_request.head.repo.full_name == github.repository
     env:
       REQUIRE_PHP: '1'
-      # Couverture réelle du routeur PHP, mesurée par ses tests d'intégration (D-019).
+      # Couverture réelle du routeur PHP, mesurée par ses tests d'intégration (D-020).
       PHP_COVERAGE_FILE: coverage-artifacts/php/clover.xml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

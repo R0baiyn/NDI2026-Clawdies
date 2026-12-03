@@ -4,7 +4,7 @@
  * référence (`renderScreen`, `applyAction`). Ignorés seulement si `php` est
  * absent et que `REQUIRE_PHP` n'est pas défini (la CI le définit).
  * Si `PHP_COVERAGE_FILE` est défini, la couverture Xdebug du routeur y est
- * écrite au format Clover, pour SonarCloud (D-019).
+ * écrite au format Clover, pour SonarCloud (D-020).
  */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';

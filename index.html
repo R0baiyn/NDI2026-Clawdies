@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-mode="day">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,12 +7,15 @@
       name="description"
       content="Namib 121 : le cockpit numérique de poche d'un explorateur seul dans le désert du Namib."
     />
+    <meta name="color-scheme" content="light dark" />
     <title>Namib 121</title>
+    <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <main>
-      <h1>Namib 121</h1>
-      <p>Cockpit en cours de montage. Nuit de l'Info 2026, équipe Clawdies.</p>
-    </main>
+    <div id="app">
+      <noscript>
+        <p>Namib 121 a besoin de JavaScript. Le QG peut aussi suivre la mission avec <code>curl</code>.</p>
+      </noscript>
+    </div>
   </body>
 </html>

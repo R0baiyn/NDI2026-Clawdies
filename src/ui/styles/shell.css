@@ -1,0 +1,180 @@
+/* Coque : cadre de téléphone sur grand écran, plein écran sur mobile. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+  font-family: var(--font-instrument);
+  font-size: 100%;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--color-backdrop);
+  color: var(--color-text);
+  transition: background-color var(--duration-theme);
+}
+
+a {
+  color: var(--color-info);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.device {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: min(100vw - 2 * var(--space-4), 26rem);
+  height: min(100dvh - 2 * var(--space-5), 54rem);
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 12px solid var(--color-frame);
+  border-radius: 2.75rem;
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 45%);
+  transition:
+    background-color var(--duration-theme),
+    color var(--duration-theme);
+}
+
+@media (max-width: 30rem), (max-height: 40rem) {
+  body {
+    display: block;
+    place-items: normal;
+  }
+
+  .device {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.status-bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  border-bottom: var(--rule-strong);
+  font-size: var(--text-sm);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.status-bar__brand {
+  margin: 0;
+  font-weight: 700;
+}
+
+.status-bar__clock {
+  margin: 0 0 0 auto;
+  font-family: var(--font-readout);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-bar__mode {
+  margin: 0;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.screen {
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+.screen__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.screen__title:focus {
+  outline: none;
+}
+
+.tabs ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-strong);
+}
+
+.tabs li {
+  flex: 1;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.tabs a[aria-current='page'] {
+  color: var(--color-text);
+  box-shadow: inset 0 3px 0 var(--color-accent);
+}
+
+/* Emplacements remplis par les plans suivants ; vides, ils ne prennent aucune place. */
+.slot:empty {
+  display: none;
+}
+
+.slot--sos {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(var(--target-min) + var(--space-5));
+}
+
+.slot--mascot {
+  position: absolute;
+  left: var(--space-4);
+  bottom: calc(var(--target-min) + var(--space-5));
+}
+
+.slot--alert {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+}
+
+/* Utilitaires partagés par les écrans */
+.label {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.readout {
+  font-family: var(--font-readout);
+  font-variant-numeric: tabular-nums;
+}
