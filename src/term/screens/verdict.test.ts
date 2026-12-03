@@ -4,14 +4,18 @@ import { assessRisks, RISK_OUTCOME_LABELS } from '../../domain/risk';
 import { initialState, type OutingDuration, type OutingMode } from '../../domain/state';
 import { decideRaid } from '../../domain/verdict';
 import { unstyled } from '../layout';
+import { instantAtLocalHour } from '../clock';
 import { renderScreen } from '../segments';
 import { OUTING_PLANS, planLabel } from '../plan';
-import { hourCell, REFERENCE_HOUR, screen, verdictAt } from './verdict';
+import { hourCell, screen, verdictAt } from './verdict';
 
-function render(duration: OutingDuration | '', mode: OutingMode | '') {
+/** Heure locale des tests qui ne la font pas varier : le pic de chaleur. */
+const HOUR = 14;
+
+function render(duration: OutingDuration | '', mode: OutingMode | '', hour = HOUR) {
   const state = initialState();
   Object.assign(state.outing, { duration, mode });
-  return unstyled(renderScreen(screen, state, { now: 0, base: 'https://h/' }));
+  return unstyled(renderScreen(screen, state, { now: instantAtLocalHour(hour), base: 'https://h/' }));
 }
 
 describe('écran verdict', () => {
@@ -21,7 +25,7 @@ describe('écran verdict', () => {
 
   it.each(OUTING_PLANS)('donne le verdict du domaine pour la sortie $duration $mode', (plan) => {
     const text = render(plan.duration, plan.mode);
-    const reference = decideRaid(MISSION, plan, REFERENCE_HOUR);
+    const reference = decideRaid(MISSION, plan, HOUR);
 
     expect(text).toContain(planLabel(plan));
     expect(text).toContain(`Départ à 14 h : ${reference.decision}`);
@@ -34,7 +38,7 @@ describe('écran verdict', () => {
 
   it.each(OUTING_PLANS)('met les risques en tableau pour $duration $mode', (plan) => {
     const text = render(plan.duration, plan.mode);
-    for (const assessment of assessRisks(MISSION, plan, REFERENCE_HOUR)) {
+    for (const assessment of assessRisks(MISSION, plan, HOUR)) {
       expect(text).toMatch(new RegExp(`${RISK_OUTCOME_LABELS[assessment.outcome]} +${Math.round(assessment.probability * 100)} %`));
     }
   });
@@ -56,11 +60,20 @@ describe('écran verdict', () => {
     expect(text).toContain(`Départ à ${String(hour).padStart(2, '0')} h : ${decideRaid(MISSION, plan, hour).decision}`);
   });
 
-  it('donne la décision par heure avant le détail, à l’heure du Namib', () => {
-    const text = render('2h', 'pied');
-    expect(text.indexOf(unstyled(hourCell({ duration: '2h', mode: 'pied' }, 0)))).toBeLessThan(text.indexOf('Détail pour un départ'));
-    expect(text).toContain('UTC+2');
-    expect(text).toContain('pas l’heure actuelle');
+  it.each(OUTING_PLANS.flatMap((plan) => [0, 6, 14, 18, 23].map((hour) => [plan, hour] as const)))(
+    'donne en tête la décision de maintenant du domaine (%j, %i h au Namib) et l’heure utilisée',
+    (plan, hour) => {
+      const text = render(plan.duration, plan.mode, hour);
+      const now = `DÉCISION DE MAINTENANT : à ${String(hour).padStart(2, '0')} h, heure du Namib (UTC+2)`;
+      expect(text).toContain(now);
+      expect(text.indexOf(now)).toBeLessThan(text.indexOf(unstyled(hourCell(plan, 0))));
+      expect(text).toContain(`Départ à ${String(hour).padStart(2, '0')} h : ${decideRaid(MISSION, plan, hour).decision}`);
+    },
+  );
+
+  it('change de décision avec l’heure locale', () => {
+    expect(render('2h', 'pied', 6)).toContain('Départ à 06 h : PARTIR');
+    expect(render('2h', 'pied', 14)).toContain('Départ à 14 h : ATTENDRE');
   });
 
   it('prévient qu’une sortie est en cours et que le verdict vaut pour la suivante', () => {
