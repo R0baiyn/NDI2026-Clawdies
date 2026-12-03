@@ -16,7 +16,7 @@ Tu tournes le plus longtemps, donc tout ce que tu lis est repayé à chaque tour
 
 1. Prépare chaque plan en session imbriquée (`start_session`, `initiation: "user_asked"`, même dossier) avec le modèle et l'effort du plan. Consigne : *« Lis AGENTS.md et Plans/<NN Catégorie>/SNNN-xxx.md seulement. Ne commence pas : attends le GO de l'orchestrateur. »* plus ce que le plan ne peut pas savoir (état des plans précédents, décisions prises depuis). Ne répète pas les règles d'AGENTS.md.
 2. Envoie **GO** (`SendMessage` vers son id `local_…`) quand ses dépendances sont validées, avec le **delta depuis la préparation** (décisions, fichiers ou API renommés, résultats des plans validés depuis ; « aucun changement » sinon).
-3. **Parallèle** seulement si les plans sont consécutifs, indépendants, sans fichier touché en commun, que chaque session a son propre worktree et sa branche, et jamais plus de 2 à la fois. Jamais en parallèle : deux plans qui touchent `server/`, `package.json` ou le même dossier de `src/`. Sinon, un à la fois.
+3. **Parallèle : le plus possible, jusqu'à 4 sessions de plan en même temps** (5 sessions avec toi, la limite de l'app). Lance ensemble tous les plans dont les dépendances sont validées et dont les « Fichiers touchés » ne se recoupent pas. Chaque session a son propre worktree et sa branche. Jamais en parallèle : deux plans qui touchent `server/`, `package.json` ou un même fichier. Ne laisse jamais une place libre si un plan est prêt.
 
 ## Répondre aux sessions
 
@@ -30,7 +30,7 @@ Vérifie par commandes, pas d'après son rapport :
 3. **Juges intacts** : `git diff --stat` des commits du plan sur les tests, la config de test, `.claude/`, `.github/` et les critères de fin du plan. Un test supprimé, sauté ou assoupli, un seuil baissé ou un critère modifié est refusé, sauf justification convaincante dans PROGRESS. `appeler-tps-challenge.yml` modifié = refus immédiat.
 4. **Seulement si `Risque : élevé`** (ou tout plan qui touche `server/`) : un sous-agent relecteur au contexte neuf (Sonnet, effort élevé) sur le diff, avec les règles de revue du skill `verify` lues sur la branche de base. Ne renvoie que les constats Importants ; 3 tours de revue au plus.
 
-**Puis l'usine** : fusionne la PR par **commit de fusion** (`gh pr merge --merge`, jamais `--squash`), puis surveille le run Toyota sur `main` jusqu'à son résultat. Rouge → c'est la priorité absolue : renvoie le plan à sa session avec l'erreur, rien d'autre ne fusionne avant le retour au vert (30 minutes au plus). Vert → regarde le classement et note le score dans ta ligne d'état.
+**Puis l'usine** (une fusion à la fois : attends le résultat du run Toyota précédent avant la suivante) : fusionne la PR par **commit de fusion** (`gh pr merge --merge`, jamais `--squash`), puis surveille le run Toyota sur `main` jusqu'à son résultat. Rouge → c'est la priorité absolue : renvoie le plan à sa session avec l'erreur, rien d'autre ne fusionne avant le retour au vert (30 minutes au plus). Vert → regarde le classement et note le score dans ta ligne d'état.
 
 **Rythme** : vise un nombre de commits comparable à chaque heure de la nuit. Si une heure va se terminer sans commit sur `main`, fusionne un petit plan prêt plutôt que d'attendre un gros. À **7h15, gel** : plus de fonctionnalité, seulement des corrections ; dernière fusion avant 7h40.
 
