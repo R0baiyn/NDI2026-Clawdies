@@ -30,9 +30,9 @@ src/store/    accès à l'état partagé (HTTP vers le serveur, mémoire pour le
 server/       PHP minimal du serveur IUT : stockage de l'état et envoi des écrans pré-rendus
 public/       images, sons, polices
 Plans/ Docs/  plans de session, journaux PROGRESS et DECISIONS
-.github/workflows/  ci.yml (nos contrôles de PR) + call-tps-challenge.yml (Toyota)
+.github/workflows/  ci.yml (nos contrôles de PR) + appeler-tps-challenge.yml (Toyota)
 ```
-Ne jamais modifier : `.github/workflows/call-tps-challenge.yml` (fichier Toyota, vérifié par empreinte : la moindre modification disqualifie), les PDF du sujet.
+Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyota, vérifié par empreinte : la moindre modification disqualifie), les PDF du sujet.
 
 ## 2. Faits
 

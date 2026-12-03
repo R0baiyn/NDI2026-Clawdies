@@ -1,5 +1,5 @@
 # Contrôles de l'équipe sur chaque PR vers main.
-# Le scan du défi Toyota (call-tps-challenge.yml) tourne, lui, à chaque push sur main.
+# Le scan du défi Toyota (appeler-tps-challenge.yml) tourne, lui, à chaque push sur main.
 name: CI — contrôles de PR
 
 on:

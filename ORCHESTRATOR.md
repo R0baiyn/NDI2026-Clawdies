@@ -27,7 +27,7 @@ Les sessions te parlent **à toi**, jamais à l'humain. Réponds d'après le but
 Vérifie par commandes, pas d'après son rapport :
 1. Critères de fin et tests ciblés de l'en-tête → sous-agent haiku ; ne garde que PASS ou FAIL.
 2. Cases du plan toutes cochées ; entrée PROGRESS ; ligne d'INDEX cochée ; commits nommant l'id du plan ; arbre de travail propre ; PR ouverte et CI verte ; tracker à jour.
-3. **Juges intacts** : `git diff --stat` des commits du plan sur les tests, la config de test, `.claude/`, `.github/` et les critères de fin du plan. Un test supprimé, sauté ou assoupli, un seuil baissé ou un critère modifié est refusé, sauf justification convaincante dans PROGRESS. `call-tps-challenge.yml` modifié = refus immédiat.
+3. **Juges intacts** : `git diff --stat` des commits du plan sur les tests, la config de test, `.claude/`, `.github/` et les critères de fin du plan. Un test supprimé, sauté ou assoupli, un seuil baissé ou un critère modifié est refusé, sauf justification convaincante dans PROGRESS. `appeler-tps-challenge.yml` modifié = refus immédiat.
 4. **Seulement si `Risque : élevé`** (ou tout plan qui touche `server/`) : un sous-agent relecteur au contexte neuf (Sonnet, effort élevé) sur le diff, avec les règles de revue du skill `verify` lues sur la branche de base. Ne renvoie que les constats Importants ; 3 tours de revue au plus.
 
 **Puis l'usine** : fusionne la PR par **commit de fusion** (`gh pr merge --merge`, jamais `--squash`), puis surveille le run Toyota sur `main` jusqu'à son résultat. Rouge → c'est la priorité absolue : renvoie le plan à sa session avec l'erreur, rien d'autre ne fusionne avant le retour au vert (30 minutes au plus). Vert → regarde le classement et note le score dans ta ligne d'état.
