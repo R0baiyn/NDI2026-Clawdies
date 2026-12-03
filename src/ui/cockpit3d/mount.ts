@@ -12,10 +12,12 @@ import { h, type ScreenContext } from '../screen';
 import { DEFAULT_PLAN } from '../screens/verdict';
 import type { Shell } from '../shell';
 import '../styles/cockpit3d.css';
-import { type Binding, type Command, commandFor, type Inputs, type Local, readAll } from './bindings';
+import { type Binding, bindCockpit, type Command, commandFor, type Inputs, type Local, readAll } from './bindings';
 import type { DisplaySlot, Stage, StageFactory } from './contract';
 import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAYS, INSTRUMENTS } from './panel';
 import { createProxies } from './proxies';
+import { createStage } from './stage';
 
 /** Les valeurs qui dépendent de l'heure (minutes sans signe de vie, retards, fenêtre du verdict) sont relues à ce rythme. */
 export const COCKPIT3D_TICK_MS = 30_000;
@@ -65,11 +67,15 @@ export function mountCockpit3d(
     const { plan } = local;
     if (select.id === PLAN_SELECTS.duration) local = { ...local, plan: { ...plan, duration: select.value as OutingDuration } };
     else if (select.id === PLAN_SELECTS.mode) local = { ...local, plan: { ...plan, mode: select.value as OutingMode } };
+    else return;
+    refresh();
   };
   cockpit.addEventListener('change', onFormChange);
 
   const returnButton = h('button', { type: 'button', class: 'cockpit3d__return' }, RETURN_LABEL);
   let stop: (() => void) | null = null;
+  /** Redessine la scène montée, s'il y en a une. */
+  let refresh = (): void => undefined;
 
   const showClassic = (): void => {
     stop?.();
@@ -135,11 +141,13 @@ export function mountCockpit3d(
     returnButton.remove();
     cockpit.dataset.cockpit3d = 'on';
     render();
+    refresh = render;
     const unsubscribe = context.store.subscribe((event) => {
       if (event.kind === 'state') render();
     });
     const stopTicker = ticker(render, COCKPIT3D_TICK_MS);
     stop = () => {
+      refresh = () => undefined;
       unsubscribe();
       stopTicker();
       scene.destroy();
@@ -163,4 +171,13 @@ export function mountCockpit3d(
     returnButton.remove();
     cockpit.removeEventListener('change', onFormChange);
   };
+}
+
+/** Le vrai cockpit : la scène de S026, la planche de S027, le mouvement réduit du système. */
+export function startCockpit3d(shell: Shell, context: ScreenContext): (() => void) | null {
+  return mountCockpit3d(shell, context, {
+    createStage,
+    panel: { bindings: bindCockpit(INSTRUMENTS), displays: DISPLAYS },
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
 }

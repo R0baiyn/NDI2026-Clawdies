@@ -16,6 +16,8 @@ import { type Bearing, bearingTo, farthestPoint } from '../instruments/compass';
 import type { LampState } from '../instruments/lamp';
 import { SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
 import type { Instrument, InstrumentPose } from './contract';
+import type { SosState } from './instruments/switches';
+import type { CockpitValues } from './panel';
 
 /** Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours de saisie. */
 export interface Local {
@@ -86,8 +88,6 @@ export const planOf = ({ state, local }: Inputs): OutingPlan => currentPlan(stat
 export const verdictOf = (inputs: Inputs) => decideRaid(inputs.mission, planOf(inputs), localHour(inputs.now));
 const gauge = (id: GaugeId) => ({ state }: Inputs) => campGauges(state)[id];
 
-export type SosStage = 'ready' | 'armed' | 'sent';
-
 /** Valeur de chaque instrument de la planche de S027, par identifiant. */
 export const VALUES = {
   energy: gauge('energy'),
@@ -107,13 +107,13 @@ export const VALUES = {
   gate: (inputs: Inputs): LampState => (checkGate(inputs.mission, planOf(inputs)).blocked ? 'off' : 'on'),
   duration: (inputs: Inputs): OutingDuration => planOf(inputs).duration,
   mode: (inputs: Inputs): OutingMode => planOf(inputs).mode,
-  sos: ({ state, local }: Inputs): SosStage => {
+  sos: ({ state, local }: Inputs): SosState => {
     if (state.sos.active) return 'sent';
     return local.sosArmed ? 'armed' : 'ready';
   },
-  /** L'interrupteur du poste classique : toujours sur « cockpit » tant que la scène est là. */
-  view: (): 'cockpit' => 'cockpit',
-};
+  /** Le bouton « Poste classique » ne montre rien. */
+  view: (): null => null,
+} satisfies { readonly [K in keyof CockpitValues]: (inputs: Inputs) => CockpitValues[K] };
 
 const choosePlan =
   (change: (plan: OutingPlan) => Partial<OutingPlan>): CommandOf =>

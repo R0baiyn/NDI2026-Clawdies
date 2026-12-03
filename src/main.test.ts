@@ -106,4 +106,55 @@ describe('main', () => {
       compact.destroy();
     });
   });
+  describe('cockpit 3D', () => {
+    const shell = { layout: 'cockpit', slots: {}, destroy: () => undefined } as never;
+    const context = {} as never;
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+    const setup = (started: boolean) => {
+      const stop = vi.fn();
+      const startCockpit3d = vi.fn(() => (started ? stop : null));
+      const fallbackStop = vi.fn();
+      const fallback = vi.fn(() => fallbackStop);
+      return { stop, startCockpit3d, fallback, fallbackStop, load: () => Promise.resolve({ startCockpit3d } as never) };
+    };
+
+    it('monte le cockpit 3D chargé à la demande, sans le décor, et le nettoie', async () => {
+      const { mountCockpit3dLater } = await import('./main');
+      const { stop, startCockpit3d, fallback, load } = setup(true);
+
+      const cleanup = mountCockpit3dLater(shell, context, fallback, load);
+      await settle();
+
+      expect(startCockpit3d).toHaveBeenCalledWith(shell, context);
+      expect(fallback).not.toHaveBeenCalled();
+      cleanup();
+      expect(stop).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['sans WebGL', (load: () => Promise<never>) => load],
+      ['si le chargement échoue', () => () => Promise.reject(new Error('réseau'))],
+    ])('%s, le décor prend sa place', async (_case, loader) => {
+      const { mountCockpit3dLater } = await import('./main');
+      const { fallback, fallbackStop, load } = setup(false);
+
+      const cleanup = mountCockpit3dLater(shell, context, fallback, loader(load as () => Promise<never>));
+      await settle();
+
+      expect(fallback).toHaveBeenCalledOnce();
+      cleanup();
+      expect(fallbackStop).toHaveBeenCalledOnce();
+    });
+
+    it('ne monte rien si on nettoie avant la fin du chargement', async () => {
+      const { mountCockpit3dLater } = await import('./main');
+      const { startCockpit3d, fallback, load } = setup(true);
+
+      mountCockpit3dLater(shell, context, fallback, load)();
+      await settle();
+
+      expect(startCockpit3d).not.toHaveBeenCalled();
+      expect(fallback).not.toHaveBeenCalled();
+    });
+  });
 });

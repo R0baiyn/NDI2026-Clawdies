@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Instrument, Stage } from './contract';
-import { createProxies, type Proxies } from './proxies';
+import type { DisplayContent, DisplaySlot, Instrument, Stage } from './contract';
+import { createProxies, displayText, type Proxies } from './proxies';
 
 const instrument = (id: string, label: string, controls: Instrument<unknown>['controls']): Instrument<unknown> => ({
   spec: { id, label, position: [0, 0, 0], parts: [] },
@@ -19,13 +19,31 @@ const INSTRUMENTS = [
   instrument('risk', 'Risque d’incident', []),
 ];
 
+const DISPLAYS: DisplaySlot[] = [{ id: 'porte', label: 'Navigateur de la porte', position: [0, 0, 0], size: [0.3, 0.2] }];
+
+const gate = (...controls: [string, string][]): DisplayContent => ({
+  title: 'Porte de sortie',
+  lines: [
+    { kind: 'text', text: 'Eau : pris' },
+    { kind: 'meter', label: 'Radio', ratio: 0.8, text: '80 %' },
+    { kind: 'rule' },
+    ...controls.map(([control, label]) => ({ kind: 'button' as const, control, label })),
+  ],
+});
+
+describe('texte d’un écran', () => {
+  it('titre, textes et niveaux ; ni filets, ni tracés, ni boutons', () => {
+    expect(displayText(gate(['go', 'Je sors']))).toBe('Porte de sortie. Eau : pris. Radio : 80 %');
+  });
+});
+
 describe('commandes accessibles de la planche', () => {
   let stage: { highlight: ReturnType<typeof vi.fn<Stage['highlight']>>; lookAt: ReturnType<typeof vi.fn<Stage['lookAt']>> };
   let onPress: ReturnType<typeof vi.fn<(instrument: string, control: string) => void>>;
   let proxies: Proxies;
 
   const mount = (reducedMotion = false): void => {
-    proxies = createProxies({ instruments: INSTRUMENTS, stage, reducedMotion, onPress });
+    proxies = createProxies({ instruments: INSTRUMENTS, displays: DISPLAYS, stage, reducedMotion, onPress });
     document.body.append(proxies.element);
   };
   const button = (label: string): HTMLButtonElement => {
@@ -57,6 +75,7 @@ describe('commandes accessibles de la planche', () => {
       ['Appel au QG', ['Envoyer un SOS']],
       ['Radio', ['Allumer la radio', 'Changer de bande']],
       ['Risque d’incident', []],
+      ['Navigateur de la porte', []],
     ]);
     expect(proxies.element.querySelectorAll('button[type="button"]')).toHaveLength(3);
   });
@@ -122,7 +141,7 @@ describe('commandes accessibles de la planche', () => {
   it('dit chaque valeur dans son groupe, et à voix haute seulement quand elle change', () => {
     mount();
     const live = proxies.element.querySelector('[aria-live="polite"]');
-    const reading = proxies.element.querySelector('[data-instrument="risk"] p');
+    const reading = proxies.element.querySelector('[data-target="risk"] p');
 
     proxies.update('risk', 'faible, 12 %');
     expect(reading?.textContent).toBe('faible, 12 %');
@@ -134,5 +153,41 @@ describe('commandes accessibles de la planche', () => {
 
     proxies.update('risk', 'élevé, 61 %');
     expect(live?.textContent).toBe('Risque d’incident : élevé, 61 %');
+  });
+
+  it('donne à chaque bouton d’écran son bouton accessible, qui presse l’écran', () => {
+    mount();
+    proxies.showDisplay('porte', gate(['go', 'Je sors']));
+    button('Je sors').focus();
+    expect(stage.highlight).toHaveBeenLastCalledWith('porte', 'go');
+    expect(stage.lookAt).toHaveBeenLastCalledWith('porte');
+    button('Je sors').click();
+    expect(onPress.mock.calls).toEqual([['porte', 'go']]);
+  });
+
+  it('suit les boutons d’un écran, sans recréer ceux qui restent ; le focus d’un bouton disparu revient à la planche', () => {
+    mount();
+    proxies.showDisplay('porte', gate(['go', 'Je sors']));
+    const kept = button('Je sors');
+    kept.focus();
+    proxies.showDisplay('porte', gate(['go', 'Je sors']));
+    expect(button('Je sors')).toBe(kept);
+
+    proxies.showDisplay('porte', gate(['back', 'Je suis rentré']));
+    expect(() => button('Je sors')).toThrow();
+    expect(document.activeElement).toBe(button('Je suis rentré'));
+
+    proxies.showDisplay('porte', gate());
+    expect(document.activeElement).toBe(proxies.element);
+    proxies.showDisplay('inconnu', gate(['x', 'X']));
+  });
+
+  it('dit le nouveau contenu d’un écran quand il change', () => {
+    mount();
+    const live = proxies.element.querySelector('.cockpit3d__live');
+    proxies.showDisplay('porte', gate());
+    expect(live?.textContent).toBe('');
+    proxies.showDisplay('porte', { title: 'Porte de sortie', lines: [{ kind: 'text', text: 'Sortie en cours.' }] });
+    expect(live?.textContent).toBe('Navigateur de la porte : Porte de sortie. Sortie en cours.');
   });
 });

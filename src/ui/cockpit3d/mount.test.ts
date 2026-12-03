@@ -9,8 +9,8 @@ import { screen as verdictScreen } from '../screens/verdict';
 import { createSlots, type Shell } from '../shell';
 import { mountSos, SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
 import { bindCockpit } from './bindings';
-import type { Instrument, InstrumentPose, Stage, StageFactory, StageOptions } from './contract';
-import { COCKPIT3D_TICK_MS, type Dashboard, mountCockpit3d } from './mount';
+import type { DisplayContent, Instrument, InstrumentPose, Stage, StageFactory, StageOptions } from './contract';
+import { COCKPIT3D_TICK_MS, type Dashboard, mountCockpit3d, RETURN_LABEL } from './mount';
 
 const NOW = Date.UTC(2026, 11, 4, 8, 0);
 
@@ -35,19 +35,24 @@ const PANEL: Dashboard = {
     instrument('silence', 'Sans signe de vie'),
     instrument('duration', 'Durée du raid', [control('2h', '2 h'), control('4j', '4 jours'), control('next', 'Durée suivante', 'selector')]),
     instrument('mode', 'Moyen du raid', [control('qrx16', 'Avec QrX16'), control('toggle', 'Changer de moyen', 'selector')]),
+    instrument('view', 'Poste classique', [control('classic', 'Poste classique')]),
   ]),
-  displays: [
-    { id: 'tache', position: [0, 0, 0], size: [0.4, 0.25] },
-    { id: 'center', position: [0, 0, 0], size: [0.6, 0.4] },
-  ],
+  displays: ['center', 'tache', 'carte', 'porte', 'qg', 'inconnu'].map((id) => ({
+    id,
+    label: `Écran ${id}`,
+    position: [0, 0, 0] as const,
+    size: [0.3, 0.2] as const,
+  })),
 };
 const face = (value: unknown): InstrumentPose => ({ face: { color: String(value) } });
 
 /** Doublure de scène : retient les poses et les appels. */
 function fakeStage() {
   const poses = new Map<string, InstrumentPose>();
+  const screens = new Map<string, DisplayContent>();
   const stage = {
     setPose: vi.fn((id: string, pose: InstrumentPose) => void poses.set(id, pose)),
+    setDisplay: vi.fn((id: string, content: DisplayContent) => void screens.set(id, content)),
     highlight: vi.fn<Stage['highlight']>(),
     lookAt: vi.fn<Stage['lookAt']>(),
     destroy: vi.fn<Stage['destroy']>(),
@@ -57,7 +62,7 @@ function fakeStage() {
     options = given;
     return stage;
   });
-  return { stage, poses, create, options: () => options as StageOptions };
+  return { stage, poses, screens, create, options: () => options as StageOptions };
 }
 
 describe('cockpit 3D', () => {
@@ -139,9 +144,9 @@ describe('cockpit 3D', () => {
     const options = fake.options();
 
     expect(options.host.parentElement).toBe(cockpit);
-    expect(options.host.previousElementSibling?.className).toBe('cockpit__bar');
-    expect([...options.host.children].map((element) => (element as HTMLElement).dataset.panel)).toEqual(['tache', 'center']);
-    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'silence', 'duration', 'mode']);
+    expect(options.host.childElementCount).toBe(0);
+    expect(cockpit.querySelector('[data-panel="tache"]')?.parentElement).toBe(cockpit);
+    expect(options.instruments.map(({ id }) => id)).toEqual(['sos', 'silence', 'duration', 'mode', 'view']);
     expect(options.displays).toBe(PANEL.displays);
     expect(options.now()).toBe(NOW);
     expect(cockpit.dataset.cockpit3d).toBe('on');
@@ -195,13 +200,68 @@ describe('cockpit 3D', () => {
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
-  it('plaque les panneaux sur leurs écrans quand la scène bouge', () => {
+  it('donne à chaque écran connu son contenu, au montage et à chaque changement d’état', async () => {
     const fake = fakeStage();
     mount(fake.create);
-    fake.options().onDisplayMove('tache', 'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,5,6,0,1)');
-    expect(cockpit.querySelector<HTMLElement>('[data-panel="tache"]')?.style.transform).toBe(
-      'matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,5,6,0,1)',
-    );
+    expect([...fake.screens.keys()].sort()).toEqual(['carte', 'center', 'porte', 'qg', 'tache']);
+    expect(fake.screens.get('porte')?.lines.some((line) => line.kind === 'button' && line.control === 'back')).toBe(false);
+
+    fake.stage.setDisplay.mockClear();
+    await store.send({ method: 'POST', path: '/sortie/depart', body: { duree: '2h', mode: 'pied' } });
+    expect(fake.stage.setDisplay).toHaveBeenCalledTimes(5);
+    expect(fake.screens.get('porte')?.lines.some((line) => line.kind === 'button' && line.control === 'back')).toBe(true);
+  });
+
+  it('une presse sur un bouton d’écran (scène ou bouton accessible) lance l’action du store', async () => {
+    const fake = fakeStage();
+    await store.send({ method: 'POST', path: '/sortie/depart', body: { duree: '2h', mode: 'pied' } });
+    mount(fake.create);
+    const sendSpy = vi.spyOn(store, 'send');
+
+    proxy('Je suis rentré').click();
+    expect(sendSpy).toHaveBeenCalledWith({ method: 'POST', path: '/sortie/retour', body: {} });
+    await settle();
+    expect(store.getState().outing.active).toBe(false);
+
+    fake.options().onPress('carte', 'rien');
+    expect(sendSpy).toHaveBeenCalledOnce();
+  });
+
+  it('« Poste classique » démonte la scène et montre le poste intact ; « Retour au cockpit » la remonte', () => {
+    const fake = fakeStage();
+    const before = cockpit.outerHTML;
+    const unmount = mount(fake.create);
+
+    proxy('Poste classique').click();
+    expect(fake.stage.destroy).toHaveBeenCalledOnce();
+    expect(stopTicker).toHaveBeenCalledOnce();
+    const back = cockpit.querySelector<HTMLButtonElement>('.cockpit__bar .cockpit3d__return');
+    expect(back?.textContent).toBe(RETURN_LABEL);
+    expect(document.activeElement).toBe(back);
+    back?.remove();
+    expect(cockpit.outerHTML).toBe(before);
+    cockpit.querySelector('.cockpit__bar')?.append(back as HTMLButtonElement);
+
+    back?.click();
+    expect(fake.create).toHaveBeenCalledTimes(2);
+    expect(cockpit.dataset.cockpit3d).toBe('on');
+    expect(cockpit.querySelector('.cockpit3d__return')).toBeNull();
+    expect(document.activeElement).toBe(cockpit.querySelector('.cockpit3d__proxies'));
+
+    unmount?.();
+    expect(fake.stage.destroy).toHaveBeenCalledTimes(2);
+  });
+
+  it('si la scène ne renaît pas, le retour laisse le poste classique', () => {
+    let calls = 0;
+    const fake = fakeStage();
+    const unmount = mount((options) => (calls++ === 0 ? fake.create(options) : null));
+    proxy('Poste classique').click();
+    cockpit.querySelector<HTMLButtonElement>('.cockpit3d__return')?.click();
+    expect(cockpit.dataset.cockpit3d).toBeUndefined();
+    expect(cockpit.querySelector('.cockpit3d__return')).not.toBeNull();
+    unmount?.();
+    expect(cockpit.querySelector('.cockpit3d__return')).toBeNull();
   });
 
   it('un sélecteur de raid règle le formulaire du verdict, qui recalcule ; le formulaire règle le sélecteur', () => {
@@ -250,13 +310,11 @@ describe('cockpit 3D', () => {
   it('le nettoyage retire abonnements, battement, scène, boutons et transformations', async () => {
     const fake = fakeStage();
     const unmount = mount(fake.create);
-    fake.options().onDisplayMove('tache', 'translate(1px, 1px)');
     unmount?.();
 
     expect(fake.stage.destroy).toHaveBeenCalledOnce();
     expect(stopTicker).toHaveBeenCalledOnce();
-    expect(cockpit.querySelector('.cockpit3d__proxies, .cockpit3d__host, .cockpit3d__display')).toBeNull();
-    expect(cockpit.querySelector<HTMLElement>('[data-panel="tache"]')?.style.cssText).toBe('');
+    expect(cockpit.querySelector('.cockpit3d__proxies, .cockpit3d__host')).toBeNull();
     expect(cockpit.dataset.cockpit3d).toBeUndefined();
 
     fake.stage.setPose.mockClear();

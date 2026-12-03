@@ -25,7 +25,7 @@ import type { Instrument } from './contract';
 
 const NOW = Date.UTC(2026, 11, 4, 8, 0);
 const PLAN: OutingPlan = { duration: '2h', mode: 'pied' };
-const READY: Local = { plan: PLAN, sosArmed: false };
+const READY: Local = { plan: PLAN, sosArmed: false, draft: null };
 const ARMED: Local = { ...READY, sosArmed: true };
 
 const inputs = (state: SharedState = initialState(), local: Local = READY, now = NOW): Inputs => ({
@@ -102,6 +102,11 @@ describe('valeurs des instruments, tirées du domaine', () => {
 });
 
 describe('commandes de la planche', () => {
+  it('le bouton « Poste classique » ne montre rien et bascule vers le poste à panneaux', () => {
+    expect(VALUES.view()).toBeNull();
+    expect(COMMANDS.view.classic(inputs())).toEqual({ view: 'classic' });
+  });
+
   const press = (id: string, control: string, given: Inputs) => COMMANDS[id][control](given);
 
   it.each([

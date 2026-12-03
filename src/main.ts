@@ -15,6 +15,8 @@ import { mountAlertOverlay } from './ui/alert-overlay';
 import { COCKPIT_MEDIA, type Layout, type MediaQueryLike, mountLayout } from './ui/cockpit/layout';
 import { mountEggs } from './ui/egg';
 import { mountToktok } from './ui/mascot/toktok';
+import type { ScreenContext } from './ui/screen';
+import type { Shell } from './ui/shell';
 import { mountSos } from './ui/sos';
 
 const now = (): number => Date.now();
@@ -49,6 +51,34 @@ export function mountSceneryLater(
   };
 }
 
+type Cockpit3dModule = typeof import('./ui/cockpit3d/mount');
+
+/**
+ * Monte le cockpit 3D (D-031) par-dessus le poste de pilotage, chargé à la demande. Sans WebGL
+ * ou si le chargement échoue, `fallback` (le décor de S024) prend sa place. Rend le nettoyage,
+ * valable même si le chargement n'est pas fini.
+ */
+export function mountCockpit3dLater(
+  shell: Shell,
+  context: ScreenContext,
+  fallback: () => () => void,
+  load: () => Promise<Cockpit3dModule> = () => import('./ui/cockpit3d/mount'),
+): () => void {
+  let cancelled = false;
+  let stop: (() => void) | undefined;
+  const settle = (start: () => (() => void) | null): void => {
+    if (!cancelled) stop = start() ?? fallback();
+  };
+  load().then(
+    ({ startCockpit3d }) => settle(() => startCockpit3d(shell, context)),
+    () => settle(() => null),
+  );
+  return () => {
+    cancelled = true;
+    stop?.();
+  };
+}
+
 export function createStore(inMemory: boolean): StateStore {
   return inMemory ? createMemoryStore({ now }) : createHttpStore({ fetch: window.fetch.bind(window) });
 }
@@ -63,13 +93,14 @@ export function start(
     root,
     context,
     media,
-    decorate: ({ layout: kind, slots }) => {
+    decorate: (shell) => {
+      const { layout: kind, slots } = shell;
       const stops = [
         mountSos(slots.sos, context),
         mountToktok(slots.mascot, context),
         mountAlertOverlay(slots.alert, context),
       ];
-      if (kind === 'cockpit') stops.push(mountSceneryLater(slots.scenery));
+      if (kind === 'cockpit') stops.push(mountCockpit3dLater(shell, context, () => mountSceneryLater(slots.scenery)));
       return () => {
         for (const stop of stops) stop();
       };
