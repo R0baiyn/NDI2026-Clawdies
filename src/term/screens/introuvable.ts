@@ -2,7 +2,8 @@
  * Chemin introuvable (`curl ADRESSE/introuvable/`) : « rien ne va plus », sur le ton de la table
  * des risques. Écran ordinaire, utile tel quel : il renvoie vers l'accueil et les écrans du cockpit.
  */
-import { block, frame, paint } from '../layout';
+import { duneRule, tone } from '../art';
+import { block, frame } from '../layout';
 import { baseLine, footer } from '../nav';
 import type { TermScreen } from '../segments';
 
@@ -12,7 +13,8 @@ export const screen: TermScreen = {
   segments: [
     {
       text: block([
-        ...frame(paint('RIEN NE VA PLUS', 'bold'), [
+        duneRule(),
+        ...frame(tone('RIEN NE VA PLUS', 'alert'), [
           'Ce chemin n’existe pas : la bille a quitté la table.',
           'Aucune mise perdue, et le camp n’a pas bougé.',
         ]),
