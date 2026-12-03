@@ -42,7 +42,7 @@ import { drawFace, faceFrame } from './face';
 import { aimAt, goalView, settled, stepView, type Aim, type View } from './rig';
 
 /** Pixels CSS par mètre d'écran encastré : l'élément HTML d'un écran mesure `size × 1000` px. */
-export const DISPLAY_PIXELS_PER_METER = 1000;
+export const DISPLAY_PX_PER_METER = 1000;
 
 const FIELD_OF_VIEW = 62;
 const NEAR = 0.03;
@@ -343,7 +343,7 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
         // Un coin derrière la caméra rend la projection fausse : l'écran disparaît.
         return point.z > 1 ? [Number.NaN, Number.NaN] : [(point.x + 1) * width * 0.5, (1 - point.y) * height * 0.5];
       }) as unknown as Quad;
-      const pixels = slot.size.map((size) => size * DISPLAY_PIXELS_PER_METER);
+      const pixels = slot.size.map((size) => size * DISPLAY_PX_PER_METER);
       onDisplayMove(slot.id, cssMatrix(homography(pixels[0] as number, pixels[1] as number, quad)));
     }
   };

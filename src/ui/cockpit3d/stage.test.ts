@@ -7,7 +7,7 @@ import {
   canvasFacePainter,
   createStage,
   cssMatrix,
-  DISPLAY_PIXELS_PER_METER,
+  DISPLAY_PX_PER_METER,
   homography,
   localHour,
   mountStage,
@@ -301,7 +301,7 @@ describe('écrans encastrés', () => {
     };
     // Le coin bas droit de l'élément (300 × 160 px) tombe à droite et sous son coin haut gauche, dans la vue.
     const [left, top] = at(0, 0) as [number, number];
-    const [right, bottom] = at(0.3 * DISPLAY_PIXELS_PER_METER, 0.16 * DISPLAY_PIXELS_PER_METER) as [number, number];
+    const [right, bottom] = at(0.3 * DISPLAY_PX_PER_METER, 0.16 * DISPLAY_PX_PER_METER) as [number, number];
     expect(right).toBeGreaterThan(left);
     expect(bottom).toBeGreaterThan(top);
     for (const value of [left, right]) expect(value).toBeGreaterThan(0);

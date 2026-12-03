@@ -15,13 +15,20 @@
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 
-/** Tracé imprimé sur une face (cadran, étiquette). Coordonnées de -1 à 1, `y` vers le haut ; angle 0 en haut, sens horaire. */
+/**
+ * Tracé imprimé sur une face (cadran, étiquette). Coordonnées de -1 à 1, `y` vers le haut ; angle 0 en haut, sens horaire.
+ * Sur un `disc`, tout se mesure en fractions du rayon. Sur une `box`, `x` couvre la largeur et `y` la hauteur ;
+ * rayons, épaisseurs et tailles de texte se mesurent sur le plus petit côté (la demi-hauteur d'une plaque large).
+ */
 export type FaceMark =
   | { readonly kind: 'arc'; readonly radius: number; readonly from: number; readonly to: number; readonly width: number; readonly color: string }
   | { readonly kind: 'tick'; readonly angle: number; readonly inner: number; readonly outer: number; readonly width: number; readonly color: string }
   | { readonly kind: 'text'; readonly text: string; readonly x: number; readonly y: number; readonly size: number; readonly color: string };
 
-/** Forme élémentaire, centrée sur son origine. Un cylindre, un anneau et un disque ont leur axe sur `z`. */
+/**
+ * Forme élémentaire, centrée sur son origine. Un cylindre, un anneau et un disque ont leur axe sur `z` ;
+ * un cône garde celui de three, pointe vers +y. La face imprimée d'un disque, comme celle d'une boîte, regarde +z.
+ */
 export type PartShape =
   | { readonly kind: 'box'; readonly size: Vec3 }
   | { readonly kind: 'cylinder'; readonly radius: number; readonly depth: number }
@@ -50,7 +57,11 @@ export interface PartSpec {
   readonly control?: string;
 }
 
-/** Ce qui bouge sur une pièce ; tout champ absent reste au repos. */
+/**
+ * Ce qui bouge sur une pièce ; tout champ absent reste au repos. `position` et `rotation` sont absolues dans le
+ * repère de l'instrument (elles remplacent le repos, sans s'y ajouter) ; `rotation[2]` tourne dans le sens de three
+ * (antihoraire vu de face).
+ */
 export interface PartPose {
   readonly position?: Vec3;
   readonly rotation?: Vec3;

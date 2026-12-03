@@ -18,8 +18,8 @@ export interface Aim {
   readonly pitch: number;
 }
 
-/** On tourne la tête, sans se retourner : de quoi balayer la planche et le pare-brise. */
-export const AIM_LIMITS = { yaw: 0.5, up: 0.22, down: 0.28 } as const;
+/** On tourne la tête, sans se retourner : de quoi balayer le pare-brise, la planche et, en bas, la console. */
+export const AIM_LIMITS = { yaw: 0.5, up: 0.22, down: 0.45 } as const;
 /** Part du chemin vers l'objet regardé que l'œil parcourt en se penchant, et distance minimale. */
 export const LEAN = 0.55;
 export const MIN_DISTANCE = 0.32;

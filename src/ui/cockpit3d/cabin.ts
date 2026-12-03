@@ -66,6 +66,18 @@ const windshieldAt = (along: number, x = 0): Vec3 => [
   WINDSHIELD_BASE[2] + along * Math.sin(WINDSHIELD_RAKE),
 ];
 
+/** Une zone où poser instruments et écrans, dans le repère du tableau de bord (face à z = 0). */
+export interface Surface {
+  readonly x: readonly [min: number, max: number];
+  readonly y: readonly [min: number, max: number];
+}
+
+/** La planche, et la console centrale sous elle (contrat de S027). */
+export const SURFACES: Readonly<Record<'dash' | 'console', Surface>> = {
+  dash: { x: [-0.8, 0.8], y: [-0.25, 0.25] },
+  console: { x: [-0.35, 0.35], y: [-0.7, -0.25] },
+};
+
 export const CABIN: readonly InstrumentSpec[] = [
   {
     id: 'cabin-dash',
@@ -74,7 +86,9 @@ export const CABIN: readonly InstrumentSpec[] = [
     parts: [
       // La face de la planche affleure z = 0 : les instruments se posent dessus.
       { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
-      { name: 'lip', shape: { kind: 'box', size: [2.02, 0.04, 0.1] }, position: [0, -0.32, 0.02], material: TRIM },
+      // Rebord bas de la planche, interrompu par la console centrale.
+      { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [-0.69, -0.32, 0.02], material: TRIM },
+      { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.04, 0.1] }, position: [0.69, -0.32, 0.02], material: TRIM },
       // Casquette : l'auvent qui protège les cadrans du soleil, en surplomb vers le pilote.
       {
         name: 'glareshield',
@@ -90,9 +104,10 @@ export const CABIN: readonly InstrumentSpec[] = [
     id: 'cabin-console',
     label: 'Console centrale',
     position: [0, 0, 0],
+    // Prolonge la planche vers le bas, dans son plan : sa face affleure z = 0 comme celle de la planche.
     parts: [
-      upright('console', [0.38, 0.5, 0.62], [0, 0.42, -0.42], PANEL),
-      upright('console-top', [0.34, 0.03, 0.5], [0, 0.68, -0.38], TRIM),
+      { name: 'console-face', shape: { kind: 'box', size: [0.76, 0.5, 0.06] }, position: [0, -0.475, -0.03], material: PANEL },
+      { name: 'console-body', shape: { kind: 'box', size: [0.8, 0.5, 0.36] }, position: [0, -0.475, -0.24], material: TRIM },
     ],
   },
   {

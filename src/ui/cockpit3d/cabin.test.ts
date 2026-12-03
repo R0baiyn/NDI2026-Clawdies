@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CABIN, DASH_MOUNT, DASH_TILT, EYE, HOME_TARGET, toDash } from './cabin';
+import { CABIN, DASH_MOUNT, DASH_TILT, EYE, HOME_TARGET, SURFACES, toDash } from './cabin';
 import type { Vec3 } from './contract';
 
 /** Pose un point du tableau de bord dans la cabine (ce que fera la scène avec `DASH_MOUNT`). */
@@ -54,6 +54,38 @@ describe('cabine', () => {
       const local = [dx, dy * Math.cos(angle) - dz * Math.sin(angle), dy * Math.sin(angle) + dz * Math.cos(angle)];
       const size = part.shape.size;
       expect(local.some((value, axis) => Math.abs(value) > (size[axis] as number) / 2)).toBe(true);
+    }
+  });
+
+  it.each([
+    ['dash', 'panel'],
+    ['console', 'console-face'],
+  ] as const)('offre la surface %s : la face de « %s » la couvre et affleure z = 0', (surface, name) => {
+    const part = CABIN.flatMap((piece) => piece.parts).find((candidate) => candidate.name === name);
+    if (part?.shape.kind !== 'box') throw new Error('boîte attendue');
+    const [cx, cy, cz] = part.position ?? [0, 0, 0];
+    const [width, height, depth] = part.shape.size;
+    const { x, y } = SURFACES[surface];
+    expect(cx - width / 2).toBeLessThanOrEqual(x[0]);
+    expect(cx + width / 2).toBeGreaterThanOrEqual(x[1]);
+    expect(cy - height / 2).toBeLessThanOrEqual(y[0]);
+    expect(cy + height / 2).toBeGreaterThanOrEqual(y[1]);
+    expect(cz + depth / 2).toBeCloseTo(0, 10);
+    expect(part.rotation ?? [0, 0, 0]).toEqual([0, 0, 0]);
+  });
+
+  it('ne pose rien devant les surfaces : seule la casquette dépasse, au-dessus de la planche', () => {
+    const dash = CABIN.find((piece) => piece.id === 'cabin-dash');
+    for (const part of dash?.parts ?? []) {
+      if (part.shape.kind !== 'box' || (part.position?.[2] ?? 0) <= 0) continue;
+      const [cx, cy] = part.position ?? [0, 0, 0];
+      const [width, height] = part.shape.size;
+      const overSurface = (surface: (typeof SURFACES)[keyof typeof SURFACES]) =>
+        cx - width / 2 < surface.x[1] &&
+        cx + width / 2 > surface.x[0] &&
+        cy - height / 2 < surface.y[1] &&
+        cy + height / 2 > surface.y[0];
+      expect(overSurface(SURFACES.dash) || overSurface(SURFACES.console)).toBe(false);
     }
   });
 });
