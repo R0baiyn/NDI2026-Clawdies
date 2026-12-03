@@ -83,6 +83,12 @@ export interface Surface {
   readonly y: readonly [min: number, max: number];
 }
 
+/**
+ * Profondeur de la face avant de la planche et de la console : 2 mm sous z = 0, pour qu'une face posée
+ * à z = 0 (boîtier d'écran, plaque d'instrument) ne soit jamais coplanaire avec elle (scintillement).
+ */
+export const SURFACE_Z = -0.002;
+
 /** La planche, et la console centrale sous elle (contrat de S027). */
 export const SURFACES: Readonly<Record<'dash' | 'console', Surface>> = {
   dash: { x: [-0.8, 0.8], y: [-0.25, 0.25] },
@@ -95,8 +101,8 @@ export const CABIN: readonly InstrumentSpec[] = [
     label: 'Planche de bord',
     position: [0, 0, 0],
     parts: [
-      // La face de la planche affleure z = 0 : les instruments se posent dessus.
-      { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, -0.03], material: PANEL },
+      // La face de la planche est juste sous z = 0 : ce qui s'y pose passe devant, sans scintiller.
+      { name: 'panel', shape: { kind: 'box', size: [2.02, 0.62, 0.06] }, position: [0, 0, SURFACE_Z - 0.03], material: PANEL },
       // Rebord bas de la planche, interrompu par la console centrale.
       { name: 'lip-left', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [-0.69, -0.31, 0.01], material: TRIM },
       { name: 'lip-right', shape: { kind: 'box', size: [0.64, 0.03, 0.04] }, position: [0.69, -0.31, 0.01], material: TRIM },
@@ -115,9 +121,14 @@ export const CABIN: readonly InstrumentSpec[] = [
     id: 'cabin-console',
     label: 'Console centrale',
     position: [0, 0, 0],
-    // Prolonge la planche vers le bas, dans son plan : sa face affleure z = 0 comme celle de la planche.
+    // Prolonge la planche vers le bas, dans son plan : sa face est à `SURFACE_Z` comme celle de la planche.
     parts: [
-      { name: 'console-face', shape: { kind: 'box', size: [0.76, 0.5, 0.06] }, position: [0, -0.475, -0.03], material: PANEL },
+      {
+        name: 'console-face',
+        shape: { kind: 'box', size: [0.76, 0.5, 0.06] },
+        position: [0, -0.475, SURFACE_Z - 0.03],
+        material: PANEL,
+      },
       { name: 'console-body', shape: { kind: 'box', size: [0.8, 0.5, 0.36] }, position: [0, -0.475, -0.24], material: TRIM },
     ],
   },
