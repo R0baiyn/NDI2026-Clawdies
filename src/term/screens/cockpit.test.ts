@@ -3,9 +3,10 @@
  * touche chaque variante : 80 colonnes, aucune balise, navigation en pied.
  */
 import { describe, expect, it } from 'vitest';
-import { initialState, OUTING_DURATIONS, OUTING_MODES, type SharedState } from '../../domain/state';
+import { initialState, type SharedState } from '../../domain/state';
 import { TERM_WIDTH, visibleWidth } from '../layout';
 import { COCKPIT_PATHS } from '../nav';
+import { OUTING_PLANS } from '../plan';
 import { renderScreen } from '../segments';
 import { screen as porte } from './porte';
 import { screen as statut } from './statut';
@@ -24,14 +25,12 @@ function stateWith(change: (state: SharedState) => void): SharedState {
 /** États du cockpit : vierge, chaque plan de sortie, tâches et relevés, âges et scores. */
 const COCKPIT_STATES: readonly [string, SharedState][] = [
   ['initial', initialState()],
-  ...OUTING_DURATIONS.flatMap((duration) =>
-    OUTING_MODES.map((mode): [string, SharedState] => [
-      `sortie ${duration} ${mode}`,
-      stateWith((state) => {
-        state.outing = { active: true, duration, mode, startedAt: NOW };
-      }),
-    ]),
-  ),
+  ...OUTING_PLANS.map(({ duration, mode }): [string, SharedState] => [
+    `sortie ${duration} ${mode}`,
+    stateWith((state) => {
+      state.outing = { active: true, duration, mode, startedAt: NOW };
+    }),
+  ]),
   [
     'tout fait, relevés maximaux, SOS, message long',
     stateWith((state) => {

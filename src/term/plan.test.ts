@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { initialState, OUTING_DURATIONS, OUTING_MODES } from '../domain/state';
-import { byPlan, DEFAULT_PLAN, planLabel } from './plan';
+import { initialState } from '../domain/state';
+import { byPlan, DEFAULT_PLAN, OUTING_PLANS, planLabel } from './plan';
 import { renderScreen } from './segments';
 
 const segment = byPlan((plan, announced) => `${plan.duration}/${plan.mode}/${announced}`);
@@ -11,7 +11,7 @@ const render = (duration: string, mode: string) => {
 };
 
 describe('byPlan', () => {
-  it.each(OUTING_DURATIONS.flatMap((duration) => OUTING_MODES.map((mode) => [duration, mode])))(
+  it.each(OUTING_PLANS.map(({ duration, mode }) => [duration, mode]))(
     'choisit la variante de la sortie annoncée %s %s',
     (duration, mode) => {
       expect(render(duration, mode)).toBe(`${duration}/${mode}/true`);

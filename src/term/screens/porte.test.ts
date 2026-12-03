@@ -1,26 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { checkGate } from '../../domain/gate';
 import { MISSION } from '../../domain/mission';
-import { initialState, OUTING_DURATIONS, OUTING_MODES, type OutingDuration, type OutingMode } from '../../domain/state';
+import type { OutingPlan } from '../../domain/risk';
+import { initialState } from '../../domain/state';
 import { unstyled } from '../layout';
+import { OUTING_PLANS } from '../plan';
 import { renderScreen } from '../segments';
 import { gateLines, screen } from './porte';
 
-function render(duration: OutingDuration | '', mode: OutingMode | '') {
-  const state = initialState();
-  Object.assign(state.outing, { duration, mode });
-  return unstyled(renderScreen(screen, state, { now: 0, base: 'https://h/' }));
-}
-
-const plans = OUTING_DURATIONS.flatMap((duration) => OUTING_MODES.map((mode) => ({ duration, mode })));
+/** Porte affichée après l'annonce de `plan`. */
+const gateFor = (plan: OutingPlan) =>
+  unstyled(renderScreen(screen, { ...initialState(), outing: { active: true, ...plan, startedAt: 0 } }, { now: 0, base: 'https://h/' }));
 
 describe('écran porte', () => {
   it('est servi sur /porte', () => {
     expect(screen.path).toBe('/porte');
   });
 
-  it.each(plans)('a une ligne par équipement, rouge seulement si checkGate la refuse ($duration $mode)', (plan) => {
-    const text = render(plan.duration, plan.mode);
+  it.each(OUTING_PLANS)('a une ligne par équipement, rouge seulement si checkGate la refuse ($duration $mode)', (plan) => {
+    const text = gateFor(plan);
     const check = checkGate(MISSION, plan);
 
     for (const line of check.lines) expect(text).toMatch(new RegExp(`${line.ok ? '✔' : '✘'} ${line.label}`));
@@ -29,7 +27,7 @@ describe('écran porte', () => {
   });
 
   it('dit pourquoi une ligne est rouge', () => {
-    expect(render('2h', 'pied')).toContain('Foulard absent');
+    expect(gateFor({ duration: '2h', mode: 'pied' })).toContain('Foulard absent');
   });
 
   it('colore les lignes en vert et en rouge', () => {

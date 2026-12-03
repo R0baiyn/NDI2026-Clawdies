@@ -7,6 +7,11 @@ import { OUTING_LABELS, type OutingPlan } from '../domain/risk';
 import { OUTING_DURATIONS, OUTING_MODES, type OutingMode } from '../domain/state';
 import type { Segment, Variant } from './segments';
 
+/** Chaque sortie qu'on peut annoncer : durée × mode. */
+export const OUTING_PLANS: readonly OutingPlan[] = OUTING_DURATIONS.flatMap((duration) =>
+  OUTING_MODES.map((mode) => ({ duration, mode })),
+);
+
 /** Plan montré tant qu'aucune sortie n'a été annoncée : le raid le plus court, à pied. */
 export const DEFAULT_PLAN: OutingPlan = { duration: '2h', mode: 'pied' };
 

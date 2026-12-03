@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION } from '../../domain/mission';
 import { assessRisks, RISK_OUTCOME_LABELS } from '../../domain/risk';
-import { initialState, OUTING_DURATIONS, OUTING_MODES, type OutingDuration, type OutingMode } from '../../domain/state';
+import { initialState, type OutingDuration, type OutingMode } from '../../domain/state';
 import { decideRaid } from '../../domain/verdict';
 import { unstyled } from '../layout';
 import { renderScreen } from '../segments';
-import { planLabel } from '../plan';
+import { OUTING_PLANS, planLabel } from '../plan';
 import { hourCell, REFERENCE_HOUR, screen, verdictAt } from './verdict';
 
 function render(duration: OutingDuration | '', mode: OutingMode | '') {
@@ -14,14 +14,12 @@ function render(duration: OutingDuration | '', mode: OutingMode | '') {
   return unstyled(renderScreen(screen, state, { now: 0, base: 'https://h/' }));
 }
 
-const plans = OUTING_DURATIONS.flatMap((duration) => OUTING_MODES.map((mode) => ({ duration, mode })));
-
 describe('écran verdict', () => {
   it('est servi sur /verdict', () => {
     expect(screen.path).toBe('/verdict');
   });
 
-  it.each(plans)('donne le verdict du domaine pour la sortie $duration $mode', (plan) => {
+  it.each(OUTING_PLANS)('donne le verdict du domaine pour la sortie $duration $mode', (plan) => {
     const text = render(plan.duration, plan.mode);
     const reference = decideRaid(MISSION, plan, REFERENCE_HOUR);
 
@@ -34,7 +32,7 @@ describe('écran verdict', () => {
     }
   });
 
-  it.each(plans)('met les risques en tableau pour $duration $mode', (plan) => {
+  it.each(OUTING_PLANS)('met les risques en tableau pour $duration $mode', (plan) => {
     const text = render(plan.duration, plan.mode);
     for (const assessment of assessRisks(MISSION, plan, REFERENCE_HOUR)) {
       expect(text).toMatch(new RegExp(`${RISK_OUTCOME_LABELS[assessment.outcome]} +${Math.round(assessment.probability * 100)} %`));
