@@ -43,7 +43,9 @@ declare module 'three' {
 
   export class Group extends Object3D {}
 
-  export class Matrix4 {}
+  export class Matrix4 {
+    readonly elements: number[];
+  }
 
   export class Vector2 {
     constructor(x?: number, y?: number);
@@ -60,6 +62,8 @@ declare module 'three' {
     set(x: number, y: number, z: number): this;
     applyMatrix4(matrix: Matrix4): this;
     project(camera: PerspectiveCamera): this;
+    clone(): Vector3;
+    distanceTo(other: Vector3): number;
   }
 
   export interface Intersection {
