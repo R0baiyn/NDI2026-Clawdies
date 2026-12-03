@@ -104,7 +104,9 @@ describe('bouton SOS sous capot', () => {
     const at = (name === 'cover' ? pose.cover.position : pose.button.position) ?? [0, 0, 0];
     const rotation = name === 'cover' ? pose.cover.rotation : undefined;
     const [hx, hy] = halfExtent(part.shape, rotation);
-    const depth = part.shape.kind === 'box' ? part.shape.size[2] : part.shape.kind === 'cylinder' ? part.shape.depth : 0;
+    let depth = 0;
+    if (part.shape.kind === 'box') depth = part.shape.size[2];
+    else if (part.shape.kind === 'cylinder') depth = part.shape.depth;
     return { part, x: at[0], y: at[1], hx, hy, front: at[2] + depth / 2 };
   };
 
