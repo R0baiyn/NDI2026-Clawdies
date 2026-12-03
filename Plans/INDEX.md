@@ -43,10 +43,10 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 ## 07 Casse-site
 
 - [x] [S017](07%20Casse-site/S017-casse-briques-moteur.md) Test de réflexes : le moteur du casse-briques
-- [ ] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
+- [x] [S018](07%20Casse-site/S018-casse-briques-interface.md) Test de réflexes : l'interface du casse-briques
 
 ## 08 Finitions
 
-- [ ] [S019](08%20Finitions/S019-carte-et-trace-3d.md) Carte du raid et trace en 3D
+- [x] [S019](08%20Finitions/S019-carte-et-trace-3d.md) Carte du raid et trace en 3D
 - [ ] [S020](08%20Finitions/S020-accessibilite-clins-d-oeil-a-propos.md) Accessibilité, légèreté, clins d'œil casino, écran « À propos »
 - [ ] [S021](08%20Finitions/S021-gel-et-livraison.md) Gel et livraison 🧑

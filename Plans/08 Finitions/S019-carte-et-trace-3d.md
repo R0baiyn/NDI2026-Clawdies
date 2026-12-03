@@ -11,13 +11,13 @@ La carte du cockpit : le relief des dunes, la position, la météo du moment, et
 `AGENTS.md` ; `PLAN.md` lignes « Carte et trace », « Direction visuelle » et « Ordre de sacrifice » ; l'entrée PROGRESS de S005 ; `src/domain/mission.ts` (trace GPS).
 
 ## Étapes
-- [ ] `track.ts` (domaine) : à partir de la trace GPS, la distance parcourue, le dénivelé, les pauses, l'eau bue, et la position à un instant donné du rejeu
-- [ ] `terrain.ts` : relief de dunes calculé par une fonction pure et reproductible (même graine, même relief)
-- [ ] `scene.ts` : adaptateur `three` le plus fin possible — le relief, la trace, la position ; chargé à la demande pour ne pas alourdir le premier affichage
-- [ ] `screens/carte.ts` : la carte, la météo de l'heure, un curseur pour rejouer la trace, et les chiffres à côté ; une vue 2D de repli (SVG) quand WebGL manque ou que `prefers-reduced-motion` est actif
-- [ ] Tests : calculs de la trace, relief reproductible, adaptateur testé avec un moteur de rendu simulé, repli 2D
-- [ ] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
-- [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
+- [x] `track.ts` (domaine) : à partir de la trace GPS, la distance parcourue, le dénivelé, les pauses, l'eau bue, et la position à un instant donné du rejeu
+- [x] `terrain.ts` : relief de dunes calculé par une fonction pure et reproductible (même graine, même relief)
+- [x] `scene.ts` : adaptateur `three` le plus fin possible — le relief, la trace, la position ; chargé à la demande pour ne pas alourdir le premier affichage
+- [x] `screens/carte.ts` : la carte, la météo de l'heure, un curseur pour rejouer la trace, et les chiffres à côté ; une vue 2D de repli (SVG) quand WebGL manque ou que `prefers-reduced-motion` est actif
+- [x] Tests : calculs de la trace, relief reproductible, adaptateur testé avec un moteur de rendu simulé, repli 2D
+- [x] Vérifier (skill `verify`) : tests ciblés, `npm run check`, puis un regard sur l'app qui tourne
+- [x] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin
 - La commande de l'en-tête passe ; `npm run check` est vert.
