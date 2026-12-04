@@ -1,0 +1,131 @@
+/*
+ * Kit commun de la direction visuelle (D-035) : cartes à angles droits, carte héros,
+ * gros chiffres et boutons pleine largeur. Les écrans composent ces classes plutôt que
+ * de redessiner leurs propres cadres ; l'étiquette `.label` vit dans shell.css.
+ */
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* Une seule par écran : la décision ou le chiffre qui compte. */
+.card--hero {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-color: var(--color-hero-bg);
+  background: var(--color-hero-bg);
+  color: var(--color-hero-text);
+}
+
+.card--hero .label {
+  color: var(--color-hero-muted);
+}
+
+/* Ce qui manque ou bloque : bordure et étiquette en accent. */
+.card--alert {
+  border-color: var(--color-accent);
+}
+
+.card--alert .label {
+  color: var(--color-accent);
+}
+
+/* Grille de cartes : deux colonnes sur téléphone, quatre quand la place le permet. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-3);
+}
+
+.figure {
+  margin: 0;
+  font-family: var(--font-readout);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-figure);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.figure--xl {
+  font-size: var(--text-xxl);
+}
+
+.figure--accent {
+  color: var(--color-accent);
+}
+
+.card--hero .figure--accent {
+  color: var(--color-hero-accent);
+}
+
+/* L'unité ou le dénominateur, en petit à côté du chiffre. */
+.figure__unit {
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Barre de progression plate : la part remplie en accent. */
+.meter {
+  height: 0.5rem;
+  background: color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.meter__fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.card--hero .meter__fill {
+  background: var(--color-hero-accent);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border) solid currentcolor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.button--primary {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.card--hero .button--primary {
+  border-color: var(--color-hero-text);
+  background: var(--color-hero-text);
+  color: var(--color-hero-bg);
+}
+
+.button--danger {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

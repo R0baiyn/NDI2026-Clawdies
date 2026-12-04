@@ -247,6 +247,9 @@ describe('contrastes des jetons', () => {
     ['--color-ok', '--color-surface'],
     ['--color-warn', '--color-surface'],
     ['--color-danger', '--color-surface'],
+    ['--color-hero-text', '--color-hero-bg'],
+    ['--color-hero-muted', '--color-hero-bg'],
+    ['--color-hero-accent', '--color-hero-bg'],
   ];
   const cases = ['day', 'night', 'fatigue'].flatMap((mode) =>
     TEXT_PAIRS.map(([foreground, background]) => [mode, foreground, background] as const),
