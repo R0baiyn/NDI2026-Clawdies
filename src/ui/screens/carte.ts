@@ -25,7 +25,7 @@ import {
 } from '../map/terrain';
 import { browserGeo, type Fix, type GeoWatch } from '../geo';
 import type { MapView } from '../map/scene';
-import { h, type UiScreen } from '../screen';
+import { h, type ScreenContext, type UiScreen } from '../screen';
 import '../styles/carte.css';
 
 const NBSP = String.fromCodePoint(0xa0);
@@ -211,11 +211,68 @@ function weatherLine(mission: Mission, hour: number): HTMLElement {
   );
 }
 
+/** Délai minimal entre deux envois de position au QG, pendant le partage. */
+export const SHARE_EVERY_MS = 60_000;
+export const NOT_SHARED_TEXT = 'Le QG ne reçoit pas votre position actuelle.';
+export const SHARED_TEXT = 'Position envoyée au QG, à 1 km près.';
+
 /**
- * Carte « Ma position » : coordonnées réelles, précision, et le bouton « Simulation Namib ».
- * `onMove` reçoit le point de la carte du Namib quand la simulation est active, `null` sinon.
+ * Partage de la position avec le QG (D-035), seulement sur accord : le bouton dit que l'envoi
+ * est public ; sans accord, un texte en accent rappelle que le QG ne reçoit rien.
  */
-function positionCard(watch: GeoWatch, onMove: (point: LocalPoint | null) => void): { element: HTMLElement; stop: () => void } {
+function sharing({ store, now }: Pick<ScreenContext, 'store' | 'now'>) {
+  const button = h(
+    'button',
+    { type: 'button', class: 'button', 'aria-pressed': 'false', disabled: '', 'data-testid': 'carte-share' },
+    'Partager ma position avec le QG',
+  );
+  const status = h('p', { class: 'carte__share', role: 'status', 'data-shared': 'false', 'data-testid': 'carte-share-status' }, NOT_SHARED_TEXT);
+  let fix: Fix | null = null;
+  let sentAt = Number.NEGATIVE_INFINITY;
+  const active = (): boolean => button.getAttribute('aria-pressed') === 'true';
+  const say = (shared: boolean): void => {
+    status.textContent = shared ? SHARED_TEXT : NOT_SHARED_TEXT;
+    status.dataset.shared = String(shared);
+  };
+  const send = (force: boolean): void => {
+    if (!active() || !fix || (!force && now() - sentAt < SHARE_EVERY_MS)) return;
+    sentAt = now();
+    void store.send({ method: 'POST', path: '/qg/position', body: { lat: Math.round(fix.lat * 100), lon: Math.round(fix.lon * 100) } });
+    say(true);
+  };
+  button.addEventListener('click', () => {
+    const start = !active();
+    button.setAttribute('aria-pressed', String(start));
+    if (start) send(true);
+    else {
+      void store.send({ method: 'POST', path: '/qg/position/retirer', body: {} });
+      say(false);
+    }
+  });
+  return {
+    elements: [
+      button,
+      status,
+      h('p', { class: 'label', 'data-detail': '' }, 'Le partage est public : la position (à 1 km près) se lit sur le site et par curl.'),
+    ],
+    update(next: Fix) {
+      fix = next;
+      button.removeAttribute('disabled');
+      send(false);
+    },
+  };
+}
+
+/**
+ * Carte « Ma position » : coordonnées réelles, précision, partage avec le QG et le bouton
+ * « Simulation Namib ». `onMove` reçoit le point de la carte du Namib quand la simulation est active, `null` sinon.
+ */
+function positionCard(
+  watch: GeoWatch,
+  context: Pick<ScreenContext, 'store' | 'now'>,
+  onMove: (point: LocalPoint | null) => void,
+): { element: HTMLElement; stop: () => void } {
+  const share = sharing(context);
   // `data-state` : « message » tant qu'on attend ou qu'on explique, « fix » dès un relevé.
   const coordinates = h('p', { class: 'figure carte__coordinates', 'data-state': 'message', 'data-testid': 'carte-position' }, 'Recherche du GPS…');
   const accuracy = h('p', { class: 'label', 'data-testid': 'carte-accuracy' });
@@ -241,6 +298,7 @@ function positionCard(watch: GeoWatch, onMove: (point: LocalPoint | null) => voi
       const heading = fix.heading === null ? '' : ' · cap ' + integer.format(fix.heading) + '°';
       accuracy.textContent = `Précision ±${NBSP}${integer.format(fix.accuracy)}${NBSP}m${heading}`;
       toggle.removeAttribute('disabled');
+      share.update(fix);
       emit();
     },
     (message) => {
@@ -254,6 +312,7 @@ function positionCard(watch: GeoWatch, onMove: (point: LocalPoint | null) => voi
     h('h2', { class: 'label', id: 'carte-position-title' }, 'Ma position'),
     coordinates,
     accuracy,
+    ...share.elements,
     toggle,
     h('p', { class: 'label', 'data-detail': '' }, 'Simulation : le camp est là où vous l’activez ; chaque mètre marché vous déplace sur la carte du Namib.'),
   );
@@ -265,7 +324,7 @@ export function carteScreen(watch: GeoWatch): UiScreen {
     id: 'carte',
     label: 'Carte',
     order: 60,
-    mount(root, { mission, now }) {
+    mount(root, { mission, now, store }) {
       const elevation = createDunes();
       const track = buildTrack(mission.camp.position, mission.gpsTrace, elevation);
       const bounds = boundsOf(track.points, MAP_MARGIN_KM);
@@ -311,7 +370,7 @@ export function carteScreen(watch: GeoWatch): UiScreen {
         else drawing?.place(state);
       };
 
-      const position = positionCard(watch, (point) => {
+      const position = positionCard(watch, { store, now }, (point) => {
         const wasLive = live !== null;
         const clamped = point && clampTo(bounds, point);
         live = clamped && { position: clamped, altitude: elevation(clamped) };

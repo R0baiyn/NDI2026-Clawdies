@@ -6,7 +6,18 @@ import { createMemoryStore } from '../../store/memory-store';
 import type { MapView } from '../map/scene';
 import { isUiScreen } from '../screen';
 import type { Fix, GeoWatch } from '../geo';
-import { canShow3D, carteScreen, clampTo, formatDuration, formatFix, screen, trackFigures } from './carte';
+import {
+  canShow3D,
+  carteScreen,
+  clampTo,
+  formatDuration,
+  formatFix,
+  NOT_SHARED_TEXT,
+  screen,
+  SHARE_EVERY_MS,
+  SHARED_TEXT,
+  trackFigures,
+} from './carte';
 
 const view: MapView = { setPosition: vi.fn(), setCamera: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
 const createMapView = vi.fn((): MapView => view);
@@ -364,5 +375,55 @@ describe('outils de position', () => {
 
     expect(clampTo(bounds, { x: 5, z: -9 })).toEqual({ x: 1, z: -2 });
     expect(clampTo(bounds, { x: 0.5, z: 0.5 })).toEqual({ x: 0.5, z: 0.5 });
+  });
+});
+
+describe('partage de la position avec le QG', () => {
+  function setup() {
+    let clock = AT_14H;
+    const store = createMemoryStore({ now: () => clock });
+    const gps = fakeGps();
+    const root = document.createElement('div');
+    carteScreen(gps.watch).mount(root, { store, mission: MISSION, rng: () => 0.5, now: () => clock });
+    return { root, store, gps, wait: (ms: number) => (clock += ms) };
+  }
+
+  it('rappelle en accent que le QG ne reçoit rien tant qu’on n’a pas accepté', () => {
+    const { root, store, gps } = setup();
+    gps.send(MONTPELLIER);
+
+    const status = query(root, 'carte-share-status');
+    expect(status?.textContent).toBe(NOT_SHARED_TEXT);
+    expect(status?.dataset.shared).toBe('false');
+    expect(store.getState().position.lat100).toBeNull();
+  });
+
+  it('envoie la position arrondie au km sur accord, puis au plus une fois par minute', () => {
+    const { root, store, gps, wait } = setup();
+    gps.send(MONTPELLIER);
+
+    query(root, 'carte-share')?.click();
+    expect(store.getState().position).toMatchObject({ lat100: 4361, lon100: 387 });
+    expect(query(root, 'carte-share-status')?.textContent).toBe(SHARED_TEXT);
+
+    const farther: Fix = { ...MONTPELLIER, lat: 43.7 };
+    gps.send(farther);
+    expect(store.getState().position.lat100).toBe(4361);
+    wait(SHARE_EVERY_MS);
+    gps.send(farther);
+    expect(store.getState().position.lat100).toBe(4370);
+  });
+
+  it('efface la position chez le QG quand on arrête le partage', () => {
+    const { root, store, gps } = setup();
+    gps.send(MONTPELLIER);
+    const share = query(root, 'carte-share');
+
+    share?.click();
+    share?.click();
+
+    expect(share?.getAttribute('aria-pressed')).toBe('false');
+    expect(store.getState().position.lat100).toBeNull();
+    expect(query(root, 'carte-share-status')?.dataset.shared).toBe('false');
   });
 });

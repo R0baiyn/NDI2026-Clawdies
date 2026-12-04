@@ -122,3 +122,13 @@
   background: var(--color-hero-accent);
   color: var(--color-hero-bg);
 }
+
+/* Partage avec le QG : sans accord, le rappel est en accent. */
+.carte__share {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.carte__share[data-shared='false'] {
+  color: var(--color-hero-accent);
+}
