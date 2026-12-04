@@ -51,10 +51,14 @@
   min-height: var(--target-min);
   padding: var(--space-2) var(--space-4);
   font: inherit;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--color-text);
   background: var(--color-surface);
-  border: var(--rule-strong);
+  border: var(--border) solid var(--color-text);
+  border-radius: 0;
   cursor: pointer;
 }
 
