@@ -43,10 +43,10 @@ jobs:
           echo '[162.38.222.93]:6666 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJTFi1Casf7ugH94dC1S+ZwzF2qczqgn4TQfs3vN9n6l' > ~/.ssh/known_hosts
       - run: npm run deploy
       # Le serveur de l'IUT envoie un mauvais certificat intermédiaire (GEANT OV RSA CA 4) ;
-      # les navigateurs vont chercher le bon, pas curl. On l'ajoute depuis l'adresse « CA Issuers »
-      # du certificat du site. Il reste vérifié : il doit être signé par une racine du système.
+      # les navigateurs vont chercher le bon, pas curl. On ajoute le bon (GEANT TLS RSA 1, certificat
+      # public de l'adresse « CA Issuers » du site, valable jusqu'en 2039) aux racines du système :
+      # il reste vérifié, car il doit être signé par l'une d'elles.
       - name: Vérifier le site en ligne
         run: |
-          curl -sSf --max-time 10 http://crt.harica.gr/HARICA-GEANT-TLS-R1.cer | openssl x509 -inform DER > "$RUNNER_TEMP/geant.pem"
-          cat /etc/ssl/certs/ca-certificates.crt "$RUNNER_TEMP/geant.pem" > "$RUNNER_TEMP/ca.pem"
+          cat /etc/ssl/certs/ca-certificates.crt .github/certs/geant-tls-rsa-1.pem > "$RUNNER_TEMP/ca.pem"
           curl -sSf --max-time 10 --cacert "$RUNNER_TEMP/ca.pem" -o /dev/null "$SITE_URL"
