@@ -165,7 +165,7 @@ const sos = sosButton({ id: 'sos', label: 'SOS', position: [0.1, -0.335, 0] });
 const view = pushButton({
   id: 'view',
   label: 'Poste classique',
-  position: [0.255, -0.335, 0],
+  position: [0.27, -0.335, 0],
   control: 'classic',
   sentence: 'appuyez pour passer au poste à panneaux.',
 });

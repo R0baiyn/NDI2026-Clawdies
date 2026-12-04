@@ -3,7 +3,7 @@
  * rouge sous capot de sécurité. `pose` montre l'état (levier, repère, capot, bouton) ; `controls`
  * nomme chaque commande et chaque pièce cliquable la porte (contrat : `Control`, `PartSpec.control`).
  */
-import type { Control, Instrument, PartSpec, Vec3 } from '../contract';
+import type { Control, FaceMark, Instrument, PartSpec, Vec3 } from '../contract';
 import { COLORS, flap, lever, onCircle, swing, toRadians } from './geometry';
 
 export interface Choice<V extends string> {
@@ -196,12 +196,25 @@ export interface PushButtonConfig {
   readonly sentence: string;
 }
 
-/** Bouton-poussoir étiqueté, sans état à montrer : seule sa commande compte (« Poste classique »). */
+/**
+ * Bouton-poussoir étiqueté, sans état à montrer : seule sa commande compte (« Poste classique »).
+ * La plaque entière porte la commande, pas seulement le bouton : la cible est large et le mot,
+ * écrit sur deux lignes, se lit de loin.
+ */
 export function pushButton({ id, label, position, control, sentence }: PushButtonConfig): Instrument<null> {
+  const words = label.toUpperCase().split(' ');
+  const lines = words.map<FaceMark>((text, index) => ({
+    kind: 'text',
+    text,
+    x: 0.3,
+    y: ((words.length - 1) / 2 - index) * 0.8,
+    size: 0.4,
+    color: COLORS.print,
+  }));
   const parts: PartSpec[] = [
-    { name: 'plate', shape: { kind: 'box', size: [0.11, 0.05, 0.01] }, position: [0, 0, -0.005], material: { color: COLORS.case, finish: 'matte', face: [{ kind: 'text', text: label.toUpperCase(), x: 0.3, y: 0, size: 0.3, color: COLORS.print }] } },
-    { name: 'ring', shape: { kind: 'ring', inner: 0.012, outer: 0.019, depth: 0.008 }, position: [-0.04, 0, 0.004], material: { color: COLORS.metal, finish: 'metal' } },
-    { name: 'button', shape: { kind: 'cylinder', radius: 0.012, depth: 0.012 }, position: [-0.04, 0, 0.008], material: { color: COLORS.steel, finish: 'matte' }, control },
+    { name: 'plate', shape: { kind: 'box', size: [0.13, 0.06, 0.01] }, position: [0, 0, -0.005], material: { color: COLORS.case, finish: 'matte', face: lines }, control },
+    { name: 'ring', shape: { kind: 'ring', inner: 0.018, outer: 0.026, depth: 0.008 }, position: [-0.045, 0, 0.004], material: { color: COLORS.metal, finish: 'metal' } },
+    { name: 'button', shape: { kind: 'cylinder', radius: 0.018, depth: 0.012 }, position: [-0.045, 0, 0.008], material: { color: COLORS.steel, finish: 'matte' }, control },
   ];
   return {
     spec: { id, label, position, parts },

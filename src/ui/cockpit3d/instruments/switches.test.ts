@@ -154,9 +154,9 @@ describe('bouton-poussoir', () => {
   it('respecte le contrat : une commande, portée par le bouton, étiquette imprimée', () => {
     expect(instrumentProblems(view, [null])).toEqual([]);
     expect(view.controls).toEqual([{ id: 'classic', label: 'Poste classique', kind: 'button' }]);
-    expect(controlsOf(view)).toEqual({ button: 'classic' });
+    expect(controlsOf(view)).toEqual({ plate: 'classic', button: 'classic' });
     const plate = view.spec.parts.find((part) => part.name === 'plate')?.material.face;
-    expect(plate).toEqual([expect.objectContaining({ text: 'POSTE CLASSIQUE' })]);
+    expect(plate).toEqual([expect.objectContaining({ text: 'POSTE' }), expect.objectContaining({ text: 'CLASSIQUE' })]);
   });
 
   it('n’a rien à poser et dit ce qu’il fait', () => {

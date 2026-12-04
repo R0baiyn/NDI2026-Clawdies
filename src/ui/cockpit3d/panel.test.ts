@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { GAUGE_IDS } from '../../domain/camp';
 import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { RAID_DECISIONS } from '../../domain/verdict';
+import type { Instrument } from './contract';
 import { instrumentProblems } from './instruments/check';
-import { isInside, overlaps, specBounds } from './instruments/geometry';
+import { halfExtent, isInside, overlaps, specBounds } from './instruments/geometry';
 import { COCKPIT, DISPLAYS, displayBounds, INSTRUMENTS, ZONES, type CockpitValues } from './panel';
 
 const SAMPLES: { readonly [K in keyof CockpitValues]: readonly CockpitValues[K][] } = {
@@ -90,9 +91,21 @@ describe('planche de bord', () => {
     expect(DISPLAYS.every((slot) => slot.label.trim() !== '')).toBe(true);
   });
 
+  it('la cible de « Poste classique » est plus large que toutes celles de l’interrupteur de mode', () => {
+    const faces = (instrument: Instrument<never>, control?: string) =>
+      instrument.spec.parts
+        .filter((part) => (control ? part.control === control : part.control !== undefined))
+        .map((part) => {
+          const [hx, hy] = halfExtent(part.shape, part.rotation);
+          return 4 * hx * hy;
+        });
+    const modeTotal = faces(COCKPIT.mode).reduce((sum, area) => sum + area, 0);
+    expect(Math.max(...faces(COCKPIT.view, 'classic'))).toBeGreaterThanOrEqual(modeTotal);
+  });
+
   it('l’interrupteur « Poste classique » déclare la commande classic, portée par une pièce', () => {
     expect(COCKPIT.view.controls).toEqual([{ id: 'classic', label: 'Poste classique', kind: 'button' }]);
-    expect(COCKPIT.view.spec.parts.filter((part) => part.control === 'classic')).toHaveLength(1);
+    expect(COCKPIT.view.spec.parts.filter((part) => part.control === 'classic').length).toBeGreaterThan(0);
     expect(COCKPIT.view.describe(null)).toBe('Poste classique : appuyez pour passer au poste à panneaux.');
   });
 
