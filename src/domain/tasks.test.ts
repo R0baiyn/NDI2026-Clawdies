@@ -7,6 +7,7 @@ import {
   formatJournalEntry,
   journalEntry,
   localHour,
+  localTime,
   nextTask,
   overdueTasks,
   taskResult,
@@ -38,6 +39,16 @@ describe('localHour', () => {
 
   it('passe minuit en UTC+2', () => {
     expect(localHour(Date.UTC(2026, 11, 4, 23, 30))).toBe(1);
+  });
+});
+
+describe('localTime', () => {
+  it.each([
+    [Date.UTC(2026, 11, 4, 12, 30), 14.5],
+    [Date.UTC(2026, 11, 4, 22, 0), 0],
+    [Date.UTC(1969, 11, 31, 23, 0), 1],
+  ])('heure décimale du Namib à %i → %d', (now, expected) => {
+    expect(localTime(now)).toBe(expected);
   });
 });
 

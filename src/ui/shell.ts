@@ -5,6 +5,7 @@
  * `./screens/` (D-014, point 4). Les briques exportées ici servent aussi au poste de pilotage.
  */
 import { intervalTicker, type Ticker } from '../store/http-store';
+import { localHour } from '../domain/tasks';
 import { chooseMode, MODE_LABELS } from './mode';
 import { h, isUiScreen, type ScreenContext, type UiScreen } from './screen';
 import { NOT_FOUND_TITLE, renderNotFound } from './screens/introuvable';
@@ -81,9 +82,9 @@ export function createNavLinks(screens: readonly UiScreen[]): {
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
+/** Heure du Namib, comme le verdict et le terminal (le décalage est en heures entières : les minutes sont celles d'UTC). */
 function formatClock(time: number): string {
-  const date = new Date(time);
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${pad(localHour(time))}:${pad(new Date(time).getUTCMinutes())}`;
 }
 
 /** Bandeau : marque, horloge et mode ; suit l'horloge et le store, pose `data-mode` sur <html>. */
@@ -92,7 +93,7 @@ export function mountStatusBar(context: ScreenContext, ticker: Ticker): { readon
   const modeLabel = h('p', { class: 'status-bar__mode', 'data-testid': 'mode' });
   const update = (): void => {
     const now = context.now();
-    const mode = chooseMode(new Date(now).getHours(), context.store.getState().vigilance);
+    const mode = chooseMode(localHour(now), context.store.getState().vigilance);
     document.documentElement.dataset.mode = mode;
     modeLabel.textContent = MODE_LABELS[mode];
     clock.textContent = formatClock(now);

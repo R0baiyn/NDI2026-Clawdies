@@ -34,6 +34,7 @@ import {
   type Texture,
 } from 'three';
 import { animationLoop, starPositions, type FrameLoop } from '../cockpit/scenery';
+import { localTime } from '../../domain/tasks';
 import { skyAt, type SkyState } from '../cockpit/sky';
 import { webglRenderer, type MapRenderer, type RendererFactory } from '../map/scene';
 import { createDunes, gridTriangles, gridVertices, heightGrid, toScene, type Bounds } from '../map/terrain';
@@ -89,11 +90,6 @@ export interface StageDeps {
   readonly createScreen: ScreenFactory;
 }
 
-/** Heure locale décimale d'un instant (14,5 = 14 h 30). */
-export function localHour(timeMs: number): number {
-  const date = new Date(timeMs);
-  return date.getHours() + date.getMinutes() / 60;
-}
 
 /** Dessine les faces imprimées au canevas du document. */
 export function canvasFacePainter(doc: Document): FacePainter {
@@ -376,7 +372,7 @@ export function mountStage(options: StageOptions, deps: StageDeps): Stage | null
     const seconds = lastFrame === null ? 0 : Math.min(MAX_STEP_SECONDS, (timeMs - lastFrame) / 1000);
     lastFrame = timeMs;
     if (width === 0 || height === 0) return;
-    const hour = localHour(now());
+    const hour = localTime(now());
     const minute = Math.round(hour * 60);
     if (minute !== shownMinute) {
       world.applySky(skyAt(hour));

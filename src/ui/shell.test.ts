@@ -8,8 +8,9 @@ import type { StateStore } from '../store/store';
 import { CLOCK_TICK_MS, discoverScreens, mountShell, NOT_FOUND_TITLE, screensFrom, type Shell, SLOT_NAMES } from './shell';
 import { h, type ScreenContext, type UiScreen } from './screen';
 
-const AFTERNOON = new Date(2026, 11, 3, 14, 5).getTime();
-const NIGHT = new Date(2026, 11, 3, 22, 30).getTime();
+/** Instants en heure du Namib (UTC+2), celle du verdict et du terminal. */
+const AFTERNOON = Date.UTC(2026, 11, 3, 12, 5);
+const NIGHT = Date.UTC(2026, 11, 3, 20, 30);
 
 function fakeScreen(id: string, order: number) {
   const cleanup = vi.fn();

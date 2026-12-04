@@ -2,13 +2,13 @@
 import { Texture, Vector3, type Mesh, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HIGHLIGHT_COLOR } from './build';
+import { COCKPIT } from './panel';
 import type { DisplayContent, DisplaySlot, InstrumentSpec, StageOptions } from './contract';
 import { drawScreen, screenSize, type ScreenContext } from './screen';
 import {
   canvasFacePainter,
   canvasScreen,
   createStage,
-  localHour,
   mountStage,
   type ScreenFactory,
   type StageDeps,
@@ -248,6 +248,21 @@ describe('visée', () => {
     expect(onPress).toHaveBeenCalledExactlyOnceWith('gauge', 'reset');
   });
 
+  it.each([
+    ['ready', 'cover'],
+    ['armed', 'press'],
+  ] as const)('SOS (%s) : un clic au centre du bouton presse %s, à sa vraie place sur la planche', (state, control) => {
+    const { canvas, onPress, stage, tick, last } = setup({ instruments: [COCKPIT.sos.spec] });
+    stage.setPose('sos', COCKPIT.sos.pose(state));
+    tick(1);
+    const button = descendants(last().scene).find(
+      (object) => object.userData.instrument === 'sos' && object.userData.part === 'button',
+    ) as Mesh;
+    const point = button.getWorldPosition(new Vector3()).project(last().camera);
+    canvas.dispatchEvent(new MouseEvent('click', { clientX: ((point.x + 1) / 2) * WIDTH, clientY: ((1 - point.y) / 2) * HEIGHT }));
+    expect(onPress).toHaveBeenCalledExactlyOnceWith('sos', control);
+  });
+
   it('un clic ailleurs, ou sur une pièce sans commande, n’appelle rien', () => {
     const { canvas, onPress, onScreen } = setup();
     canvas.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 5 }));
@@ -451,10 +466,6 @@ describe('boucle et libération', () => {
 });
 
 describe('calculs de la scène', () => {
-  it('lit l’heure locale décimale d’un instant', () => {
-    expect(localHour(new Date(2026, 11, 4, 14, 30).getTime())).toBe(14.5);
-  });
-
   it('dessine les faces au canevas du document, en couleurs sRGB', () => {
     const texture = canvasFacePainter(document)([], '#000000', 2);
     expect(texture.colorSpace).toBe('srgb');

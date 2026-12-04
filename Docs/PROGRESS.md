@@ -373,3 +373,10 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Mis en place** : clé ed25519 dédiée créée, partie privée dans le secret `DEPLOY_SSH_KEY` puis effacée du poste, partie publique ajoutée au compte `paped` avec `restrict` (sortie `cle-ajoutee`). Le dépôt est revenu chez `StebanSchrader` après un transfert qui coupait le lien SonarCloud des PR ; le secret a suivi.
 - **Pas fait** : premier dépôt automatique jamais lancé (au premier push sur `main`) ; port 6666 peut-être injoignable depuis les runners GitHub, à constater.
 - **Plus tard** : lancer `npm run e2e` après le dépôt si le premier run passe.
+
+## Restes du cockpit 3D — 2026-12-04 02h30
+
+- **Fait** : « Pas fait » sur l'écran du carnet de tâches (`displays.ts`, `Local.skipped`), même logique que le poste classique ; test de régression du clic au centre du SOS capot fermé dans la vraie scène (`stage.test.ts`, vraie pièce de `panel.ts`).
+- **Vérifié** : `npm run check` vert ; le test SOS échoue si le capot redevient `glass` (essayé) ; un test dessine l'écran du carnet à sa vraie taille et vérifie que chaque bouton y tient.
+- **Constat** : le « clic au centre du SOS capot fermé touche le bouton » noté par S028 était déjà corrigé par S027 (capot opaque, 3754626) ; la note datait d'avant.
+- **Pas fait** : « Pas fait » sous une tâche à valeur (4 boutons empilés ne tiennent pas sur l'écran ; reste au poste classique).

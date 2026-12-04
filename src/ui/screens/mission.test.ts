@@ -5,7 +5,8 @@ import { createMemoryStore } from '../../store/memory-store';
 import { isUiScreen } from '../screen';
 import { LOW_BATTERY, NBSP, screen } from './mission';
 
-const AT_14H = new Date(2026, 11, 3, 14, 5).getTime();
+/** Instants en heure du Namib (UTC+2), celle du verdict et du terminal. */
+const AT_14H = Date.UTC(2026, 11, 3, 12, 5);
 
 function mount(mission: Mission = MISSION, now = AT_14H): HTMLElement {
   const root = document.createElement('div');
@@ -76,7 +77,7 @@ describe('écran mission', () => {
   });
 
   it('calcule la météo d’une heure absente des prévisions', () => {
-    const night = mount({ ...MISSION, forecast: [] }, new Date(2026, 11, 3, 2, 0).getTime());
+    const night = mount({ ...MISSION, forecast: [] }, Date.UTC(2026, 11, 3, 0, 0));
 
     expect(readings(night).Air).toBe(`12${NBSP}°C`);
   });
