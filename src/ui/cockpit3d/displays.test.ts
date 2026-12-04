@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { checkGate } from '../../domain/gate';
+import { MISSION } from '../../domain/mission';
+import { initialState, type SharedState } from '../../domain/state';
+import { localHour, nextTask } from '../../domain/tasks';
+import { decideRaid } from '../../domain/verdict';
+import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
+import { VALUE_STEPS } from '../screens/tache';
+import { windowText } from '../screens/verdict';
+import type { Inputs, Local } from './bindings';
+import type { DisplayContent, DisplayLine } from './contract';
+import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+
+const NOW = Date.UTC(2026, 11, 4, 6, 0);
+const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null };
+const inputs = (state: SharedState = initialState(), local: Local = LOCAL, now = NOW): Inputs => ({ state, now, mission: MISSION, local });
+
+/** Mission au paquetage complet pour un raid de 2 h : la porte s'ouvre. */
+const PACKED = { ...MISSION, pack: MISSION.pack.map((item) => (item.id === 'foulard' ? { ...item, level: 1 } : item)) };
+
+const texts = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'text' ? [line.text] : []));
+const buttons = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'button' ? [line.control] : []));
+const press = (display: string, control: string, given: Inputs) => DISPLAY_COMMANDS[display][control](given);
+
+/** Tâches faites jusqu'à ce que la prochaine soit de cette preuve. */
+function stateWithNext(proof: 'done' | 'value'): SharedState {
+  const state = initialState();
+  for (let next = nextTask(state, MISSION.gauges); next; next = nextTask(state, MISSION.gauges)) {
+    if (next.task.proof === proof) return state;
+    state.tasksDone[next.task.id] = true;
+  }
+  throw new Error(`aucune tâche ${proof}`);
+}
+
+describe('contenu des écrans', () => {
+  it('chaque écran de la planche a un contenu, avec un titre', () => {
+    for (const id of ['center', 'tache', 'carte', 'porte', 'qg']) expect(DISPLAY_CONTENTS[id](inputs()).title).not.toBe('');
+  });
+
+  it('verdict : les raisons et la fenêtre, pas le risque ni la décision (instruments)', () => {
+    const verdict = decideRaid(MISSION, LOCAL.plan, localHour(NOW));
+    const content = DISPLAY_CONTENTS.center(inputs());
+    expect(texts(content)).toEqual([...verdict.reasons, windowText(verdict, localHour(NOW))]);
+  });
+
+  it('tâche faite d’un geste : son titre, son geste et un bouton « Fait »', () => {
+    const state = stateWithNext('done');
+    const task = nextTask(state, MISSION.gauges)?.task;
+    const content = DISPLAY_CONTENTS.tache(inputs(state));
+    expect(content.title).toBe(task?.title);
+    expect(texts(content)).toContain(task?.gesture);
+    expect(buttons(content)).toEqual(['done']);
+  });
+
+  it('tâche à valeur : la valeur en cours et les boutons − + Valider', () => {
+    const state = stateWithNext('value');
+    const task = nextTask(state, MISSION.gauges)?.task;
+    const start = (VALUE_STEPS[task?.unit ?? ''] ?? { start: 0 }).start;
+    const content = DISPLAY_CONTENTS.tache(inputs(state));
+    expect(texts(content)).toContain(`${start} ${task?.unit ?? ''}`.trim());
+    expect(buttons(content)).toEqual(['submit', 'minus', 'plus']);
+  });
+
+  it('tâches : en retard en fin de journée, toutes faites à la fin', () => {
+    const late = DISPLAY_CONTENTS.tache(inputs(initialState(), LOCAL, Date.UTC(2026, 11, 4, 20, 0)));
+    expect(texts(late).some((line) => /^En retard : \d+ tâches?\.$/.test(line))).toBe(true);
+    const done = { ...initialState(), tasksDone: Object.fromEntries(MISSION.tasks.map((task) => [task.id, true])) };
+    expect(texts(DISPLAY_CONTENTS.tache(inputs(done)))).toEqual(['Toutes les tâches du jour sont faites.']);
+  });
+
+  it('carte : la trace entière, dans le carré de 0 à 1, camp marqué', () => {
+    const plot = DISPLAY_CONTENTS.carte(inputs()).lines.find((line): line is Extract<DisplayLine, { kind: 'plot' }> => line.kind === 'plot');
+    expect(plot?.path).toHaveLength(MISSION.gpsTrace.length);
+    for (const [x, y] of plot?.path ?? []) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(1);
+    }
+    expect(plot?.marks?.[0].label).toBe(MISSION.camp.name);
+  });
+
+  it('porte : ce qui manque et pourquoi, ou « Je sors » si la porte est ouverte', () => {
+    const plans = [
+      { duration: '2h', mode: 'pied' },
+      { duration: '4j', mode: 'pied' },
+    ] as const;
+    for (const plan of plans) {
+      const content = DISPLAY_CONTENTS.porte({ ...inputs(initialState(), { ...LOCAL, plan }), mission: PACKED });
+      const check = checkGate(PACKED, plan);
+      const missing = check.lines.filter((line) => !line.ok).length;
+      expect(texts(content)).toHaveLength(check.blocked ? missing + 1 : 1);
+      expect(buttons(content)).toEqual(check.blocked ? [] : ['go']);
+    }
+    expect(buttons(DISPLAY_CONTENTS.porte({ ...inputs(), mission: PACKED }))).toEqual(['go']);
+  });
+
+  it('porte pendant une sortie : « Je suis rentré »', () => {
+    const away: SharedState = { ...initialState(), outing: { active: true, duration: '2h', mode: 'pied', startedAt: NOW } };
+    expect(buttons(DISPLAY_CONTENTS.porte(inputs(away)))).toEqual(['back']);
+  });
+
+  it('QG : raisons du statut, dernier signe, message', () => {
+    const state: SharedState = { ...initialState(), lastSignOfLife: NOW - SILENCE_AFTER_MS, hqMessage: 'Tempête au nord' };
+    const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
+    expect(lines[0]).toMatch(/^Aucun signe de vie depuis/);
+    const slow: SharedState = { ...initialState(), lastSignOfLife: null, vigilance: { reflexes: 10, cards: 10 } };
+    const report = hqReport(slow, Date.UTC(2026, 11, 4, 20, 0));
+    expect(report.reasons.length).toBeGreaterThan(2);
+    expect(texts(DISPLAY_CONTENTS.qg(inputs(slow, LOCAL, Date.UTC(2026, 11, 4, 20, 0))))).toHaveLength(2 + 3);
+    expect(lines.at(-1)).toBe('Message : Tempête au nord');
+    expect(texts(DISPLAY_CONTENTS.qg(inputs())).at(-1)).toBe('Aucun message du QG.');
+  });
+});
+
+describe('boutons des écrans', () => {
+  it('« Fait » envoie l’action de la tâche ; rien sur une tâche à valeur', () => {
+    const state = stateWithNext('done');
+    const id = nextTask(state, MISSION.gauges)?.task.id;
+    expect(press('tache', 'done', inputs(state))).toEqual({ send: { method: 'POST', path: `/taches/${id}/fait`, body: {} } });
+    expect(press('tache', 'done', inputs(stateWithNext('value')))).toBeNull();
+  });
+
+  it('− et + changent la valeur en cours, Valider l’envoie et la remet à zéro', () => {
+    const state = stateWithNext('value');
+    const task = nextTask(state, MISSION.gauges)?.task;
+    const { step, start } = VALUE_STEPS[task?.unit ?? ''] ?? { step: 1, start: 0 };
+    const plus = press('tache', 'plus', inputs(state));
+    expect(plus?.local?.draft).toEqual({ taskId: task?.id, value: start + step });
+    const minus = press('tache', 'minus', inputs(state, plus?.local));
+    expect(minus?.local?.draft?.value).toBe(start);
+    expect(press('tache', 'submit', inputs(state, plus?.local))).toEqual({
+      local: { ...LOCAL, draft: null },
+      send: { method: 'POST', path: `/taches/${task?.id}/valeur`, body: { valeur: start + step } },
+    });
+    expect(press('tache', 'plus', inputs(stateWithNext('done')))).toBeNull();
+    expect(press('tache', 'submit', inputs(stateWithNext('done')))).toBeNull();
+  });
+
+  it('« Je sors » envoie le départ du raid envisagé si la porte est ouverte ; « Je suis rentré » le retour', () => {
+    expect(checkGate(PACKED, LOCAL.plan).blocked).toBe(false);
+    expect(press('porte', 'go', { ...inputs(), mission: PACKED })).toEqual({
+      send: { method: 'POST', path: '/sortie/depart', body: { duree: '2h', mode: 'pied' } },
+    });
+    expect(press('porte', 'go', inputs())).toBeNull();
+    expect(press('porte', 'back', inputs())).toBeNull();
+    const away: SharedState = { ...initialState(), outing: { active: true, duration: '2h', mode: 'pied', startedAt: NOW } };
+    expect(press('porte', 'back', inputs(away))).toEqual({ send: { method: 'POST', path: '/sortie/retour', body: {} } });
+    expect(press('porte', 'go', inputs(away))).toBeNull();
+  });
+});
