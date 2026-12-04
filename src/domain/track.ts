@@ -71,6 +71,12 @@ export function toLocal(origin: GeoPoint, point: GeoPoint): LocalPoint {
   };
 }
 
+/** Inverse de `toLocal` : le point géographique d'un point de la carte. */
+export function fromLocal(origin: GeoPoint, { x, z }: LocalPoint): GeoPoint {
+  const lonScale = KM_PER_DEGREE_LON_AT_EQUATOR * Math.cos((origin.lat * Math.PI) / 180);
+  return { lat: origin.lat - z / KM_PER_DEGREE_LAT, lon: origin.lon + x / lonScale };
+}
+
 const lerp = (from: number, to: number, t: number): number => from + (to - from) * t;
 
 function walk(from: TrackState, to: LocalPoint, altitude: number, pace: PaceOptions): TrackState {

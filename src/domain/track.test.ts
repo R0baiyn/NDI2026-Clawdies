@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION, type GeoPoint } from './mission';
-import { buildTrack, DEFAULT_PACE, stateAt, toLocal, type Elevation, type PaceOptions } from './track';
+import { buildTrack, DEFAULT_PACE, fromLocal, stateAt, toLocal, type Elevation, type PaceOptions } from './track';
 
 const ORIGIN: GeoPoint = { lat: 0, lon: 0 };
 const flat: Elevation = () => 100;
@@ -19,6 +19,13 @@ describe('toLocal', () => {
     const point = toLocal(ORIGIN, { lat: 1 / 110.574, lon: KM });
     expect(point.x).toBeCloseTo(1, 6);
     expect(point.z).toBeCloseTo(-1, 6);
+  });
+
+  it('se défait avec fromLocal, même loin de l’équateur', () => {
+    const origin = { lat: 43.61, lon: 3.87 };
+    const back = fromLocal(origin, toLocal(origin, { lat: 43.62, lon: 3.85 }));
+    expect(back.lat).toBeCloseTo(43.62, 9);
+    expect(back.lon).toBeCloseTo(3.85, 9);
   });
 });
 
