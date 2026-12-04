@@ -53,7 +53,7 @@ export interface MapView {
   dispose(): void;
 }
 
-const MARKER_RADIUS = 0.12;
+const MARKER_RADIUS = 0.07;
 
 export const webglRenderer: RendererFactory = (canvas) => {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
