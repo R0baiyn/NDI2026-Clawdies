@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CABIN, DASH_MOUNT, DASH_TILT, EYE, fromDash as toCabin, HOME_TARGET, SURFACES, toDash } from './cabin';
+import { CABIN, DASH_MOUNT, DASH_TILT, EYE, fromDash as toCabin, HOME_TARGET, SURFACE_Z, SURFACES, toDash } from './cabin';
+import type { PartShape } from './contract';
+import { DISPLAYS, INSTRUMENTS } from './panel';
 import type { Vec3 } from './contract';
 
 
@@ -53,7 +55,7 @@ describe('cabine', () => {
   it.each([
     ['dash', 'panel'],
     ['console', 'console-face'],
-  ] as const)('offre la surface %s : la face de « %s » la couvre et affleure z = 0', (surface, name) => {
+  ] as const)('offre la surface %s : la face de « %s » la couvre, 2 mm sous z = 0', (surface, name) => {
     const part = CABIN.flatMap((piece) => piece.parts).find((candidate) => candidate.name === name);
     if (part?.shape.kind !== 'box') throw new Error('boîte attendue');
     const [cx, cy, cz] = part.position ?? [0, 0, 0];
@@ -63,7 +65,9 @@ describe('cabine', () => {
     expect(cx + width / 2).toBeGreaterThanOrEqual(x[1]);
     expect(cy - height / 2).toBeLessThanOrEqual(y[0]);
     expect(cy + height / 2).toBeGreaterThanOrEqual(y[1]);
-    expect(cz + depth / 2).toBeCloseTo(0, 10);
+    // Pas à z = 0 : ce qui s'y pose serait coplanaire et scintillerait (constat de relecture S026).
+    expect(cz + depth / 2).toBeCloseTo(SURFACE_Z, 10);
+    expect(SURFACE_Z).toBeCloseTo(-0.002, 10);
     expect(part.rotation ?? [0, 0, 0]).toEqual([0, 0, 0]);
   });
 
@@ -80,5 +84,34 @@ describe('cabine', () => {
         cy + height / 2 > surface.y[0];
       expect(overSurface(SURFACES.dash) || overSurface(SURFACES.console)).toBe(false);
     }
+  });
+
+  /** Demi-épaisseur d'une forme le long de `z` (son axe pour un cylindre, un anneau ou un disque). */
+  const halfDepth = (shape: PartShape): number => {
+    if (shape.kind === 'box') return shape.size[2] / 2;
+    if (shape.kind === 'cylinder' || shape.kind === 'ring') return shape.depth / 2;
+    if (shape.kind === 'disc') return 0;
+    return shape.radius;
+  };
+  const flat = (rotation: readonly number[] | undefined) => (rotation?.[0] ?? 0) === 0 && (rotation?.[1] ?? 0) === 0;
+
+  it('ne laisse aucune face avant d’écran ou d’instrument coplanaire avec la planche ou la console', () => {
+    const fronts = [
+      // Le boîtier d'un écran a sa face avant à la profondeur de son emplacement (`stage.ts`).
+      ...DISPLAYS.filter((slot) => flat(slot.rotation)).map((slot) => ({ name: slot.id, z: slot.position[2] })),
+      ...INSTRUMENTS.flatMap(({ spec }) =>
+        flat(spec.rotation)
+          ? spec.parts
+              .filter((part) => flat(part.rotation))
+              .map((part) => ({
+                name: `${spec.id}.${part.name}`,
+                z: spec.position[2] + (part.position?.[2] ?? 0) + halfDepth(part.shape),
+              }))
+          : [],
+      ),
+    ];
+    expect(fronts.length).toBeGreaterThan(DISPLAYS.length);
+    const coplanar = fronts.filter(({ z }) => Math.abs(z - SURFACE_Z) < 0.001).map(({ name }) => name);
+    expect(coplanar).toEqual([]);
   });
 });
