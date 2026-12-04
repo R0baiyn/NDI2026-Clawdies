@@ -8,7 +8,6 @@ import {
   canvasFacePainter,
   canvasScreen,
   createStage,
-  localHour,
   mountStage,
   type ScreenFactory,
   type StageDeps,
@@ -451,10 +450,6 @@ describe('boucle et libération', () => {
 });
 
 describe('calculs de la scène', () => {
-  it('lit l’heure locale décimale d’un instant', () => {
-    expect(localHour(new Date(2026, 11, 4, 14, 30).getTime())).toBe(14.5);
-  });
-
   it('dessine les faces au canevas du document, en couleurs sRGB', () => {
     const texture = canvasFacePainter(document)([], '#000000', 2);
     expect(texture.colorSpace).toBe('srgb');

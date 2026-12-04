@@ -11,10 +11,14 @@ export const NAMIB_UTC_OFFSET_HOURS = 2;
 
 const HOUR_MS = 3_600_000;
 
+/** Heure locale décimale du Namib (de 0 à 24 exclu, 14,5 = 14 h 30) à l'instant `now`. */
+export function localTime(now: number): number {
+  return (((now / HOUR_MS + NAMIB_UTC_OFFSET_HOURS) % 24) + 24) % 24;
+}
+
 /** Heure locale du Namib (0 à 23) à l'instant `now`. */
 export function localHour(now: number): number {
-  const hours = Math.floor(now / HOUR_MS) + NAMIB_UTC_OFFSET_HOURS;
-  return ((hours % 24) + 24) % 24;
+  return Math.floor(localTime(now));
 }
 
 /** Heure locale à partir de laquelle une tâche pas faite est en retard. */

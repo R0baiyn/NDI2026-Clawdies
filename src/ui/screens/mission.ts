@@ -1,5 +1,6 @@
 /** Fiche du jour : jour de mission, météo de l'heure, état des robots. */
 import { forecastAt, type Robot } from '../../domain/mission';
+import { localHour } from '../../domain/tasks';
 import { h, type UiScreen } from '../screen';
 import '../styles/mission.css';
 
@@ -41,7 +42,7 @@ export const screen: UiScreen = {
   label: 'Mission',
   order: 10,
   mount(root, { mission, now }) {
-    const hour = new Date(now()).getHours();
+    const hour = localHour(now());
     const weather = mission.forecast.find((forecast) => forecast.hour === hour) ?? forecastAt(hour);
     root.append(
       h(
