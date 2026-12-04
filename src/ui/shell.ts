@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 /**
- * La coque compacte (petit écran, D-030) : barre d'état, un écran à la fois, onglets en bas.
+ * La coque, la même à toutes les tailles (D-035) : barre d'état, un écran à la fois, onglets en bas.
  * L'écran affiché suit l'ancre de l'adresse (`#mission`) ; les écrans sont découverts dans
- * `./screens/` (D-014, point 4). Les briques exportées ici servent aussi au poste de pilotage.
+ * `./screens/` (D-014, point 4).
  */
 import { intervalTicker, type Ticker } from '../store/http-store';
 import { localHour } from '../domain/tasks';
@@ -10,11 +10,8 @@ import { chooseMode, MODE_LABELS } from './mode';
 import { h, isUiScreen, type ScreenContext, type UiScreen } from './screen';
 import { NOT_FOUND_TITLE, renderNotFound } from './screens/introuvable';
 
-/**
- * Emplacements remplis hors de la coque : bouton SOS, mascotte, alerte plein écran, et le décor
- * derrière les panneaux (affiché seulement par le poste de pilotage).
- */
-export const SLOT_NAMES = ['sos', 'mascot', 'alert', 'scenery'] as const;
+/** Emplacements remplis hors de la coque : bouton SOS, mascotte, alerte plein écran. */
+export const SLOT_NAMES = ['sos', 'mascot', 'alert'] as const;
 export type SlotName = (typeof SLOT_NAMES)[number];
 
 /** Rafraîchissement de l'horloge et du mode. */
@@ -32,8 +29,6 @@ export interface ShellOptions {
 }
 
 export interface Shell {
-  /** `compact` : un écran à la fois ; `cockpit` : poste de pilotage à panneaux. */
-  readonly layout: 'compact' | 'cockpit';
   readonly slots: Readonly<Record<SlotName, HTMLElement>>;
   destroy(): void;
 }
@@ -58,7 +53,7 @@ export const currentHashId = (): string => location.hash.slice(1);
 
 export function createSlots(): Record<SlotName, HTMLElement> {
   const slot = (name: SlotName): HTMLElement => h('div', { class: `slot slot--${name}`, 'data-slot': name });
-  return { sos: slot('sos'), mascot: slot('mascot'), alert: slot('alert'), scenery: slot('scenery') };
+  return { sos: slot('sos'), mascot: slot('mascot'), alert: slot('alert') };
 }
 
 /** Liens de navigation, un par écran ; `markCurrent` marque celui de l'écran affiché. */
@@ -121,7 +116,7 @@ export interface ScreenView {
   destroy(): void;
 }
 
-/** La zone où passent les écrans un par un : coque compacte, ou panneau central du poste de pilotage. */
+/** La zone où passent les écrans un par un. */
 export function createScreenView(context: ScreenContext, className: string): ScreenView {
   const title = h('h1', { class: 'screen__title', id: 'screen-title', tabindex: '-1' });
   const body = h('div', { class: 'screen__body' });
@@ -162,7 +157,6 @@ export function mountShell({ root, context, screens: unsorted = discoverScreens(
     h(
       'div',
       { class: 'device' },
-      slots.scenery,
       statusBar.element,
       view.main,
       slots.sos,
@@ -188,7 +182,6 @@ export function mountShell({ root, context, screens: unsorted = discoverScreens(
   window.addEventListener('hashchange', onHashChange);
 
   return {
-    layout: 'compact',
     slots,
     destroy() {
       view.destroy();

@@ -1,6 +1,6 @@
 /**
  * Types du seul sous-ensemble de `three` utilisé par la carte (`map/scene.ts`) et le décor du poste
- * de pilotage (`cockpit/scenery.ts`, `cockpit3d/`) : le paquet ne fournit pas ses types et `@types/three`
+ * de pilotage, retiré par D-035 : le paquet ne fournit pas ses types et `@types/three`
  * serait une dépendance de plus (D-025).
  */
 declare module 'three' {

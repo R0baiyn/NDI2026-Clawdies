@@ -1,4 +1,4 @@
-/* Coque compacte (petit écran, D-030) : remplit la fenêtre, sans cadre de téléphone. */
+/* La coque, à toutes les tailles (D-035) : remplit la fenêtre, sans cadre de téléphone. */
 *,
 *::before,
 *::after {
@@ -45,11 +45,6 @@ a {
   transition:
     background-color var(--duration-theme),
     color var(--duration-theme);
-}
-
-/* Le décor n'appartient qu'au poste de pilotage (cockpit.css). */
-.device .slot--scenery {
-  display: none;
 }
 
 .status-bar {
