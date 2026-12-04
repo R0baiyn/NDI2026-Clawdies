@@ -14,6 +14,7 @@
 - [ ] {{étape}}
 - [ ] {{étape}}
 - [ ] Vérifier (skill `verify`) : tests ciblés, puis `npm run check`
+- [ ] Avant de pousser (skill `ci-local`, `.claude/skills/ci-local/SKILL.md`) : sections 1 et 2 sans ligne « ROUGE »
 - [ ] Entrée PROGRESS, ligne d'INDEX, commit, push et PR (AGENTS.md §6)
 
 ## Critères de fin

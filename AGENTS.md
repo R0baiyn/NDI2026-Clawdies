@@ -89,11 +89,11 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 | `npm run e2e` (`tests/e2e/*.e2e.ts`) | bout en bout contre le site en ligne (`SITE_URL`), un fichier par flux, helpers dans `tests/e2e/support.ts` ; hors de `npm test` | S003 |
 | Couverture PHP (`PHP_COVERAGE_FILE`) | job `sonar` de `ci.yml` : Xdebug mesure le routeur pendant `server/server.test.ts`, rapport Clover lu par SonarCloud (PR seulement, D-020) | S002 |
 
-Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
+Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. **Les IA hors Claude Code (Cursor, Codex, Copilot…) lisent ces fichiers de skills directement et les appliquent comme une IA Claude** : ce sont des consignes en Markdown, et les commandes de `ci-local` sont du bash et du Node ordinaires, à lancer dans Git Bash depuis la racine du dépôt.
 
 ## 6. Git
 
-`main` doit toujours se lancer et se déployer. Travaille sur une branche `prenom/SNNN-sujet`, un commit par étape logique, message `SNNN: phrase courte en français`. Avant la PR, fusionne `origin/main` dans ta branche et relance `npm run check`. Pousse ta branche, ouvre une PR, **surveille la CI jusqu'au vert**, puis fusion par **commit de fusion, jamais de squash** (l'orchestrateur fusionne après validation ; hors orchestrateur, dès que la CI est verte). Après chaque fusion, surveille le run Toyota sur `main` jusqu'à son résultat. Pas de `reset --hard` ni de push forcé sans demande explicite. Ne touche pas au travail des autres sans prévenir (tableau ci-dessous).
+`main` doit toujours se lancer et se déployer. Travaille sur une branche `prenom/SNNN-sujet`, un commit par étape logique, message `SNNN: phrase courte en français`. Avant la PR, fusionne `origin/main` dans ta branche et passe **tout** `.claude/skills/ci-local/SKILL.md` (sections 1 et 2, quelle que soit l'IA ou l'outil). Pousse ta branche, ouvre une PR, **surveille la CI jusqu'au vert**, puis fusion par **commit de fusion, jamais de squash** (l'orchestrateur fusionne après validation ; hors orchestrateur, dès que la CI est verte). Après chaque fusion, surveille le run Toyota sur `main` jusqu'à son résultat. Pas de `reset --hard` ni de push forcé sans demande explicite. Ne touche pas au travail des autres sans prévenir (tableau ci-dessous).
 
 ## 7. Définition de terminé
 
