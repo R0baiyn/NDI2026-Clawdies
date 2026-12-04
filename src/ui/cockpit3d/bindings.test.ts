@@ -10,6 +10,7 @@ import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { bearingTo, farthestPoint } from '../instruments/compass';
 import { SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
 import {
+  ANNOUNCE_KEYS,
   bindCockpit,
   COMMANDS,
   commandFor,
@@ -193,5 +194,12 @@ describe('régressions de la relecture', () => {
     expect(settleLocal(sent(), ARMED)).toEqual(READY);
     expect(settleLocal(initialState(), ARMED)).toBe(ARMED);
     expect(settleLocal(sent(), READY)).toBe(READY);
+  });
+
+  it('constat 3 : la clé d’annonce du silence ne bouge qu’au changement de palier du QG', () => {
+    const state: SharedState = { ...initialState(), lastSignOfLife: NOW };
+    const key = (minutes: number) => ANNOUNCE_KEYS.silence(inputs(state, READY, NOW + minutes * 60_000));
+    expect(key(1)).toBe(key(5));
+    expect(key(1)).not.toBe(key(SILENCE_AFTER_MS / 60_000));
   });
 });

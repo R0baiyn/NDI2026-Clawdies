@@ -152,6 +152,24 @@ export const DISPLAY_CONTENTS: Readonly<Record<string, (inputs: Inputs) => Displ
   qg: withNotices('qg', hqScreen),
 };
 
+/**
+ * Ce qui, sur un écran, mérite d'être dit à voix haute quand il change ; par défaut, son texte.
+ * La radio du QG compte les minutes de silence : seuls ses changements d'état sont dits.
+ */
+export const DISPLAY_ANNOUNCE_KEYS: Readonly<Record<string, (inputs: Inputs) => string>> = {
+  qg: (inputs) => {
+    const { state, now } = inputs;
+    return JSON.stringify([
+      hqReport(state, now).status,
+      state.sos.active,
+      needsReturnProposal(state, now),
+      state.hqMessage,
+      state.lastSignOfLife,
+      notices('qg', inputs),
+    ]);
+  },
+};
+
 /** Change la valeur en cours de saisie de la prochaine tâche. */
 const step =
   (direction: 1 | -1): CommandOf =>

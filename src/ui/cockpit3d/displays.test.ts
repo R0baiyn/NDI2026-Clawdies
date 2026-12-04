@@ -10,7 +10,7 @@ import { windowText } from '../screens/verdict';
 import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
 import type { Inputs, Local } from './bindings';
 import type { DisplayContent, DisplayLine } from './contract';
-import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 
 const NOW = Date.UTC(2026, 11, 4, 6, 0);
 const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null, error: null, offline: null };
@@ -163,5 +163,16 @@ describe('régressions de la relecture', () => {
     expect(texts(DISPLAY_CONTENTS.porte(inputs(initialState(), local)))[0]).toBe('Porte fermée.');
     expect(texts(DISPLAY_CONTENTS.tache(inputs(initialState(), local)))[0]).not.toBe('Porte fermée.');
     expect(texts(DISPLAY_CONTENTS.qg(inputs(initialState(), local)))[0]).toBe('Liaison perdue : réseau coupé');
+  });
+
+  it('constat 3 : la clé d’annonce de la radio ne bouge pas avec les minutes, mais bouge avec le statut', () => {
+    const state: SharedState = { ...initialState(), lastSignOfLife: NOW };
+    const key = (now: number) => DISPLAY_ANNOUNCE_KEYS.qg({ ...inputs(state), now });
+    expect(key(NOW + 60_000)).toBe(key(NOW + 5 * 60_000));
+    expect(texts(DISPLAY_CONTENTS.qg({ ...inputs(state), now: NOW + SILENCE_AFTER_MS + 60_000 }))).not.toEqual(
+      texts(DISPLAY_CONTENTS.qg({ ...inputs(state), now: NOW + SILENCE_AFTER_MS + 120_000 })),
+    );
+    expect(key(NOW + SILENCE_AFTER_MS + 60_000)).toBe(key(NOW + SILENCE_AFTER_MS + 120_000));
+    expect(key(NOW + 60_000)).not.toBe(key(NOW + SILENCE_AFTER_MS));
   });
 });

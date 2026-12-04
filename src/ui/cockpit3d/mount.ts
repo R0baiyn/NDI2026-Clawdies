@@ -14,6 +14,7 @@ import { DEFAULT_PLAN } from '../screens/verdict';
 import type { Shell } from '../shell';
 import '../styles/cockpit3d.css';
 import {
+  ANNOUNCE_KEYS,
   type Binding,
   bindCockpit,
   type Command,
@@ -24,7 +25,7 @@ import {
   settleLocal,
 } from './bindings';
 import type { DisplaySlot, Stage, StageFactory } from './contract';
-import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 import { DISPLAYS, INSTRUMENTS } from './panel';
 import { createProxies } from './proxies';
 import { createStage } from './stage';
@@ -108,13 +109,13 @@ export function mountCockpit3d(
       const current = inputs();
       for (const { id, pose, description } of readAll(panel.bindings, current)) {
         stage?.setPose(id, pose);
-        proxies?.update(id, description);
+        proxies?.update(id, description, ANNOUNCE_KEYS[id]?.(current));
       }
       for (const { id } of panel.displays) {
         const content = DISPLAY_CONTENTS[id]?.(current);
         if (!content) continue;
         stage?.setDisplay(id, content);
-        proxies?.showDisplay(id, content);
+        proxies?.showDisplay(id, content, DISPLAY_ANNOUNCE_KEYS[id]?.(current));
       }
     };
     /** Envoie l'action ; un refus s'affiche sur l'écran pressé (la radio du QG pour un instrument), un succès l'efface. */

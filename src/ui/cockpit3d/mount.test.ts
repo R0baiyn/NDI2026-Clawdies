@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISSION } from '../../domain/mission';
 import { initialState } from '../../domain/state';
+import { SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore } from '../../store/store';
 import { h, type ScreenContext } from '../screen';
@@ -201,6 +202,24 @@ describe('cockpit 3D', () => {
     await settle();
     expect(store.getState().sos.active).toBe(false);
     expect(fake.poses.get('sos')).toEqual(face('ready'));
+  });
+
+  it('constat 3 : le passage des minutes met à jour sans rien dire ; un changement de palier est dit', async () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const live = cockpit.querySelector('.cockpit3d__live');
+    const reading = (target: string) => cockpit.querySelector(`[data-target="${target}"] .cockpit3d__reading`)?.textContent;
+
+    clock = NOW + 7 * 60_000;
+    tick();
+    await Promise.resolve();
+    expect(reading('silence')).toBe('7');
+    expect(live?.textContent).toBe('');
+
+    clock = NOW + SILENCE_AFTER_MS + 60_000;
+    tick();
+    await Promise.resolve();
+    expect(live?.textContent).toMatch(/^Sans signe de vie : 121 .*Écran qg : /);
   });
 
   it('constat 2 : une action refusée s’affiche et se dit sur l’écran pressé ; la liaison perdue sur la radio', async () => {

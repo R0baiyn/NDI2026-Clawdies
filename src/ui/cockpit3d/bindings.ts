@@ -124,6 +124,14 @@ export const VALUES = {
   view: (): null => null,
 } satisfies { readonly [K in keyof CockpitValues]: (inputs: Inputs) => CockpitValues[K] };
 
+/**
+ * Ce qui, sur un instrument, mérite d'être dit à voix haute quand il change ; par défaut, sa phrase.
+ * Le silence compte les minutes : seul le passage d'un palier du QG (OK, RALENTI, SILENCE) est dit.
+ */
+export const ANNOUNCE_KEYS: Readonly<Record<string, (inputs: Inputs) => string>> = {
+  silence: ({ state, now }) => hqReport(state, now).status,
+};
+
 const choosePlan =
   (change: (plan: OutingPlan) => Partial<OutingPlan>): CommandOf =>
   ({ local }) => ({ local: { ...local, plan: { ...local.plan, ...change(local.plan) } } });
