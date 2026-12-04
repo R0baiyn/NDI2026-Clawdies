@@ -5,6 +5,7 @@
  */
 import './ui/styles/tokens.css';
 import './ui/styles/shell.css';
+import './ui/styles/kit.css';
 import './ui/styles/cockpit.css';
 import { MISSION } from './domain/mission';
 import { localTime } from './domain/tasks';
