@@ -5,6 +5,7 @@
  * le poste à panneaux de S023, qui offre le retour au cockpit.
  * Sans scène (WebGL absent), rien n'est monté (`null`) : le poste à panneaux reste tel quel.
  */
+import type { ActionRequest } from '../../domain/actions';
 import type { OutingPlan } from '../../domain/risk';
 import type { OutingDuration, OutingMode } from '../../domain/state';
 import { intervalTicker, type Ticker } from '../../store/http-store';
@@ -12,9 +13,19 @@ import { h, type ScreenContext } from '../screen';
 import { DEFAULT_PLAN } from '../screens/verdict';
 import type { Shell } from '../shell';
 import '../styles/cockpit3d.css';
-import { type Binding, bindCockpit, type Command, commandFor, type Inputs, type Local, readAll } from './bindings';
+import {
+  ANNOUNCE_KEYS,
+  type Binding,
+  bindCockpit,
+  type Command,
+  commandFor,
+  type Inputs,
+  type Local,
+  readAll,
+  settleLocal,
+} from './bindings';
 import type { DisplaySlot, Stage, StageFactory } from './contract';
-import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 import { DISPLAYS, INSTRUMENTS } from './panel';
 import { createProxies } from './proxies';
 import { createStage } from './stage';
@@ -58,8 +69,12 @@ export function mountCockpit3d(
   const cockpit = shell.slots.scenery.parentElement;
   if (shell.layout !== 'cockpit' || !cockpit) return null;
 
-  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null };
-  const inputs = (): Inputs => ({ state: context.store.getState(), now: context.now(), mission: context.mission, local });
+  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null, error: null, offline: null };
+  const inputs = (): Inputs => {
+    const state = context.store.getState();
+    local = settleLocal(state, local);
+    return { state, now: context.now(), mission: context.mission, local };
+  };
 
   /** Le pilote change le raid envisagé dans le formulaire du poste classique : les sélecteurs 3D suivent. */
   const onFormChange = (event: Event): void => {
@@ -94,27 +109,35 @@ export function mountCockpit3d(
       const current = inputs();
       for (const { id, pose, description } of readAll(panel.bindings, current)) {
         stage?.setPose(id, pose);
-        proxies?.update(id, description);
+        proxies?.update(id, description, ANNOUNCE_KEYS[id]?.(current));
       }
       for (const { id } of panel.displays) {
         const content = DISPLAY_CONTENTS[id]?.(current);
         if (!content) continue;
         stage?.setDisplay(id, content);
-        proxies?.showDisplay(id, content);
+        proxies?.showDisplay(id, content, DISPLAY_ANNOUNCE_KEYS[id]?.(current));
       }
     };
-    const run = (command: Command | null): void => {
+    /** Envoie l'action ; un refus s'affiche sur l'écran pressé (la radio du QG pour un instrument), un succès l'efface. */
+    const send = async (request: ActionRequest, display: string): Promise<void> => {
+      const result = await context.store.send(request);
+      if (result.ok && local.error?.display !== display) return;
+      local = { ...local, error: result.ok ? null : { display, message: result.error } };
+      refresh();
+    };
+    const run = (command: Command | null, display: string): void => {
       if (command?.view === 'classic') return showClassic();
       if (command?.local) {
         local = command.local;
         showPlan(cockpit, local.plan);
         render();
       }
-      if (command?.send) void context.store.send(command.send);
+      if (command?.send) void send(command.send, display);
     };
     const onPress = (target: string, control: string): void => {
       const current = inputs();
-      run(commandFor(panel.bindings, target, control, current) ?? DISPLAY_COMMANDS[target]?.[control]?.(current) ?? null);
+      const onDisplay = DISPLAY_COMMANDS[target]?.[control];
+      run(onDisplay ? onDisplay(current) : commandFor(panel.bindings, target, control, current), onDisplay ? target : 'qg');
     };
     try {
       stage = createStage({
@@ -147,8 +170,11 @@ export function mountCockpit3d(
     cockpit.dataset.cockpit3d = 'on';
     render();
     refresh = render;
+    // La liaison perdue s'affiche sur la radio du QG jusqu'au prochain état reçu.
     const unsubscribe = context.store.subscribe((event) => {
-      if (event.kind === 'state') render();
+      const offline = event.kind === 'error' ? event.message : null;
+      if (offline !== local.offline) local = { ...local, offline };
+      render();
     });
     const stopTicker = ticker(render, COCKPIT3D_TICK_MS);
     stop = () => {

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISSION } from '../../domain/mission';
 import { initialState } from '../../domain/state';
+import { SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore } from '../../store/store';
 import { h, type ScreenContext } from '../screen';
@@ -171,7 +172,8 @@ describe('cockpit 3D', () => {
     await store.send({ method: 'POST', path: '/sos', body: {} });
     expect(fake.poses.get('sos')).toEqual(face('sent'));
     await Promise.resolve();
-    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : sent');
+    // Constat 1 : le SOS envoyé est dit, sur l'instrument et sur la radio du QG.
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toMatch(/^Appel au QG : sent Écran qg : Liaison .*SOS envoyé au QG\./);
 
     clock = NOW + 5 * 60_000;
     tick();
@@ -200,6 +202,63 @@ describe('cockpit 3D', () => {
     await settle();
     expect(store.getState().sos.active).toBe(false);
     expect(fake.poses.get('sos')).toEqual(face('ready'));
+  });
+
+  it('constat 3 : le passage des minutes met à jour sans rien dire ; un changement de palier est dit', async () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const live = cockpit.querySelector('.cockpit3d__live');
+    const reading = (target: string) => cockpit.querySelector(`[data-target="${target}"] .cockpit3d__reading`)?.textContent;
+
+    clock = NOW + 7 * 60_000;
+    tick();
+    await Promise.resolve();
+    expect(reading('silence')).toBe('7');
+    expect(live?.textContent).toBe('');
+
+    clock = NOW + SILENCE_AFTER_MS + 60_000;
+    tick();
+    await Promise.resolve();
+    expect(live?.textContent).toMatch(/^Sans signe de vie : 121 .*Écran qg : /);
+  });
+
+  it('constat 2 : une action refusée s’affiche et se dit sur l’écran pressé ; la liaison perdue sur la radio', async () => {
+    const fake = fakeStage();
+    const subscribe = vi.spyOn(store, 'subscribe');
+    mount(fake.create);
+    const send = vi.spyOn(store, 'send').mockResolvedValueOnce({ ok: false, error: 'Valeur refusée.' });
+
+    fake.options().onPress('tache', 'submit');
+    await settle();
+    expect(send).toHaveBeenCalledOnce();
+    expect(fake.screens.get('tache')?.lines[0]).toMatchObject({ kind: 'text', text: 'Valeur refusée.', tone: 'alert' });
+    expect(fake.screens.get('porte')?.lines[0]).not.toMatchObject({ text: 'Valeur refusée.' });
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toMatch(/Valeur refusée\./);
+
+    fake.options().onPress('tache', 'submit');
+    await settle();
+    expect(fake.screens.get('tache')?.lines[0]).not.toMatchObject({ text: 'Valeur refusée.' });
+
+    const listener = subscribe.mock.calls.at(-1)?.[0];
+    listener?.({ kind: 'error', message: 'réseau coupé' });
+    expect(fake.screens.get('qg')?.lines[0]).toMatchObject({ text: 'Liaison perdue : réseau coupé' });
+    listener?.({ kind: 'state', state: store.getState() });
+    expect(fake.screens.get('qg')?.lines.some((line) => line.kind === 'text' && line.text.startsWith('Liaison perdue'))).toBe(false);
+  });
+
+  it('constat 4 : capot levé, SOS parti puis annulé ailleurs : le bouton ne renvoie pas de SOS sans le capot', async () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const press = fake.options().onPress;
+    press('sos', 'cover');
+    expect(fake.poses.get('sos')).toEqual(face('armed'));
+
+    await store.send(SOS_REQUEST);
+    await store.send(SOS_CANCEL_REQUEST);
+    expect(fake.poses.get('sos')).toEqual(face('ready'));
+    const sendSpy = vi.spyOn(store, 'send');
+    press('sos', 'press');
+    expect(sendSpy).not.toHaveBeenCalled();
   });
 
   it('une commande inconnue ne fait rien', () => {

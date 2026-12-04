@@ -7,12 +7,14 @@ import { decideRaid } from '../../domain/verdict';
 import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
+import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
+import { TASK_VALUE_MAX } from '../../domain/actions';
 import type { Inputs, Local } from './bindings';
 import type { DisplayContent, DisplayLine } from './contract';
-import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 
 const NOW = Date.UTC(2026, 11, 4, 6, 0);
-const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null };
+const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null, error: null, offline: null };
 const inputs = (state: SharedState = initialState(), local: Local = LOCAL, now = NOW): Inputs => ({ state, now, mission: MISSION, local });
 
 /** Mission au paquetage complet pour un raid de 2 h : la porte s'ouvre. */
@@ -20,7 +22,7 @@ const PACKED = { ...MISSION, pack: MISSION.pack.map((item) => (item.id === 'foul
 
 const texts = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'text' ? [line.text] : []));
 const buttons = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'button' ? [line.control] : []));
-const press = (display: string, control: string, given: Inputs) => DISPLAY_COMMANDS[display][control](given);
+const press = (display: string, control: string, given: Inputs) => DISPLAY_COMMANDS[display]?.[control]?.(given) ?? null;
 
 /** Tâches faites jusqu'à ce que la prochaine soit de cette preuve. */
 function stateWithNext(proof: 'done' | 'value'): SharedState {
@@ -101,7 +103,8 @@ describe('contenu des écrans', () => {
   it('QG : raisons du statut, dernier signe, message', () => {
     const state: SharedState = { ...initialState(), lastSignOfLife: NOW - SILENCE_AFTER_MS, hqMessage: 'Tempête au nord' };
     const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
-    expect(lines[0]).toMatch(/^Aucun signe de vie depuis/);
+    expect(lines[0]).toBe(RETURN_TEXT);
+    expect(lines[1]).toMatch(/^Aucun signe de vie depuis/);
     const slow: SharedState = { ...initialState(), lastSignOfLife: null, vigilance: { reflexes: 10, cards: 10 } };
     const report = hqReport(slow, Date.UTC(2026, 11, 4, 20, 0));
     expect(report.reasons.length).toBeGreaterThan(2);
@@ -145,5 +148,39 @@ describe('boutons des écrans', () => {
     const away: SharedState = { ...initialState(), outing: { active: true, duration: '2h', mode: 'pied', startedAt: NOW } };
     expect(press('porte', 'back', inputs(away))).toEqual({ send: { method: 'POST', path: '/sortie/retour', body: {} } });
     expect(press('porte', 'go', inputs(away))).toBeNull();
+  });
+});
+
+describe('régressions de la relecture', () => {
+  it('constat 1 : la radio du QG montre le SOS envoyé et la proposition de retour (textes du bouton SOS)', () => {
+    const at = NOW - 10 * 60_000;
+    const state: SharedState = { ...initialState(), sos: { active: true, at }, lastSignOfLife: at };
+    const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
+    expect(lines.slice(0, 2)).toEqual([SOS_SENT_TEXT, RETURN_TEXT]);
+  });
+
+  it('constat 2 : une action refusée s’affiche en tête de l’écran pressé, la liaison perdue sur la radio', () => {
+    const local: Local = { ...LOCAL, error: { display: 'porte', message: 'Porte fermée.' }, offline: 'réseau coupé' };
+    expect(texts(DISPLAY_CONTENTS.porte(inputs(initialState(), local)))[0]).toBe('Porte fermée.');
+    expect(texts(DISPLAY_CONTENTS.tache(inputs(initialState(), local)))[0]).not.toBe('Porte fermée.');
+    expect(texts(DISPLAY_CONTENTS.qg(inputs(initialState(), local)))[0]).toBe('Liaison perdue : réseau coupé');
+  });
+
+  it('constat 5 : « + » s’arrête à la borne du poste classique (TASK_VALUE_MAX)', () => {
+    const state = stateWithNext('value');
+    const taskId = nextTask(state, MISSION.gauges)?.task.id ?? '';
+    const plus = press('tache', 'plus', inputs(state, { ...LOCAL, draft: { taskId, value: TASK_VALUE_MAX } }));
+    expect(plus?.local?.draft?.value).toBe(TASK_VALUE_MAX);
+  });
+
+  it('constat 3 : la clé d’annonce de la radio ne bouge pas avec les minutes, mais bouge avec le statut', () => {
+    const state: SharedState = { ...initialState(), lastSignOfLife: NOW };
+    const key = (now: number) => DISPLAY_ANNOUNCE_KEYS.qg({ ...inputs(state), now });
+    expect(key(NOW + 60_000)).toBe(key(NOW + 5 * 60_000));
+    expect(texts(DISPLAY_CONTENTS.qg({ ...inputs(state), now: NOW + SILENCE_AFTER_MS + 60_000 }))).not.toEqual(
+      texts(DISPLAY_CONTENTS.qg({ ...inputs(state), now: NOW + SILENCE_AFTER_MS + 120_000 })),
+    );
+    expect(key(NOW + SILENCE_AFTER_MS + 60_000)).toBe(key(NOW + SILENCE_AFTER_MS + 120_000));
+    expect(key(NOW + 60_000)).not.toBe(key(NOW + SILENCE_AFTER_MS));
   });
 });

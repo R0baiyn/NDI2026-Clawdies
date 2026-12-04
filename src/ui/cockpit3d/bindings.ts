@@ -19,12 +19,21 @@ import type { Instrument, InstrumentPose } from './contract';
 import type { SosState } from './instruments/switches';
 import type { CockpitValues } from './panel';
 
-/** Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours de saisie. */
+/**
+ * Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours
+ * de saisie, la dernière action refusée (et l'écran qui la montre), la liaison perdue.
+ */
 export interface Local {
   readonly plan: OutingPlan;
   readonly sosArmed: boolean;
   readonly draft: { readonly taskId: string; readonly value: number } | null;
+  readonly error: { readonly display: string; readonly message: string } | null;
+  readonly offline: string | null;
 }
+
+/** Le capot retombe dès qu'un SOS est parti, par quelque chemin que ce soit : le suivant redemande les deux temps. */
+export const settleLocal = (state: SharedState, local: Local): Local =>
+  state.sos.active && local.sosArmed ? { ...local, sosArmed: false } : local;
 
 /** Ce que lit la planche. */
 export interface Inputs {
@@ -86,7 +95,7 @@ export function currentPlan({ outing }: SharedState, chosen: OutingPlan): Outing
 
 export const planOf = ({ state, local }: Inputs): OutingPlan => currentPlan(state, local.plan);
 export const verdictOf = (inputs: Inputs) => decideRaid(inputs.mission, planOf(inputs), localHour(inputs.now));
-const gauge = (id: GaugeId) => ({ state }: Inputs) => campGauges(state)[id];
+const gauge = (id: GaugeId) => ({ state, mission }: Inputs) => campGauges(state, mission.gauges)[id];
 
 /** Valeur de chaque instrument de la planche de S027, par identifiant. */
 export const VALUES = {
@@ -115,6 +124,14 @@ export const VALUES = {
   view: (): null => null,
 } satisfies { readonly [K in keyof CockpitValues]: (inputs: Inputs) => CockpitValues[K] };
 
+/**
+ * Ce qui, sur un instrument, mérite d'être dit à voix haute quand il change ; par défaut, sa phrase.
+ * Le silence compte les minutes : seul le passage d'un palier du QG (OK, RALENTI, SILENCE) est dit.
+ */
+export const ANNOUNCE_KEYS: Readonly<Record<string, (inputs: Inputs) => string>> = {
+  silence: ({ state, now }) => hqReport(state, now).status,
+};
+
 const choosePlan =
   (change: (plan: OutingPlan) => Partial<OutingPlan>): CommandOf =>
   ({ local }) => ({ local: { ...local, plan: { ...local.plan, ...change(local.plan) } } });
@@ -134,7 +151,7 @@ export const COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf
     cover: ({ state, local }) => (state.sos.active ? null : { local: { ...local, sosArmed: !local.sosArmed } }),
     press: ({ state, local }) =>
       local.sosArmed && !state.sos.active ? { local: { ...local, sosArmed: false }, send: SOS_REQUEST } : null,
-    cancel: ({ state }) => (state.sos.active ? { send: SOS_CANCEL_REQUEST } : null),
+    cancel: ({ state, local }) => (state.sos.active ? { local: { ...local, sosArmed: false }, send: SOS_CANCEL_REQUEST } : null),
   },
   view: { classic: () => ({ view: 'classic' }) },
 };

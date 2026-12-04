@@ -18,10 +18,10 @@ export interface ProxyOptions {
 
 export interface Proxies {
   readonly element: HTMLElement;
-  /** Nouvelle valeur d'un instrument, en mots ; dite à voix haute si elle a changé. */
-  update(instrument: string, description: string): void;
-  /** Nouveau contenu d'un écran : ses boutons suivent, son texte est dit s'il a changé. */
-  showDisplay(display: string, content: DisplayContent): void;
+  /** Nouvelle valeur d'un instrument, en mots ; dite à voix haute si `key` (par défaut, les mots) a changé. */
+  update(instrument: string, description: string, key?: string): void;
+  /** Nouveau contenu d'un écran : ses boutons suivent, son texte est dit si `key` (par défaut, le texte) a changé. */
+  showDisplay(display: string, content: DisplayContent, key?: string): void;
 }
 
 interface ProxyControl {
@@ -78,6 +78,7 @@ export function createProxies({ instruments, displays, stage, reducedMotion, onP
     const buttons = h('div', { class: 'cockpit3d__buttons' });
     const element = h('div', { role: 'group', 'aria-label': label, 'data-target': target }, reading, buttons);
     let shown = '';
+    let said: string | null = null;
     return {
       element,
       /** Change les boutons seulement si la liste change : le focus d'un bouton gardé n'est pas perdu. */
@@ -98,9 +99,9 @@ export function createProxies({ instruments, displays, stage, reducedMotion, onP
         );
         if (hadFocus) (buttons.querySelector('button') ?? element.closest('section'))?.focus();
       },
-      say(description: string): void {
-        if (reading.textContent === description) return;
-        if (reading.textContent) announce(`${label} : ${description}`);
+      say(description: string, key: string): void {
+        if (said !== null && said !== key) announce(`${label} : ${description}`);
+        said = key;
         reading.textContent = description;
       },
     };
@@ -128,14 +129,15 @@ export function createProxies({ instruments, displays, stage, reducedMotion, onP
 
   return {
     element,
-    update(instrument, description) {
-      groups.get(instrument)?.say(description);
+    update(instrument, description, key = description) {
+      groups.get(instrument)?.say(description, key);
     },
-    showDisplay(display, content) {
+    showDisplay(display, content, key) {
       const target = groups.get(display);
       if (!target) return;
       target.setControls(content.lines.flatMap((line) => (line.kind === 'button' ? [{ id: line.control, label: line.label }] : [])));
-      target.say(displayText(content));
+      const description = displayText(content);
+      target.say(description, key ?? description);
     },
   };
 }
