@@ -4,6 +4,7 @@ import {
   cameraAround,
   cameraPose,
   createDunes,
+  gridFor,
   heightGrid,
   pathVertices,
   seededRng,
@@ -121,7 +122,23 @@ describe('sommets 3D', () => {
   });
 
   it('cadre la caméra au sud d’un point pour suivre la position', () => {
-    expect(cameraAround(1, 2, 4)).toEqual({ position: [1, 2.4, 5], target: [1, 0, 2] });
+    expect(cameraAround([1, 0.5, 2], 4)).toEqual({ position: [1, 2.9, 5], target: [1, 0.5, 2] });
+  });
+
+  it.each([
+    [90, [-2, 2]],
+    [180, [1, -1]],
+    [270, [4, 2]],
+  ])('tourne la caméra avec la boussole : cap %s°, elle regarde vers lui', (heading, [x, z]) => {
+    const { position } = cameraAround([1, 0, 2], 4, heading);
+    expect(position[0]).toBeCloseTo(x as number, 9);
+    expect(position[2]).toBeCloseTo(z as number, 9);
+  });
+
+  it('proportionne la grille au cadre, cases carrées', () => {
+    expect(gridFor({ minX: 0, maxX: 6, minZ: 0, maxZ: 4 }, 60)).toEqual([60, 40]);
+    expect(gridFor({ minX: -1, maxX: 1, minZ: -1, maxZ: 1 }, 60)).toEqual([60, 60]);
+    expect(gridFor({ minX: 0, maxX: 1, minZ: 0, maxZ: 100 }, 10)).toEqual([2, 10]);
   });
 
   it('pose le chemin juste au-dessus du relief', () => {

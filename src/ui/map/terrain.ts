@@ -162,14 +162,27 @@ export interface CameraPose {
   readonly target: [number, number, number];
 }
 
-/** Caméra au sud d'un point, à `span` km de recul : sert à suivre la position en mode simulation. */
-export function cameraAround(x: number, z: number, span: number): CameraPose {
-  return { position: [x, span * 0.6, z + span * 0.75], target: [x, 0, z] };
+/**
+ * Caméra derrière un point, à `span` km de recul et en surplomb. `heading` (degrés depuis le
+ * nord, sens horaire) est la direction regardée : 0 met le nord au fond, comme une carte.
+ */
+export function cameraAround([x, y, z]: [number, number, number], span: number, heading = 0): CameraPose {
+  const angle = (heading * Math.PI) / 180;
+  const back = span * 0.75;
+  return { position: [x - Math.sin(angle) * back, y + span * 0.6, z + Math.cos(angle) * back], target: [x, y, z] };
 }
 
 /** Caméra au sud du terrain, en surplomb : soleil et ombres lisibles, nord au fond. */
 export function cameraPose(bounds: Bounds): CameraPose {
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerZ = (bounds.minZ + bounds.maxZ) / 2;
-  return cameraAround(centerX, centerZ, Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
+  return cameraAround([centerX, 0, centerZ], Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
+}
+
+/** Grille aux proportions du cadre : `cells` points sur le plus long côté, cases carrées. */
+export function gridFor(bounds: Bounds, cells: number): [number, number] {
+  const width = bounds.maxX - bounds.minX;
+  const depth = bounds.maxZ - bounds.minZ;
+  const scaled = (side: number): number => Math.max(2, Math.round((cells * side) / Math.max(width, depth)));
+  return [scaled(width), scaled(depth)];
 }
