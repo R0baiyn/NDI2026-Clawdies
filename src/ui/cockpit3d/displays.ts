@@ -4,13 +4,15 @@
  * l'action du store. Textes courts ; rien de ce qu'un instrument 3D montre déjà (risque,
  * verdict, jauges, statut du QG, silence, voyant de la porte, durée et moyen du raid).
  */
+import { TASK_VALUE_MAX } from '../../domain/actions';
 import { checkGate } from '../../domain/gate';
 import { localHour, nextTask, overdueTasks } from '../../domain/tasks';
-import { hqReport } from '../../domain/vigilance';
+import { hqReport, needsReturnProposal } from '../../domain/vigilance';
 import { toLocal } from '../../domain/track';
 import { formatPoint, formatTime } from '../screens/qg';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
+import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
 import { type CommandOf, type Inputs, planOf, verdictOf } from './bindings';
 import type { DisplayContent, DisplayLine, DisplayTone } from './contract';
 
@@ -24,8 +26,15 @@ const button = (control: string, label: string, tone?: DisplayTone): DisplayLine
 const RULE: DisplayLine = { kind: 'rule' };
 
 const DEFAULT_STEP = { step: 1, start: 0 };
-/** Raisons du statut QG montrées sur la radio : l'écran tient quatre lignes de plus. */
-const HQ_REASONS_SHOWN = 2;
+/** Lignes d'alerte de la radio du QG (SOS, proposition de retour, raisons du statut) : l'écran tient quatre lignes de plus. */
+const HQ_ALERTS_SHOWN = 2;
+
+/** Ce qui ne va pas, en tête d'un écran : l'action refusée qui y a été pressée, et la liaison perdue sur la radio. */
+function notices(id: string, { local }: Inputs): string[] {
+  const shown = local.error?.display === id ? [local.error.message] : [];
+  if (id === 'qg' && local.offline) shown.push(`Liaison perdue : ${local.offline}`);
+  return shown;
+}
 
 function verdictScreen(inputs: Inputs): DisplayContent {
   const verdict = verdictOf(inputs);
@@ -109,10 +118,15 @@ function gateScreen(inputs: Inputs): DisplayContent {
 function hqScreen({ state, now, mission }: Inputs): DisplayContent {
   const report = hqReport(state, now);
   const lastPoint = mission.gpsTrace.at(-1) ?? mission.camp.position;
+  const alerts = [
+    ...(state.sos.active ? [text(SOS_SENT_TEXT, { tone: 'alert' })] : []),
+    ...(needsReturnProposal(state, now) ? [text(RETURN_TEXT, { tone: 'alert' })] : []),
+    ...report.reasons.map((reason) => text(reason, { tone: 'warn', size: 'small' })),
+  ];
   return {
     title: `Liaison ${mission.hq}`,
     lines: [
-      ...report.reasons.slice(0, HQ_REASONS_SHOWN).map((reason) => text(reason, { tone: 'warn', size: 'small' })),
+      ...alerts.slice(0, HQ_ALERTS_SHOWN),
       text(`Dernier signe de vie : ${formatTime(state.lastSignOfLife)}`),
       text(`Position : ${formatPoint(lastPoint)}`, { size: 'small' }),
       RULE,
@@ -121,13 +135,40 @@ function hqScreen({ state, now, mission }: Inputs): DisplayContent {
   };
 }
 
+/** Met en tête de l'écran `id` ce qui ne va pas. */
+const withNotices =
+  (id: string, build: (inputs: Inputs) => DisplayContent) =>
+  (inputs: Inputs): DisplayContent => {
+    const content = build(inputs);
+    const lines = notices(id, inputs).map((message) => text(message, { tone: 'alert', size: 'small' }));
+    return lines.length > 0 ? { ...content, lines: [...lines, ...content.lines] } : content;
+  };
+
 /** Le contenu de chaque écran, par identifiant (`DisplaySlot.id`). */
 export const DISPLAY_CONTENTS: Readonly<Record<string, (inputs: Inputs) => DisplayContent>> = {
-  center: verdictScreen,
-  tache: taskScreen,
-  carte: mapScreen,
-  porte: gateScreen,
-  qg: hqScreen,
+  center: withNotices('center', verdictScreen),
+  tache: withNotices('tache', taskScreen),
+  carte: withNotices('carte', mapScreen),
+  porte: withNotices('porte', gateScreen),
+  qg: withNotices('qg', hqScreen),
+};
+
+/**
+ * Ce qui, sur un écran, mérite d'être dit à voix haute quand il change ; par défaut, son texte.
+ * La radio du QG compte les minutes de silence : seuls ses changements d'état sont dits.
+ */
+export const DISPLAY_ANNOUNCE_KEYS: Readonly<Record<string, (inputs: Inputs) => string>> = {
+  qg: (inputs) => {
+    const { state, now } = inputs;
+    return JSON.stringify([
+      hqReport(state, now).status,
+      state.sos.active,
+      needsReturnProposal(state, now),
+      state.hqMessage,
+      state.lastSignOfLife,
+      notices('qg', inputs),
+    ]);
+  },
 };
 
 /** Change la valeur en cours de saisie de la prochaine tâche. */
@@ -137,12 +178,13 @@ const step =
     const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
     if (task?.proof !== 'value') return null;
     const unit = task.unit ?? '';
-    const value = Math.max(0, draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step);
+    const stepped = draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step;
+    const value = Math.min(TASK_VALUE_MAX, Math.max(0, stepped));
     return { local: { ...inputs.local, draft: { taskId: task.id, value } } };
   };
 
 /** Les boutons dessinés sur les écrans, par écran puis par commande. */
-export const DISPLAY_COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf>>>> = {
+export const DISPLAY_COMMANDS: Readonly<Partial<Record<string, Readonly<Partial<Record<string, CommandOf>>>>>> = {
   tache: {
     done: ({ state, mission }) => {
       const task = nextTask(state, mission.gauges)?.task;

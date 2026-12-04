@@ -10,6 +10,7 @@ import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { bearingTo, farthestPoint } from '../instruments/compass';
 import { SOS_CANCEL_REQUEST, SOS_REQUEST } from '../sos';
 import {
+  ANNOUNCE_KEYS,
   bindCockpit,
   COMMANDS,
   commandFor,
@@ -19,13 +20,14 @@ import {
   nextOf,
   readAll,
   readInstrument,
+  settleLocal,
   VALUES,
 } from './bindings';
 import type { Instrument } from './contract';
 
 const NOW = Date.UTC(2026, 11, 4, 8, 0);
 const PLAN: OutingPlan = { duration: '2h', mode: 'pied' };
-const READY: Local = { plan: PLAN, sosArmed: false, draft: null };
+const READY: Local = { plan: PLAN, sosArmed: false, draft: null, error: null, offline: null };
 const ARMED: Local = { ...READY, sosArmed: true };
 
 const inputs = (state: SharedState = initialState(), local: Local = READY, now = NOW): Inputs => ({
@@ -142,7 +144,7 @@ describe('commandes de la planche', () => {
   });
 
   it('SOS envoyé : seule l’annulation agit, par l’action d’annulation du bouton SOS', () => {
-    expect(press('sos', 'cancel', inputs(sent()))).toEqual({ send: SOS_CANCEL_REQUEST });
+    expect(press('sos', 'cancel', inputs(sent()))).toEqual({ local: READY, send: SOS_CANCEL_REQUEST });
     expect(press('sos', 'cancel', inputs())).toBeNull();
     expect(press('sos', 'cover', inputs(sent()))).toBeNull();
     expect(press('sos', 'press', inputs(sent(), ARMED))).toBeNull();
@@ -183,5 +185,29 @@ describe('outils', () => {
     ['4j', '2h'],
   ] as const)('après %s vient %s', (current, next) => {
     expect(nextOf(OUTING_DURATIONS, current)).toBe(next);
+  });
+});
+
+describe('régressions de la relecture', () => {
+  it('constat 4 : annuler rabat le capot, et un SOS parti par un autre chemin le rabat aussi', () => {
+    expect(COMMANDS.sos.cancel(inputs(sent(), ARMED))).toEqual({ local: READY, send: SOS_CANCEL_REQUEST });
+    expect(settleLocal(sent(), ARMED)).toEqual(READY);
+    expect(settleLocal(initialState(), ARMED)).toBe(ARMED);
+    expect(settleLocal(sent(), READY)).toBe(READY);
+  });
+
+  it('constat 6 : les jauges partent des jauges de la mission, comme l’écran des tâches', () => {
+    const mission = { ...MISSION, gauges: { energy: 11, water: 22, shelter: 33 } };
+    const given = { ...inputs(), mission };
+    const expected = campGauges(initialState(), mission.gauges);
+    expect([VALUES.energy(given), VALUES.water(given), VALUES.shelter(given)]).toEqual([expected.energy, expected.water, expected.shelter]);
+    expect(VALUES.energy(given)).not.toBe(VALUES.energy(inputs()));
+  });
+
+  it('constat 3 : la clé d’annonce du silence ne bouge qu’au changement de palier du QG', () => {
+    const state: SharedState = { ...initialState(), lastSignOfLife: NOW };
+    const key = (minutes: number) => ANNOUNCE_KEYS.silence(inputs(state, READY, NOW + minutes * 60_000));
+    expect(key(1)).toBe(key(5));
+    expect(key(1)).not.toBe(key(SILENCE_AFTER_MS / 60_000));
   });
 });
