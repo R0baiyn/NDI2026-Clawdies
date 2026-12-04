@@ -27,3 +27,24 @@ curl -X POST https://webinfo.iutmontp.univ-montp2.fr/~paped/NuitInfo/taches/pann
 - Règles communes aux humains et aux IA : [AGENTS.md](AGENTS.md)
 - Vision, concept et défis : [PLAN.md](PLAN.md)
 - Plans de session : [Plans/INDEX.md](Plans/INDEX.md)
+
+## Défi CESI — Mascotte
+
+**Concept.** Toktok est un ténébrion du Namib, le scarabée qui boit le brouillard et tambourine sur le sable. Il vit en bas à gauche du cockpit et tapote pour prévenir l'explorateur. Il ne parle que de l'état réel de la mission (paquetage, tâches, vigilance), et se tait pendant une alerte.
+
+Site : https://45-140-200-50.sslip.io/
+
+**Avant de tester en quelques minutes** : cliquez sur Toktok et cochez **Mode Clippy (très insistant)**. Au niveau par défaut (« modérée »), Toktok attend 3 minutes entre deux messages et 10 minutes d'inactivité : c'est voulu pour un explorateur épuisé, mais trop lent pour une démonstration. En mode Clippy : 20 secondes entre deux messages, inactivité signalée après 1 minute.
+
+**Situations déclenchantes et comment les reproduire**
+
+| Situation | Comment la déclencher | Ce que fait Toktok |
+|---|---|---|
+| Arrivée sur la porte de sortie | Onglet **Sac** | Annonce les lignes rouges du paquetage (« Foulard absent : risque de coup de chaleur +5 points ») ; le bouton **Pourquoi ?** explique le risque. |
+| Erreur / blocage : départ refusé | Onglet **Sac**, laisser le foulard manquant, cliquer **Je sors** (désactivé) | Rappelle la ligne rouge qui bloque le départ, avec son explication ; ce message passe même en mode réduit. |
+| Tâche réussie | **Plus → Tâche**, valider la tâche | « … : fait. Ensuite : … » avec un bouton qui mène à la tâche suivante. |
+| Inactivité | Ne rien toucher (1 min en mode Clippy, contrôle toutes les 30 s) | Propose un test de vigilance (réflexes ou cartes) avec un bouton pour le lancer. |
+
+**Régler ou couper l'intrusion.** Cliquez sur Toktok : **Présente / Réduite / Muette**, curseur **Discrète ↔ bavarde**, case **Mode Clippy** (bonus, volontairement insistant, pour comparer). Les choix sont mémorisés dans le navigateur (`localStorage`) : rechargez la page, ils restent. Pour rappeler Toktok, cliquez de nouveau sur lui et choisissez **Présente**.
+
+**Accessibilité.** Tout se fait au clavier (Tab, Entrée, Échap ferme la bulle), chaque message est aussi annoncé aux lecteurs d'écran (`aria-live`), rien ne dépend du son, et le tapotement est coupé sous `prefers-reduced-motion`.
