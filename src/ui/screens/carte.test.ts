@@ -5,11 +5,17 @@ import type { TrackState } from '../../domain/track';
 import { createMemoryStore } from '../../store/memory-store';
 import type { MapView } from '../map/scene';
 import { isUiScreen } from '../screen';
+import type { Compass } from '../compass';
 import type { Fix, GeoWatch } from '../geo';
 import {
   canShow3D,
   carteScreen,
   clampTo,
+  COMPASS_REFUSED_TEXT,
+  NORTH_UP_TEXT,
+  REAL_HALF_KM,
+  type ReliefLoader,
+  SOURCE_TEXT,
   formatDuration,
   formatFix,
   NOT_SHARED_TEXT,
@@ -187,7 +193,7 @@ describe('vue 3D', () => {
     expect(root.querySelector('.carte__map')?.textContent).toContain('Chargement');
     await vi.waitFor(() => expect(root.querySelector('[data-testid="carte-3d"]')).not.toBeNull());
     const [, data] = createMapView.mock.calls[0] as unknown as [HTMLCanvasElement, { voxels: number[]; voxelSize: number; path: number[] }];
-    expect(data.voxels).toHaveLength(60 * 40 * 3);
+    expect(data.voxels).toHaveLength(60 * 42 * 3);
     expect(data.voxelSize).toBeGreaterThan(0);
     expect(data.path).toHaveLength(MISSION.gpsTrace.length * 3);
     expect(view.resize).toHaveBeenCalledWith(360, 240);
@@ -287,6 +293,9 @@ function fakeGps() {
   return { watch, stop, send: (fix: Fix) => send?.(fix), fail: (message: string) => fail?.(message) };
 }
 
+/** Sans réseau : le vrai relief ne se charge pas, la carte du Namib reste. */
+const offline: ReliefLoader = () => Promise.reject(new Error('hors ligne'));
+
 const MONTPELLIER: Fix = { lat: 43.61, lon: 3.87, accuracy: 12, heading: null };
 /** 500 m plus au nord : la position doit monter sur la carte. */
 const NORTH: Fix = { ...MONTPELLIER, lat: 43.6145, heading: 0 };
@@ -295,7 +304,7 @@ const query = (root: HTMLElement, id: string): HTMLElement | null => root.queryS
 describe('position réelle', () => {
   it('affiche les coordonnées et la précision, puis permet la simulation', () => {
     const gps = fakeGps();
-    const { root, cleanup } = mount(MISSION, carteScreen(gps.watch));
+    const { root, cleanup } = mount(MISSION, carteScreen(gps.watch, offline));
     const toggle = query(root, 'carte-simulation');
 
     expect(query(root, 'carte-position')?.textContent).toBe('Recherche du GPS…');
@@ -312,7 +321,7 @@ describe('position réelle', () => {
 
   it('dit pourquoi la position manque', () => {
     const gps = fakeGps();
-    const { root } = mount(MISSION, carteScreen(gps.watch));
+    const { root } = mount(MISSION, carteScreen(gps.watch, offline));
 
     gps.fail('Position refusée.');
 
@@ -323,7 +332,7 @@ describe('position réelle', () => {
 
   it('en simulation, part du camp et suit chaque mètre marché ; sans simulation, le rejeu reprend', () => {
     const gps = fakeGps();
-    const { root } = mount(MISSION, carteScreen(gps.watch));
+    const { root } = mount(MISSION, carteScreen(gps.watch, offline));
     const marker = root.querySelector('.carte__marker');
     const at = (): (string | null | undefined)[] => [marker?.getAttribute('cx'), marker?.getAttribute('cy')];
     const replay = at();
@@ -350,7 +359,7 @@ describe('position réelle', () => {
     withWebGL();
     reducedMotion(false);
     const gps = fakeGps();
-    const { root } = mount(MISSION, carteScreen(gps.watch));
+    const { root } = mount(MISSION, carteScreen(gps.watch, offline));
     await vi.waitFor(() => expect(root.querySelector('[data-testid="carte-3d"]')).not.toBeNull());
     gps.send(MONTPELLIER);
 
@@ -359,6 +368,190 @@ describe('position réelle', () => {
     query(root, 'carte-simulation')?.click();
 
     expect(view.setCamera).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** Relief réel factice : une pente vers l'est, servie quand le test le décide. */
+function fakeRelief() {
+  const pending: ((value: (point: { x: number; z: number }) => number) => void)[] = [];
+  const loader = vi.fn<ReliefLoader>(
+    () =>
+      new Promise((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+  return { loader, serve: () => pending.shift()?.(({ x }) => 100 + x * 10) };
+}
+
+/** Boussole factice : accès accordé ou non, cap envoyé par le test. */
+function fakeCompass(granted = true) {
+  let send: ((heading: number) => void) | undefined;
+  const stop = vi.fn();
+  const compass: Compass = {
+    request: () => Promise.resolve(granted),
+    watch(onHeading) {
+      send = onHeading;
+      return stop;
+    },
+  };
+  return { compass, stop, turn: (heading: number) => send?.(heading) };
+}
+
+const markerAt = (root: HTMLElement): number[] =>
+  ['cx', 'cy'].map((name) => Number(root.querySelector('.carte__marker')?.getAttribute(name)));
+
+describe('vrai relief autour de l’explorateur', () => {
+  it('se charge au premier relevé, sans camp ni trace, et suit les pas', async () => {
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    const { root } = mount(MISSION, carteScreen(gps.watch, relief.loader));
+    expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.waiting);
+
+    gps.send(MONTPELLIER);
+    expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.loading);
+    expect(relief.loader).toHaveBeenCalledWith(MONTPELLIER, { minX: -REAL_HALF_KM, maxX: REAL_HALF_KM, minZ: -REAL_HALF_KM, maxZ: REAL_HALF_KM });
+    relief.serve();
+
+    await vi.waitFor(() => expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.real));
+    expect(query(root, 'carte-2d')?.getAttribute('aria-label')).toContain('autour de vous');
+    expect(root.querySelector('.carte__camp')).toBeNull();
+    expect(root.querySelector('.carte__path')).toBeNull();
+    expect(root.querySelector('figcaption')?.textContent).toContain('Autour de vous');
+    expect(markerAt(root)).toEqual([180, 120]);
+
+    gps.send(NORTH);
+    expect(markerAt(root)[1]).toBeLessThan(120);
+    expect(relief.loader).toHaveBeenCalledOnce();
+  });
+
+  it('se recharge autour de la position quand on s’éloigne du centre', async () => {
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    mount(MISSION, carteScreen(gps.watch, relief.loader));
+    gps.send(MONTPELLIER);
+    relief.serve();
+    await vi.waitFor(() => expect(relief.loader).toHaveBeenCalledOnce());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const far = { ...MONTPELLIER, lat: MONTPELLIER.lat + 0.01 };
+    gps.send(far);
+
+    expect(relief.loader).toHaveBeenCalledTimes(2);
+    expect(relief.loader.mock.calls[1]?.[0]).toBe(far);
+  });
+
+  it('laisse le Namib sans réseau, et le dit', async () => {
+    const gps = fakeGps();
+    const { root } = mount(MISSION, carteScreen(gps.watch, offline));
+
+    gps.send(MONTPELLIER);
+
+    await vi.waitFor(() => expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.failed));
+    expect(root.querySelector('.carte__camp')).not.toBeNull();
+  });
+
+  it('passe au désert en simulation, puis revient au vrai relief', async () => {
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    const { root } = mount(MISSION, carteScreen(gps.watch, relief.loader));
+    gps.send(MONTPELLIER);
+    relief.serve();
+    await vi.waitFor(() => expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.real));
+
+    query(root, 'carte-simulation')?.click();
+    expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.simulation);
+    expect(root.querySelector('.carte__camp')).not.toBeNull();
+
+    query(root, 'carte-simulation')?.click();
+    expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.real);
+    expect(root.querySelector('.carte__camp')).toBeNull();
+    expect(relief.loader).toHaveBeenCalledOnce();
+  });
+
+  it('ne dessine rien si l’écran est quitté pendant le chargement', async () => {
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    const { root, cleanup } = mount(MISSION, carteScreen(gps.watch, relief.loader));
+    gps.send(MONTPELLIER);
+    cleanup();
+    relief.serve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.loading);
+  });
+});
+
+describe('boussole', () => {
+  async function onRealRelief(granted = true) {
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    const compass = fakeCompass(granted);
+    const { root } = mount(MISSION, carteScreen(gps.watch, relief.loader, compass.compass));
+    gps.send(MONTPELLIER);
+    relief.serve();
+    await vi.waitFor(() => expect(query(root, 'carte-source')?.textContent).toBe(SOURCE_TEXT.real));
+    return { root, compass, gps };
+  }
+
+  it('fait tourner la carte autour de la position, puis remet le nord en haut', async () => {
+    const { root, compass } = await onRealRelief();
+    const button = query(root, 'carte-compass');
+    const content = (): Element | null | undefined => root.querySelector('.carte__relief')?.parentElement;
+    expect(query(root, 'carte-compass-status')?.textContent).toBe(NORTH_UP_TEXT);
+
+    button?.click();
+    await vi.waitFor(() => expect(button?.getAttribute('aria-pressed')).toBe('true'));
+    compass.turn(89.6);
+
+    expect(query(root, 'carte-compass-status')?.textContent).toBe('Boussole : cap 90°');
+    expect(content()?.getAttribute('transform')).toBe('rotate(-90.0 180.0 120.0)');
+    expect(query(root, 'carte-north')?.style.transform).toBe('rotate(-90deg)');
+
+    button?.click();
+    expect(compass.stop).toHaveBeenCalledOnce();
+    expect(button?.getAttribute('aria-pressed')).toBe('false');
+    expect(query(root, 'carte-compass-status')?.textContent).toBe(NORTH_UP_TEXT);
+    expect(content()?.hasAttribute('transform')).toBe(false);
+  });
+
+  it('garde le nord en haut pendant le rejeu du raid', async () => {
+    const compass = fakeCompass();
+    const { root } = mount(MISSION, carteScreen(fakeGps().watch, offline, compass.compass));
+
+    query(root, 'carte-compass')?.click();
+    await vi.waitFor(() => expect(query(root, 'carte-compass')?.getAttribute('aria-pressed')).toBe('true'));
+    compass.turn(45);
+
+    expect(root.querySelector('.carte__relief')?.parentElement?.hasAttribute('transform')).toBe(false);
+    expect(query(root, 'carte-north')?.style.transform).toBe('');
+  });
+
+  it('dit quand la boussole est refusée', async () => {
+    const { root } = await onRealRelief(false);
+
+    query(root, 'carte-compass')?.click();
+
+    await vi.waitFor(() => expect(query(root, 'carte-compass-status')?.textContent).toBe(COMPASS_REFUSED_TEXT));
+    expect(query(root, 'carte-compass')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('en 3D, place la caméra derrière la position, face au cap', async () => {
+    withWebGL();
+    reducedMotion(false);
+    const gps = fakeGps();
+    const relief = fakeRelief();
+    const compass = fakeCompass();
+    const { root } = mount(MISSION, carteScreen(gps.watch, relief.loader, compass.compass));
+    gps.send(MONTPELLIER);
+    relief.serve();
+    await vi.waitFor(() => expect(query(root, 'carte-3d')?.getAttribute('aria-label')).toContain('autour de vous'));
+    query(root, 'carte-compass')?.click();
+    await vi.waitFor(() => expect(query(root, 'carte-compass')?.getAttribute('aria-pressed')).toBe('true'));
+
+    compass.turn(90);
+
+    const [pose] = vi.mocked(view.setCamera).mock.calls.at(-1) ?? [];
+    expect(pose?.position[0]).toBeLessThan(pose?.target[0] ?? 0);
   });
 });
 
@@ -384,7 +577,7 @@ describe('partage de la position avec le QG', () => {
     const store = createMemoryStore({ now: () => clock });
     const gps = fakeGps();
     const root = document.createElement('div');
-    carteScreen(gps.watch).mount(root, { store, mission: MISSION, rng: () => 0.5, now: () => clock });
+    carteScreen(gps.watch, offline).mount(root, { store, mission: MISSION, rng: () => 0.5, now: () => clock });
     return { root, store, gps, wait: (ms: number) => (clock += ms) };
   }
 
