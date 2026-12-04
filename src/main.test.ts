@@ -23,7 +23,7 @@ describe('main', () => {
 
     expect(root.querySelector('nav a[href="#verdict"]')).not.toBeNull();
     // L'accueil est le premier onglet de la barre : le verdict (D-035).
-    expect(root.querySelector('main h1')?.textContent).toBe('Verdict');
+    expect(root.querySelector('main h1')?.textContent).toBe('Cockpit');
     expect(root.querySelector('nav a')?.getAttribute('aria-current')).toBe('page');
   });
 
