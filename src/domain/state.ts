@@ -34,6 +34,11 @@ export interface SharedState {
   vigilance: { reflexes: number | null; cards: number | null };
   /** Heure de la dernière action de l'explorateur. */
   lastSignOfLife: number | null;
+  /**
+   * Position partagée avec le QG, seulement avec l'accord de l'explorateur (D-035), en
+   * centièmes de degré (environ 1 km) : `null` tant qu'elle n'est pas partagée.
+   */
+  position: { lat100: number | null; lon100: number | null; at: number | null };
 }
 
 function recordOf<T>(ids: readonly string[], value: T): Record<string, T> {
@@ -50,6 +55,7 @@ export function initialState(): SharedState {
     sos: { active: false, at: null },
     vigilance: { reflexes: null, cards: null },
     lastSignOfLife: null,
+    position: { lat100: null, lon100: null, at: null },
   };
 }
 
@@ -93,6 +99,7 @@ const SHARED_STATE_SHAPE: Record<string, Guard> = {
   sos: (value) => hasShape(value, { active: isBoolean, at: isNullableNumber }),
   vigilance: (value) => hasShape(value, { reflexes: isNullableNumber, cards: isNullableNumber }),
   lastSignOfLife: isNullableNumber,
+  position: (value) => hasShape(value, { lat100: isNullableNumber, lon100: isNullableNumber, at: isNullableNumber }),
 };
 
 /** Vrai si `value` a exactement la forme d'un `SharedState` (aucune clé en plus ni en moins). */
