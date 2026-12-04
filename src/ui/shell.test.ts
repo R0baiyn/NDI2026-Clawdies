@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MISSION } from '../domain/mission';
 import { createMemoryStore } from '../store/memory-store';
 import type { StateStore } from '../store/store';
-import { CLOCK_TICK_MS, discoverScreens, mountShell, NOT_FOUND_TITLE, screensFrom, type Shell, SLOT_NAMES } from './shell';
+import { CLOCK_TICK_MS, discoverScreens, mountShell, NOT_FOUND_TITLE, screensFrom, type Shell, SLOT_NAMES, TAB_LABELS } from './shell';
+import { PLUS_LABEL } from './plus';
 import { h, type ScreenContext, type UiScreen } from './screen';
 
 /** Instants en heure du Namib (UTC+2), celle du verdict et du terminal. */
@@ -45,14 +46,17 @@ describe('mountShell', () => {
   const beta = fakeScreen('beta', 1);
   const aleph = fakeScreen('aleph', 2);
 
-  const mount = (screens: readonly UiScreen[] = [alpha.screen, beta.screen, aleph.screen]): void => {
+  const mount = (
+    screens: readonly UiScreen[] = [alpha.screen, beta.screen, aleph.screen],
+    tabs: readonly string[] = ['beta', 'aleph', 'alpha'],
+  ): void => {
     const context: ScreenContext = { store, mission: MISSION, rng: () => 0.5, now: () => clock };
     const ticker = (callback: () => void, periodMs: number) => {
       expect(periodMs).toBe(CLOCK_TICK_MS);
       tick = callback;
       return stopTicker;
     };
-    shell = mountShell({ root: document.body, context, screens, ticker });
+    shell = mountShell({ root: document.body, context, screens, ticker, tabs });
   };
 
   beforeEach(async () => {
@@ -80,6 +84,51 @@ describe('mountShell', () => {
       'Écran aleph',
       'Écran alpha',
     ]);
+  });
+
+  it('montre le jour de la mission dans le bandeau', () => {
+    mount();
+
+    expect(query('header')?.textContent).toContain(`Jour ${MISSION.day} / ${MISSION.totalDays}`);
+  });
+
+  it('garde la barre aux écrans choisis, dans leur ordre, et range les autres dans « Plus »', async () => {
+    mount(undefined, ['alpha', 'beta']);
+
+    expect([...document.querySelectorAll('nav a')].map((link) => link.textContent)).toEqual(['Écran alpha', 'Écran beta', PLUS_LABEL]);
+    expect(query('[data-testid="body-alpha"]')).not.toBeNull();
+
+    await go('#plus');
+    expect(query('h1')?.textContent).toBe(PLUS_LABEL);
+    expect([...document.querySelectorAll('main .plus a')].map((link) => link.getAttribute('href'))).toEqual(['#aleph']);
+
+    await go('#aleph');
+    expect(query('[data-testid="body-aleph"]')).not.toBeNull();
+    expect(query('a[aria-current="page"]')?.textContent).toBe(PLUS_LABEL);
+  });
+
+  it('montre le premier écran de la barre quand l’ancre est vide, même s’il n’est pas premier par ordre', () => {
+    mount(undefined, ['alpha']);
+
+    expect(query('[data-testid="body-alpha"]')).not.toBeNull();
+    expect(query('a[aria-current="page"]')?.getAttribute('href')).toBe('#alpha');
+  });
+
+  it('sans écran de la barre, montre le premier par ordre et tout passe par « Plus »', () => {
+    mount(undefined, []);
+
+    expect(query('[data-testid="body-beta"]')).not.toBeNull();
+    expect([...document.querySelectorAll('nav a')].map((link) => link.textContent)).toEqual([PLUS_LABEL]);
+    expect(query('a[aria-current="page"]')?.textContent).toBe(PLUS_LABEL);
+  });
+
+  it('donne aux onglets connus un libellé court et une icône décorative', () => {
+    const verdict = { ...beta.screen, id: 'verdict', label: 'Verdict' };
+    mount([verdict], ['verdict']);
+
+    const tab = query('nav a');
+    expect(tab?.textContent).toBe(TAB_LABELS.verdict);
+    expect(tab?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('montre le premier écran par ordre quand l’ancre est vide', () => {
@@ -195,7 +244,7 @@ describe('découverte des écrans', () => {
     expect(ids).toContain('mission');
   });
 
-  it('ajouter un fichier d’écran suffit à le faire apparaître dans la navigation', () => {
+  it('ajouter un fichier d’écran suffit à le faire apparaître dans la navigation (par « Plus »)', async () => {
     const modules = {
       './screens/mission.ts': { screen: discoverScreens()[0] },
       './screens/essai.ts': { screen: fakeScreen('essai', 99).screen },
@@ -207,8 +256,10 @@ describe('découverte des écrans', () => {
       ticker: () => () => undefined,
     });
 
-    expect(query('nav a[href="#essai"]')?.textContent).toBe('Écran essai');
+    await go('#plus');
+    expect(query('main a[href="#essai"]')?.textContent).toBe('Écran essai');
     shell.destroy();
+    await go('');
   });
 
   it('ignore les modules qui n’exportent pas d’écran valide', () => {
