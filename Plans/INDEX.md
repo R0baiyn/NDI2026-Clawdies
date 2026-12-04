@@ -56,3 +56,7 @@ Tracker : https://claude.ai/artifact/7ULemH7W4LDtjU5kJCw8MR
 - [x] [S019](08%20Finitions/S019-carte-et-trace-3d.md) Carte du raid et trace en 3D
 - [x] [S020](08%20Finitions/S020-accessibilite-clins-d-oeil-a-propos.md) Accessibilité, légèreté, clins d'œil casino, écran « À propos »
 - [ ] [S021](08%20Finitions/S021-gel-et-livraison.md) Gel et livraison 🧑
+
+## 09 Refonte UI
+
+- [ ] [Refonte de l'interface, mobile d'abord](../Docs/REFONTE-UI.md) : un lot par issue GitHub (étiquette `refonte-ui`), D-035
