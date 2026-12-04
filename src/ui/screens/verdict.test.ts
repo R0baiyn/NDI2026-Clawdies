@@ -5,7 +5,8 @@ import { decideRaid, GO_MAX_RISK, RETURN_MIN_RISK } from '../../domain/verdict';
 import { initialState } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import { isUiScreen } from '../screen';
-import { DECISION_SHAPES, riskDial, screen, windowText } from './verdict';
+import { HEAT_AIR_TEMP_THRESHOLD } from '../../domain/alerts';
+import { DECISION_SHAPES, NEXT_HOURS, riskZone, screen, weatherCard, windowText } from './verdict';
 
 const NBSP = String.fromCodePoint(0xa0);
 /** Heure du Namib (UTC+2) au 3 décembre 2026. */
@@ -46,7 +47,7 @@ describe('écran verdict', () => {
   it.each([
     { hour: 18, outing: {}, tone: 'ok', word: 'faible' },
     { hour: 14, outing: { duration: '4j' as const }, tone: 'danger', word: 'élevé' },
-  ])('le cadran de risque suit le verdict ($word) et nomme sa zone', ({ hour, outing, tone, word }) => {
+  ])('le risque sur 100 suit le verdict ($word) et nomme son palier', ({ hour, outing, tone, word }) => {
     const root = mount(hour, outing);
     const meter = root.querySelector('[role="meter"]');
     const risk = decideRaid(
@@ -58,16 +59,47 @@ describe('écran verdict', () => {
     expect(meter?.getAttribute('aria-label')).toBe('Risque d’incident');
     expect(meter?.getAttribute('aria-valuenow')).toBe(String(risk));
     expect(meter?.getAttribute('data-tone')).toBe(tone);
-    expect(meter?.querySelector('.dial__word')?.textContent).toBe(word);
-    expect(meter?.getAttribute('aria-valuetext')).toContain(word);
+    expect(meter?.querySelector('.verdict__risk-word')?.textContent).toBe(word);
+    expect(meter?.getAttribute('aria-valuetext')).toBe(`${Math.round(risk * 100)} sur 100, ${word}`);
+    expect(meter?.querySelector<HTMLElement>('.meter__fill')?.style.width).toBe(`${Math.round(risk * 100)}%`);
   });
 
-  it('le cadran garde les paliers du verdict', () => {
-    const zones = [...riskDial(0.4).querySelectorAll('.dial__zone')];
+  it.each([
+    [0, 'ok'],
+    [GO_MAX_RISK, 'ok'],
+    [0.4, 'warn'],
+    [RETURN_MIN_RISK, 'danger'],
+    [1, 'danger'],
+  ])('le palier du risque %s suit les seuils du verdict (%s)', (risk, tone) => {
+    expect(riskZone(risk).tone).toBe(tone);
+  });
 
-    expect(zones).toHaveLength(3);
-    expect(riskDial(GO_MAX_RISK).dataset.tone).toBe('ok');
-    expect(riskDial(RETURN_MIN_RISK).dataset.tone).toBe('danger');
+  it('montre les relevés de l’heure et un bouton « Je sors » vers le sac, avec le raid choisi', () => {
+    const root = mount(14, { duration: 'demi-journee', mode: 'qrx16' });
+
+    expect([...root.querySelectorAll('.verdict__reading .label')].map((label) => label.textContent)).toEqual(['Sol', 'Air', 'Hygro']);
+    const go = root.querySelector('[data-testid="verdict-go"]');
+    expect(go?.getAttribute('href')).toBe('#porte');
+    expect(go?.textContent).toContain('avec qrx16');
+  });
+
+  it('dessine la météo des 24 h : une barre par heure, chaleur en accent, heure en cours marquée', () => {
+    const card = weatherCard(MISSION, 14);
+    const bars = [...card.querySelectorAll('.weather__bar')];
+
+    expect(bars).toHaveLength(24);
+    expect(bars.filter((bar) => bar.getAttribute('data-now') === 'true')).toHaveLength(1);
+    const hot = MISSION.forecast.filter((entry) => entry.airTemp >= HEAT_AIR_TEMP_THRESHOLD).length;
+    expect(bars.filter((bar) => bar.getAttribute('data-hot') === 'true')).toHaveLength(hot);
+    expect(card.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain('le plus chaud');
+  });
+
+  it('donne les prochaines heures en cases, en commençant par maintenant et en passant minuit', () => {
+    const hours = [...weatherCard(MISSION, 22).querySelectorAll('.weather__hour .label')].map((label) => label.textContent);
+
+    expect(hours).toHaveLength(NEXT_HOURS);
+    expect(hours[0]).toBe('Maint.');
+    expect(hours[2]).toBe(`0${NBSP}h`);
   });
 
   it('donne une forme différente à chaque verdict', () => {
