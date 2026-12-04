@@ -202,6 +202,21 @@ describe('cockpit 3D', () => {
     expect(fake.poses.get('sos')).toEqual(face('ready'));
   });
 
+  it('constat 4 : capot levé, SOS parti puis annulé ailleurs : le bouton ne renvoie pas de SOS sans le capot', async () => {
+    const fake = fakeStage();
+    mount(fake.create);
+    const press = fake.options().onPress;
+    press('sos', 'cover');
+    expect(fake.poses.get('sos')).toEqual(face('armed'));
+
+    await store.send(SOS_REQUEST);
+    await store.send(SOS_CANCEL_REQUEST);
+    expect(fake.poses.get('sos')).toEqual(face('ready'));
+    const sendSpy = vi.spyOn(store, 'send');
+    press('sos', 'press');
+    expect(sendSpy).not.toHaveBeenCalled();
+  });
+
   it('une commande inconnue ne fait rien', () => {
     const fake = fakeStage();
     mount(fake.create);

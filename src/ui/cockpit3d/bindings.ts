@@ -26,6 +26,10 @@ export interface Local {
   readonly draft: { readonly taskId: string; readonly value: number } | null;
 }
 
+/** Le capot retombe dès qu'un SOS est parti, par quelque chemin que ce soit : le suivant redemande les deux temps. */
+export const settleLocal = (state: SharedState, local: Local): Local =>
+  state.sos.active && local.sosArmed ? { ...local, sosArmed: false } : local;
+
 /** Ce que lit la planche. */
 export interface Inputs {
   readonly state: SharedState;
@@ -134,7 +138,7 @@ export const COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf
     cover: ({ state, local }) => (state.sos.active ? null : { local: { ...local, sosArmed: !local.sosArmed } }),
     press: ({ state, local }) =>
       local.sosArmed && !state.sos.active ? { local: { ...local, sosArmed: false }, send: SOS_REQUEST } : null,
-    cancel: ({ state }) => (state.sos.active ? { send: SOS_CANCEL_REQUEST } : null),
+    cancel: ({ state, local }) => (state.sos.active ? { local: { ...local, sosArmed: false }, send: SOS_CANCEL_REQUEST } : null),
   },
   view: { classic: () => ({ view: 'classic' }) },
 };

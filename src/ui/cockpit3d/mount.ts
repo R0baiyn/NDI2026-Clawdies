@@ -12,7 +12,16 @@ import { h, type ScreenContext } from '../screen';
 import { DEFAULT_PLAN } from '../screens/verdict';
 import type { Shell } from '../shell';
 import '../styles/cockpit3d.css';
-import { type Binding, bindCockpit, type Command, commandFor, type Inputs, type Local, readAll } from './bindings';
+import {
+  type Binding,
+  bindCockpit,
+  type Command,
+  commandFor,
+  type Inputs,
+  type Local,
+  readAll,
+  settleLocal,
+} from './bindings';
 import type { DisplaySlot, Stage, StageFactory } from './contract';
 import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 import { DISPLAYS, INSTRUMENTS } from './panel';
@@ -59,7 +68,11 @@ export function mountCockpit3d(
   if (shell.layout !== 'cockpit' || !cockpit) return null;
 
   let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null };
-  const inputs = (): Inputs => ({ state: context.store.getState(), now: context.now(), mission: context.mission, local });
+  const inputs = (): Inputs => {
+    const state = context.store.getState();
+    local = settleLocal(state, local);
+    return { state, now: context.now(), mission: context.mission, local };
+  };
 
   /** Le pilote change le raid envisagé dans le formulaire du poste classique : les sélecteurs 3D suivent. */
   const onFormChange = (event: Event): void => {

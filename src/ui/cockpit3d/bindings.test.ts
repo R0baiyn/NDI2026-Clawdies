@@ -19,6 +19,7 @@ import {
   nextOf,
   readAll,
   readInstrument,
+  settleLocal,
   VALUES,
 } from './bindings';
 import type { Instrument } from './contract';
@@ -142,7 +143,7 @@ describe('commandes de la planche', () => {
   });
 
   it('SOS envoyé : seule l’annulation agit, par l’action d’annulation du bouton SOS', () => {
-    expect(press('sos', 'cancel', inputs(sent()))).toEqual({ send: SOS_CANCEL_REQUEST });
+    expect(press('sos', 'cancel', inputs(sent()))).toEqual({ local: READY, send: SOS_CANCEL_REQUEST });
     expect(press('sos', 'cancel', inputs())).toBeNull();
     expect(press('sos', 'cover', inputs(sent()))).toBeNull();
     expect(press('sos', 'press', inputs(sent(), ARMED))).toBeNull();
@@ -183,5 +184,14 @@ describe('outils', () => {
     ['4j', '2h'],
   ] as const)('après %s vient %s', (current, next) => {
     expect(nextOf(OUTING_DURATIONS, current)).toBe(next);
+  });
+});
+
+describe('régressions de la relecture', () => {
+  it('constat 4 : annuler rabat le capot, et un SOS parti par un autre chemin le rabat aussi', () => {
+    expect(COMMANDS.sos.cancel(inputs(sent(), ARMED))).toEqual({ local: READY, send: SOS_CANCEL_REQUEST });
+    expect(settleLocal(sent(), ARMED)).toEqual(READY);
+    expect(settleLocal(initialState(), ARMED)).toBe(ARMED);
+    expect(settleLocal(sent(), READY)).toBe(READY);
   });
 });
