@@ -1,74 +1,157 @@
-/* Verdict de raid : un mot, une forme et une couleur, lisibles d'un coup d'œil. */
-.verdict {
-  --verdict-color: var(--color-warn);
+/* Accueil « Cockpit » : la carte héros du verdict, le raid envisagé, la météo des 24 h (D-035). */
+.verdict__slot,
+.verdict__weather {
   display: grid;
-  justify-items: center;
+}
+
+.verdict__decision {
+  display: flex;
+  align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
-  border: var(--rule-strong);
-  border-color: var(--verdict-color);
-  background: var(--color-surface);
-  text-align: center;
-}
-
-.verdict[data-decision='PARTIR'] {
-  --verdict-color: var(--color-ok);
-}
-
-.verdict[data-decision='RENTRER'] {
-  --verdict-color: var(--color-danger);
-}
-
-.verdict__dial {
-  max-width: 16rem;
+  margin: 0;
+  font-size: var(--text-giant);
+  font-weight: var(--weight-figure);
+  letter-spacing: -0.02em;
+  line-height: 0.95;
 }
 
 .verdict__shape {
-  margin: 0;
-  font-size: var(--text-xxl);
-  line-height: 1;
-  color: var(--verdict-color);
+  font-size: 0.5em;
 }
 
-.verdict__word {
+.verdict__risk {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.verdict__readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.verdict__reading {
+  padding: var(--space-2);
+  border: var(--border) solid var(--color-hero-muted);
+}
+
+.verdict__reading p {
   margin: 0;
-  font-family: var(--font-instrument);
-  font-size: var(--text-xxl);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  color: var(--verdict-color);
+}
+
+.verdict__reading .figure {
+  font-size: var(--text-lg);
 }
 
 .verdict__reasons {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--text-md);
-}
-
-.verdict__reasons li + li {
-  margin-top: var(--space-1);
+  font-size: var(--text-sm);
 }
 
 .verdict__window {
   margin: 0;
-  font-size: var(--text-lg);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border) solid var(--color-hero-muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
 
 .verdict__plan {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
 }
 
 .verdict__plan select {
-  flex: 1 1 8rem;
   min-height: var(--target-min);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: var(--rule);
-  background: var(--color-surface);
+  border-radius: 0;
+  background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
+  font-weight: 700;
+}
+
+/* Météo : barres horaires de l'air, chaleur en accent. */
+.weather__head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.weather__head .label {
+  margin: 0;
+}
+
+.weather__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather__bar {
+  flex: 1;
+  background: var(--color-text);
+}
+
+.weather__bar[data-hot='true'] {
+  background: var(--color-accent);
+}
+
+.weather__bar[data-now='true'] {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.weather__next {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weather__hour {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-2) var(--space-1);
+  border: var(--rule);
+}
+
+.weather__hour .figure {
   font-size: var(--text-md);
+}
+
+.weather__hour[data-hot='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.weather__hour[data-hot='true'] .label {
+  color: inherit;
+}
+
+/* Grand écran : la carte héros et la météo côte à côte. */
+@media (min-width: 64rem) {
+  .screen__body:has(> .verdict__slot) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .verdict__weather {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
