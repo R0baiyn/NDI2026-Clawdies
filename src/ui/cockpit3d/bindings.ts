@@ -95,7 +95,7 @@ export function currentPlan({ outing }: SharedState, chosen: OutingPlan): Outing
 
 export const planOf = ({ state, local }: Inputs): OutingPlan => currentPlan(state, local.plan);
 export const verdictOf = (inputs: Inputs) => decideRaid(inputs.mission, planOf(inputs), localHour(inputs.now));
-const gauge = (id: GaugeId) => ({ state }: Inputs) => campGauges(state)[id];
+const gauge = (id: GaugeId) => ({ state, mission }: Inputs) => campGauges(state, mission.gauges)[id];
 
 /** Valeur de chaque instrument de la planche de S027, par identifiant. */
 export const VALUES = {

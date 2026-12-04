@@ -196,6 +196,14 @@ describe('régressions de la relecture', () => {
     expect(settleLocal(sent(), READY)).toBe(READY);
   });
 
+  it('constat 6 : les jauges partent des jauges de la mission, comme l’écran des tâches', () => {
+    const mission = { ...MISSION, gauges: { energy: 11, water: 22, shelter: 33 } };
+    const given = { ...inputs(), mission };
+    const expected = campGauges(initialState(), mission.gauges);
+    expect([VALUES.energy(given), VALUES.water(given), VALUES.shelter(given)]).toEqual([expected.energy, expected.water, expected.shelter]);
+    expect(VALUES.energy(given)).not.toBe(VALUES.energy(inputs()));
+  });
+
   it('constat 3 : la clé d’annonce du silence ne bouge qu’au changement de palier du QG', () => {
     const state: SharedState = { ...initialState(), lastSignOfLife: NOW };
     const key = (minutes: number) => ANNOUNCE_KEYS.silence(inputs(state, READY, NOW + minutes * 60_000));
