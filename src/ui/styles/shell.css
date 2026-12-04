@@ -226,6 +226,42 @@ a {
   max-width: min(18rem, calc(100% - 2 * var(--space-4)));
 }
 
+.site-break-controls {
+  position: absolute;
+  top: calc(var(--target-min) + var(--space-6));
+  right: var(--space-4);
+  z-index: 40;
+}
+
+.site-break,
+.site-quit {
+  min-height: var(--target-min);
+  padding: 0 var(--space-3);
+  border: var(--rule-strong);
+  border-radius: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.site-quit {
+  display: none;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.device.is-breaking .site-break {
+  display: none;
+}
+
+.device.is-breaking .site-quit {
+  display: inline-block;
+}
+
 .slot--sos .sos__button {
   min-width: calc(var(--target-min) + var(--space-2));
   min-height: calc(var(--target-min) + var(--space-2));

@@ -82,6 +82,42 @@ describe('écran réflexes', () => {
     expect(game.get('reflexes-field').closest('section')?.hidden).toBe(true);
   });
 
+  it('ne démarre qu’au bouton Casser, y compris depuis l’extérieur', () => {
+    expect(game.get('reflexes-field').closest('section')?.hidden).toBe(true);
+
+    window.dispatchEvent(new Event('namib-casser'));
+
+    expect(game.get('reflexes-hud').textContent).toMatch(/^30 s · 0\/\d+ briques/);
+  });
+
+  it('quitte à tout moment et rend les composants', () => {
+    const piece = document.createElement('button');
+    piece.classList.add('is-broken');
+    document.body.append(piece);
+    window.dispatchEvent(new Event('namib-casser'));
+
+    window.dispatchEvent(new Event('namib-quitter'));
+
+    expect(game.get('reflexes-field').closest('section')?.hidden).toBe(true);
+    expect(piece.classList.contains('is-broken')).toBe(false);
+    expect(game.get('reflexes-status').textContent).toBe('Partie quittée. Le site est intact.');
+  });
+
+  it('prend les composants visibles du site comme briques', () => {
+    const piece = document.createElement('button');
+    piece.dataset.breakable = '';
+    piece.dataset.breakId = 'bouton-depart';
+    document.body.append(piece);
+    piece.getBoundingClientRect = () =>
+      ({ left: 20, top: 10, width: 40, height: 20, right: 60, bottom: 30, x: 20, y: 10, toJSON: () => ({}) }) as DOMRect;
+    game.get('reflexes-field').getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    game.get('reflexes-start').click();
+
+    expect(game.get('reflexes-hud').textContent).toBe('30 s · 0/1 briques · 0 balles perdues');
+  });
+
   it('déroule une partie de 30 secondes et envoie le score de réflexes au QG', async () => {
     game.get('reflexes-start').click();
     expect(game.get('reflexes-hud').textContent).toMatch(/^30 s · 0\/\d+ briques/);
