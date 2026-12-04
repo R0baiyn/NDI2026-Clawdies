@@ -12,7 +12,7 @@ Lu par **toutes les IA de l'équipe** (Cursor directement, Claude Code via `CLAU
 4. **Reste dans ton périmètre.** Les idées hors plan vont dans `Docs/PROGRESS.md` (« Plus tard »), pas dans le code.
 5. **N'invente rien** : vérifie dans le code et les docs. S'il manque un fait, demande à l'**orchestrateur** si c'est lui qui t'a lancé (jamais directement à l'humain), sinon à l'humain. **Avance sans déranger l'humain** : décide d'après le code, les docs et `Docs/DECISIONS.md`, note ton choix, continue. Ne t'arrête que pour une étape 🧑, une action irréversible ou visible de l'extérieur, ou une décision qui change le but.
 6. **Qualité du code** : applique `.claude/skills/code-principles/SKILL.md` (KISS > DRY > SOLID) au code que tu écris ou touches, et relis ton diff avec avant de committer.
-7. **Prouve en exécutant** (`.claude/skills/verify/SKILL.md`) : tests de la zone pendant le travail, `npm run check` avant chaque commit.
+7. **Prouve en exécutant** (`.claude/skills/verify/SKILL.md`) : tests de la zone pendant le travail, `npm run check` avant chaque commit. **Avant chaque push ou PR** : `.claude/skills/ci-local/SKILL.md` (les deux contrôles exigés sur `main`, rejoués en local, puis le verdict SonarCloud de la PR).
 8. **3 essais** : le même contrôle échoue encore après 3 corrections → arrête d'éditer et rapporte ce qui échoue, ce que tu as tenté, quelle hypothèse est peut-être fausse.
 9. **N'affaiblis jamais un juge** : pas de test supprimé, sauté ou assoupli, pas de seuil baissé, pas de critère de fin modifié, sauf raison écrite dans ton entrée PROGRESS.
 10. **Fin de session** : (a) critères de fin vérifiés **par commande** ; (b) entrée dans `Docs/PROGRESS.md` (≤ 15 lignes : fait, vérifié comment, pas fait, plus tard) ; (c) `Docs/DECISIONS.md` si une décision engage les plans suivants ; (d) coche ta ligne dans `Plans/INDEX.md` ; (e) commit, push de ta branche et PR (§6) ; (f) court rapport : fait, pas fait, ce que l'humain ou l'orchestrateur doit faire.
@@ -80,6 +80,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 |---|---|---|
 | `.claude/skills/verify/SKILL.md` | commandes, règles de test, règles de revue | S000 |
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
+| `.claude/skills/ci-local/SKILL.md` | avant de pousser : rejoue les deux contrôles de PR (check + build, couverture des lignes nouvelles, interdits du gate), puis lit le Quality Gate SonarCloud de la PR par son API | refonte |
 | Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête, seulement si `git status` montre des changements | S000 |
 | `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
 | `.github/workflows/deploy.yml` | construit et dépose le site sur le serveur de l'IUT à chaque push sur `main` (ou à la main : onglet Actions), puis vérifie qu'il répond ; secret `DEPLOY_SSH_KEY` | D-034 |
@@ -88,11 +89,11 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 | `npm run e2e` (`tests/e2e/*.e2e.ts`) | bout en bout contre le site en ligne (`SITE_URL`), un fichier par flux, helpers dans `tests/e2e/support.ts` ; hors de `npm test` | S003 |
 | Couverture PHP (`PHP_COVERAGE_FILE`) | job `sonar` de `ci.yml` : Xdebug mesure le routeur pendant `server/server.test.ts`, rapport Clover lu par SonarCloud (PR seulement, D-020) | S002 |
 
-Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. Les IA hors Claude Code lisent les deux fichiers de skills directement.
+Ne suppose pas qu'un outil existe : vérifie. Quand ton plan crée un outil, ajoute sa ligne ici. **Les IA hors Claude Code (Cursor, Codex, Copilot…) lisent ces fichiers de skills directement et les appliquent comme une IA Claude** : ce sont des consignes en Markdown, et les commandes de `ci-local` sont du bash et du Node ordinaires, à lancer dans Git Bash depuis la racine du dépôt.
 
 ## 6. Git
 
-`main` doit toujours se lancer et se déployer. Travaille sur une branche `prenom/SNNN-sujet`, un commit par étape logique, message `SNNN: phrase courte en français`. Avant la PR, fusionne `origin/main` dans ta branche et relance `npm run check`. Pousse ta branche, ouvre une PR, **surveille la CI jusqu'au vert**, puis fusion par **commit de fusion, jamais de squash** (l'orchestrateur fusionne après validation ; hors orchestrateur, dès que la CI est verte). Après chaque fusion, surveille le run Toyota sur `main` jusqu'à son résultat. Pas de `reset --hard` ni de push forcé sans demande explicite. Ne touche pas au travail des autres sans prévenir (tableau ci-dessous).
+`main` doit toujours se lancer et se déployer. Travaille sur une branche `prenom/SNNN-sujet`, un commit par étape logique, message `SNNN: phrase courte en français`. Avant la PR, fusionne `origin/main` dans ta branche et passe **tout** `.claude/skills/ci-local/SKILL.md` (sections 1 et 2, quelle que soit l'IA ou l'outil). Pousse ta branche, ouvre une PR, **surveille la CI jusqu'au vert**, puis fusion par **commit de fusion, jamais de squash** (l'orchestrateur fusionne après validation ; hors orchestrateur, dès que la CI est verte). Après chaque fusion, surveille le run Toyota sur `main` jusqu'à son résultat. Pas de `reset --hard` ni de push forcé sans demande explicite. Ne touche pas au travail des autres sans prévenir (tableau ci-dessous).
 
 ## 7. Définition de terminé
 
