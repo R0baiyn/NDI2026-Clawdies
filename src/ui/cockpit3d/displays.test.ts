@@ -13,7 +13,7 @@ import type { DisplayContent, DisplayLine } from './contract';
 import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
 
 const NOW = Date.UTC(2026, 11, 4, 6, 0);
-const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null };
+const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null, error: null, offline: null };
 const inputs = (state: SharedState = initialState(), local: Local = LOCAL, now = NOW): Inputs => ({ state, now, mission: MISSION, local });
 
 /** Mission au paquetage complet pour un raid de 2 h : la porte s'ouvre. */
@@ -21,7 +21,7 @@ const PACKED = { ...MISSION, pack: MISSION.pack.map((item) => (item.id === 'foul
 
 const texts = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'text' ? [line.text] : []));
 const buttons = ({ lines }: DisplayContent): string[] => lines.flatMap((line) => (line.kind === 'button' ? [line.control] : []));
-const press = (display: string, control: string, given: Inputs) => DISPLAY_COMMANDS[display][control](given);
+const press = (display: string, control: string, given: Inputs) => DISPLAY_COMMANDS[display]?.[control]?.(given) ?? null;
 
 /** Tâches faites jusqu'à ce que la prochaine soit de cette preuve. */
 function stateWithNext(proof: 'done' | 'value'): SharedState {
@@ -156,5 +156,12 @@ describe('régressions de la relecture', () => {
     const state: SharedState = { ...initialState(), sos: { active: true, at }, lastSignOfLife: at };
     const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
     expect(lines.slice(0, 2)).toEqual([SOS_SENT_TEXT, RETURN_TEXT]);
+  });
+
+  it('constat 2 : une action refusée s’affiche en tête de l’écran pressé, la liaison perdue sur la radio', () => {
+    const local: Local = { ...LOCAL, error: { display: 'porte', message: 'Porte fermée.' }, offline: 'réseau coupé' };
+    expect(texts(DISPLAY_CONTENTS.porte(inputs(initialState(), local)))[0]).toBe('Porte fermée.');
+    expect(texts(DISPLAY_CONTENTS.tache(inputs(initialState(), local)))[0]).not.toBe('Porte fermée.');
+    expect(texts(DISPLAY_CONTENTS.qg(inputs(initialState(), local)))[0]).toBe('Liaison perdue : réseau coupé');
   });
 });

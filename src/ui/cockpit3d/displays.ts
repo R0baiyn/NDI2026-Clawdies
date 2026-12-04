@@ -28,6 +28,13 @@ const DEFAULT_STEP = { step: 1, start: 0 };
 /** Lignes d'alerte de la radio du QG (SOS, proposition de retour, raisons du statut) : l'écran tient quatre lignes de plus. */
 const HQ_ALERTS_SHOWN = 2;
 
+/** Ce qui ne va pas, en tête d'un écran : l'action refusée qui y a été pressée, et la liaison perdue sur la radio. */
+function notices(id: string, { local }: Inputs): string[] {
+  const shown = local.error?.display === id ? [local.error.message] : [];
+  if (id === 'qg' && local.offline) shown.push(`Liaison perdue : ${local.offline}`);
+  return shown;
+}
+
 function verdictScreen(inputs: Inputs): DisplayContent {
   const verdict = verdictOf(inputs);
   return {
@@ -127,13 +134,22 @@ function hqScreen({ state, now, mission }: Inputs): DisplayContent {
   };
 }
 
+/** Met en tête de l'écran `id` ce qui ne va pas. */
+const withNotices =
+  (id: string, build: (inputs: Inputs) => DisplayContent) =>
+  (inputs: Inputs): DisplayContent => {
+    const content = build(inputs);
+    const lines = notices(id, inputs).map((message) => text(message, { tone: 'alert', size: 'small' }));
+    return lines.length > 0 ? { ...content, lines: [...lines, ...content.lines] } : content;
+  };
+
 /** Le contenu de chaque écran, par identifiant (`DisplaySlot.id`). */
 export const DISPLAY_CONTENTS: Readonly<Record<string, (inputs: Inputs) => DisplayContent>> = {
-  center: verdictScreen,
-  tache: taskScreen,
-  carte: mapScreen,
-  porte: gateScreen,
-  qg: hqScreen,
+  center: withNotices('center', verdictScreen),
+  tache: withNotices('tache', taskScreen),
+  carte: withNotices('carte', mapScreen),
+  porte: withNotices('porte', gateScreen),
+  qg: withNotices('qg', hqScreen),
 };
 
 /** Change la valeur en cours de saisie de la prochaine tâche. */
@@ -148,7 +164,7 @@ const step =
   };
 
 /** Les boutons dessinés sur les écrans, par écran puis par commande. */
-export const DISPLAY_COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf>>>> = {
+export const DISPLAY_COMMANDS: Readonly<Partial<Record<string, Readonly<Partial<Record<string, CommandOf>>>>>> = {
   tache: {
     done: ({ state, mission }) => {
       const task = nextTask(state, mission.gauges)?.task;

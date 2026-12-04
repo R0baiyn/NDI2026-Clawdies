@@ -5,6 +5,7 @@
  * le poste à panneaux de S023, qui offre le retour au cockpit.
  * Sans scène (WebGL absent), rien n'est monté (`null`) : le poste à panneaux reste tel quel.
  */
+import type { ActionRequest } from '../../domain/actions';
 import type { OutingPlan } from '../../domain/risk';
 import type { OutingDuration, OutingMode } from '../../domain/state';
 import { intervalTicker, type Ticker } from '../../store/http-store';
@@ -67,7 +68,7 @@ export function mountCockpit3d(
   const cockpit = shell.slots.scenery.parentElement;
   if (shell.layout !== 'cockpit' || !cockpit) return null;
 
-  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null };
+  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null, error: null, offline: null };
   const inputs = (): Inputs => {
     const state = context.store.getState();
     local = settleLocal(state, local);
@@ -116,18 +117,26 @@ export function mountCockpit3d(
         proxies?.showDisplay(id, content);
       }
     };
-    const run = (command: Command | null): void => {
+    /** Envoie l'action ; un refus s'affiche sur l'écran pressé (la radio du QG pour un instrument), un succès l'efface. */
+    const send = async (request: ActionRequest, display: string): Promise<void> => {
+      const result = await context.store.send(request);
+      if (result.ok && local.error?.display !== display) return;
+      local = { ...local, error: result.ok ? null : { display, message: result.error } };
+      refresh();
+    };
+    const run = (command: Command | null, display: string): void => {
       if (command?.view === 'classic') return showClassic();
       if (command?.local) {
         local = command.local;
         showPlan(cockpit, local.plan);
         render();
       }
-      if (command?.send) void context.store.send(command.send);
+      if (command?.send) void send(command.send, display);
     };
     const onPress = (target: string, control: string): void => {
       const current = inputs();
-      run(commandFor(panel.bindings, target, control, current) ?? DISPLAY_COMMANDS[target]?.[control]?.(current) ?? null);
+      const onDisplay = DISPLAY_COMMANDS[target]?.[control];
+      run(onDisplay ? onDisplay(current) : commandFor(panel.bindings, target, control, current), onDisplay ? target : 'qg');
     };
     try {
       stage = createStage({
@@ -160,8 +169,11 @@ export function mountCockpit3d(
     cockpit.dataset.cockpit3d = 'on';
     render();
     refresh = render;
+    // La liaison perdue s'affiche sur la radio du QG jusqu'au prochain état reçu.
     const unsubscribe = context.store.subscribe((event) => {
-      if (event.kind === 'state') render();
+      const offline = event.kind === 'error' ? event.message : null;
+      if (offline !== local.offline) local = { ...local, offline };
+      render();
     });
     const stopTicker = ticker(render, COCKPIT3D_TICK_MS);
     stop = () => {

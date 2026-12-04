@@ -19,11 +19,16 @@ import type { Instrument, InstrumentPose } from './contract';
 import type { SosState } from './instruments/switches';
 import type { CockpitValues } from './panel';
 
-/** Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours de saisie. */
+/**
+ * Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours
+ * de saisie, la dernière action refusée (et l'écran qui la montre), la liaison perdue.
+ */
 export interface Local {
   readonly plan: OutingPlan;
   readonly sosArmed: boolean;
   readonly draft: { readonly taskId: string; readonly value: number } | null;
+  readonly error: { readonly display: string; readonly message: string } | null;
+  readonly offline: string | null;
 }
 
 /** Le capot retombe dès qu'un SOS est parti, par quelque chemin que ce soit : le suivant redemande les deux temps. */

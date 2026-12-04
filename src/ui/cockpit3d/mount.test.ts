@@ -203,6 +203,30 @@ describe('cockpit 3D', () => {
     expect(fake.poses.get('sos')).toEqual(face('ready'));
   });
 
+  it('constat 2 : une action refusée s’affiche et se dit sur l’écran pressé ; la liaison perdue sur la radio', async () => {
+    const fake = fakeStage();
+    const subscribe = vi.spyOn(store, 'subscribe');
+    mount(fake.create);
+    const send = vi.spyOn(store, 'send').mockResolvedValueOnce({ ok: false, error: 'Valeur refusée.' });
+
+    fake.options().onPress('tache', 'submit');
+    await settle();
+    expect(send).toHaveBeenCalledOnce();
+    expect(fake.screens.get('tache')?.lines[0]).toMatchObject({ kind: 'text', text: 'Valeur refusée.', tone: 'alert' });
+    expect(fake.screens.get('porte')?.lines[0]).not.toMatchObject({ text: 'Valeur refusée.' });
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toMatch(/Valeur refusée\./);
+
+    fake.options().onPress('tache', 'submit');
+    await settle();
+    expect(fake.screens.get('tache')?.lines[0]).not.toMatchObject({ text: 'Valeur refusée.' });
+
+    const listener = subscribe.mock.calls.at(-1)?.[0];
+    listener?.({ kind: 'error', message: 'réseau coupé' });
+    expect(fake.screens.get('qg')?.lines[0]).toMatchObject({ text: 'Liaison perdue : réseau coupé' });
+    listener?.({ kind: 'state', state: store.getState() });
+    expect(fake.screens.get('qg')?.lines.some((line) => line.kind === 'text' && line.text.startsWith('Liaison perdue'))).toBe(false);
+  });
+
   it('constat 4 : capot levé, SOS parti puis annulé ailleurs : le bouton ne renvoie pas de SOS sans le capot', async () => {
     const fake = fakeStage();
     mount(fake.create);
