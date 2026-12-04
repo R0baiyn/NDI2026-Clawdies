@@ -69,9 +69,14 @@ function cleanLabel(value: string): string {
   return value.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40);
 }
 
+export const BATTERY_UNREADABLE = 'Batterie non lisible sur ce navigateur : saisissez le % à la main.';
+export const BLUETOOTH_MISSING = 'Bluetooth indisponible sur ce navigateur (iPhone, Firefox) : saisissez la charge puis Ajouter.';
+export const BLUETOOTH_SILENT = 'Charge non lue par Bluetooth : saisissez le % puis Ajouter.';
+export const GEAR_INVALID = 'Indiquez une étiquette et un pourcentage de 0 à 100.';
+
 function batteryCaption(phone: number | null, settled: boolean): string {
   if (phone !== null) return `Téléphone : ${phone} %.`;
-  return settled ? 'non mesurable sur ce navigateur' : 'Mesure en cours.';
+  return settled ? BATTERY_UNREADABLE : 'Mesure en cours.';
 }
 
 function chargeItem(alert: ChargeAlert): HTMLElement {
@@ -292,16 +297,30 @@ export const screen: UiScreen = {
       update();
     };
     const chosenLabel = (): string => (labelSelect.value === '' ? cleanLabel(custom.value) : labelSelect.value);
-    gearPercent.addEventListener('change', () => {
+    const typedPercent = (): number | null => {
       const percent = Number(gearPercent.value);
+      return gearPercent.value !== '' && Number.isInteger(percent) && percent >= 0 && percent <= 100 ? percent : null;
+    };
+    /** Saisie à la main, le chemin qui marche sur tous les navigateurs ; `true` si l'équipement est gardé. */
+    const addTyped = (): boolean => {
       const label = chosenLabel();
-      if (!label || !Number.isInteger(percent) || percent < 0 || percent > 100) return;
+      const percent = typedPercent();
+      if (!label || percent === null) return false;
       gearStatus.textContent = '';
       remember(label, percent);
+      return true;
+    };
+    gearPercent.addEventListener('change', () => void addTyped());
+    const add = h('button', { type: 'button', class: 'button', 'data-testid': 'porte-ajouter' }, 'Ajouter');
+    add.addEventListener('click', () => {
+      if (!addTyped()) gearStatus.textContent = GEAR_INVALID;
     });
     const pair = h('button', { type: 'button', class: 'button', 'data-testid': 'porte-associer' }, 'Associer un équipement');
     const port = bluetoothPort(navigator);
-    if (!port) pair.setAttribute('hidden', '');
+    if (!port) {
+      pair.setAttribute('hidden', '');
+      gearStatus.textContent = BLUETOOTH_MISSING;
+    }
     pair.addEventListener('click', () => {
       const label = chosenLabel();
       if (!port || !label) {
@@ -309,10 +328,9 @@ export const screen: UiScreen = {
         return;
       }
       void pairBattery(port).then((measured) => {
-        const typed = Number(gearPercent.value);
-        const percent = measured ?? (Number.isInteger(typed) && typed >= 0 && typed <= 100 ? typed : null);
+        const percent = measured ?? typedPercent();
         if (percent === null) {
-          gearStatus.textContent = 'Équipement injoignable.';
+          gearStatus.textContent = BLUETOOTH_SILENT;
           return;
         }
         gearStatus.textContent = '';
@@ -339,6 +357,7 @@ export const screen: UiScreen = {
         labelSelect,
         custom,
         gearPercent,
+        add,
         pair,
         gearStatus,
       ),

@@ -7,7 +7,7 @@ import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
 import type { StateStore, StoreListener } from '../../store/store';
 import { isUiScreen } from '../screen';
-import { blockingReason, lastRaidCompass, screen } from './porte';
+import { BATTERY_UNREADABLE, BLUETOOTH_MISSING, BLUETOOTH_SILENT, GEAR_INVALID, blockingReason, lastRaidCompass, screen } from './porte';
 
 const AT_14H = new Date(2026, 11, 3, 14, 5).getTime();
 /** Mission où tout est pris : le départ à pied pour 2 h est vert. */
@@ -213,8 +213,9 @@ describe('écran porte de sortie', () => {
 
     expect(get('porte-score').textContent).toBe(`Sac · ${ready} / ${check.lines.length}`);
     expect(get('porte-segments').getAttribute('aria-label')).toBe(`${ready} sur ${check.lines.length}`);
-    expect(get('porte-batterie').textContent).toBe('non mesurable sur ce navigateur');
+    expect(get('porte-batterie').textContent).toBe(BATTERY_UNREADABLE);
     expect(get('porte-associer').hasAttribute('hidden')).toBe(true);
+    expect(get('porte-equipement').textContent).toBe(BLUETOOTH_MISSING);
     expect(root.querySelector('[data-testid="porte-etiquette-libre"]')?.hasAttribute('hidden')).toBe(true);
   });
 
@@ -248,6 +249,31 @@ describe('écran porte de sortie', () => {
 
     expect(get('porte-charge-gourde')?.textContent).toContain('Gourde à 5 %.');
     expect(JSON.parse(localStorage.getItem(GEAR_STORAGE_KEY) ?? '[]')).toEqual([{ label: 'Gourde', percent: 5 }]);
+  });
+
+  it('sans Bluetooth (iPhone), le bouton Ajouter garde l’équipement saisi', () => {
+    const { get, button } = mount(PACKED);
+    button('porte-ajouter').click();
+    expect(get('porte-equipement').textContent).toBe(GEAR_INVALID);
+
+    get<HTMLInputElement>('porte-equipement-charge').value = '10';
+    button('porte-ajouter').click();
+
+    expect(get('porte-charge-radio')?.textContent).toContain('Radio à 10 %.');
+    expect(get('porte-equipement').textContent).toBe('');
+  });
+
+  it('dit quoi faire quand l’appareil Bluetooth ne donne pas sa charge', async () => {
+    Object.defineProperty(navigator, 'bluetooth', {
+      configurable: true,
+      value: { requestDevice: async () => Promise.reject(new Error('annulé')) },
+    });
+    const { get, button } = mount(PACKED);
+    button('porte-associer').click();
+    await flush();
+    await flush();
+
+    expect(get('porte-equipement').textContent).toBe(BLUETOOTH_SILENT);
   });
 
   it('lit la batterie du navigateur quand elle existe', async () => {
