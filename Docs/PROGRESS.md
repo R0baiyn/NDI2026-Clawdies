@@ -380,3 +380,10 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : `npm run check` vert ; le test SOS échoue si le capot redevient `glass` (essayé) ; un test dessine l'écran du carnet à sa vraie taille et vérifie que chaque bouton y tient.
 - **Constat** : le « clic au centre du SOS capot fermé touche le bouton » noté par S028 était déjà corrigé par S027 (capot opaque, 3754626) ; la note datait d'avant.
 - **Pas fait** : « Pas fait » sous une tâche à valeur (4 boutons empilés ne tiennent pas sur l'écran ; reste au poste classique).
+
+## Heure du Namib et bout en bout — 2026-12-04 02h55
+
+- **Fait** (PR #50) : la coque, la mission, la carte, le casino et le ciel 3D lisent l'heure du Namib (`localTime`, `localHour` du domaine), comme le verdict et le terminal ; plus d'heure du navigateur.
+- **Vérifié** : `vitest run` vert sous `TZ=Europe/Paris`, `UTC` et `America/New_York` ; `SITE_URL=…/~paped/NuitInfo/ npm run e2e` : 13/13 vert contre le site en ligne (encore la version de S003, avant le premier dépôt automatique).
+- **Constat** : après le transfert du dépôt, SonarCloud ne lisait plus les PR (« Something went wrong while trying to get the pullrequest ») ; réparé par Stéban (accès de l'app GitHub SonarQube Cloud au dépôt, liaison du projet).
+- **Plus tard** : relancer `npm run e2e` après le premier dépôt automatique.
