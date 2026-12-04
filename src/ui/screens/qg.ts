@@ -40,6 +40,13 @@ export const SILENCE_ZONES: readonly DialZone[] = [
   { from: SILENCE_AFTER_MS / MINUTE_MS, to: SILENCE_MAX_MIN, tone: 'danger', word: 'silence' },
 ];
 
+/** Position partagée par l'explorateur si elle existe (centièmes de degré), sinon le dernier point de la trace. */
+export function lastKnownPoint(state: SharedState, fallback: GeoPoint): { point: GeoPoint; shared: boolean } {
+  const { lat100, lon100 } = state.position;
+  if (lat100 === null || lon100 === null) return { point: fallback, shared: false };
+  return { point: { lat: lat100 / 100, lon: lon100 / 100 }, shared: true };
+}
+
 /** Un voyant par statut : seul le statut courant est allumé (vert si OK, alerte sinon). */
 export function statusLamps(status: HqStatus): HTMLElement[] {
   return STATUSES.map((id, index) => lamp(STATUS_LABELS[id], statusLampStates(status)[index]));
@@ -74,8 +81,11 @@ export const screen: UiScreen = {
 
     const render = (state: SharedState): void => {
       const report = hqReport(state, now());
-      const lastPoint = mission.gpsTrace.at(-1) ?? mission.camp.position;
+      const last = lastKnownPoint(state, mission.gpsTrace.at(-1) ?? mission.camp.position);
       view.replaceChildren(
+        state.sos.active
+          ? h('p', { class: 'card card--alert qg__sos', role: 'alert', 'data-testid': 'hq-sos' }, `SOS reçu à ${formatTime(state.sos.at)}`)
+          : '',
         h(
           'p',
           { class: 'figure figure--xl qg__minutes', 'data-testid': 'hq-minutes' },
@@ -105,7 +115,7 @@ export const screen: UiScreen = {
         h(
           'dl',
           { class: 'facts' },
-          row('Dernier point GPS', formatPoint(lastPoint), 'hq-gps'),
+          row(last.shared ? 'Position partagée' : 'Dernier point GPS', formatPoint(last.point), 'hq-gps'),
           row('Dernier signe de vie', formatTime(state.lastSignOfLife), 'hq-life'),
         ),
         state.hqMessage
