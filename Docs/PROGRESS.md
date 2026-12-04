@@ -366,9 +366,24 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Pas fait** : « Pas fait » d'une tâche n'est pas sur l'écran (au poste classique) ; les 7 contrôles du verdict et le paquetage complet restent au poste classique.
 - **Plus tard** : dans la scène, un clic au centre du SOS capot fermé touche le bouton (attendu : le capot) — à voir avec S026 / S027 ; 🧑 révisions de rendu de Dimitri.
 
+## Déploiement automatique — 2026-12-04 01h40
+
+- **Fait** : `.github/workflows/deploy.yml` (push sur `main` + lancement manuel : `npm ci --ignore-scripts`, clé SSH du secret `DEPLOY_SSH_KEY`, clé du serveur épinglée, `npm run deploy`, `curl` de la racine), actions épinglées par SHA comme `ci.yml`. Mise en place de la clé dans `Docs/DEPLOIEMENT.md`, D-034, lignes d'AGENTS.md.
+- **Vérifié** : clé ed25519 du serveur relevée par `ssh-keyscan` et identique au `known_hosts` d'un poste qui dépose déjà ; `scoring.py` du dépôt Haingue filtre les runs par nom (« TPS Challenge … ») ; `npm run check` vert.
+- **Mis en place** : clé ed25519 dédiée créée, partie privée dans le secret `DEPLOY_SSH_KEY` puis effacée du poste, partie publique ajoutée au compte `paped` avec `restrict` (sortie `cle-ajoutee`). Le dépôt est revenu chez `StebanSchrader` après un transfert qui coupait le lien SonarCloud des PR ; le secret a suivi.
+- **Pas fait** : premier dépôt automatique jamais lancé (au premier push sur `main`) ; port 6666 peut-être injoignable depuis les runners GitHub, à constater.
+- **Plus tard** : lancer `npm run e2e` après le dépôt si le premier run passe.
+
 ## Restes du cockpit 3D — 2026-12-04 02h30
 
 - **Fait** : « Pas fait » sur l'écran du carnet de tâches (`displays.ts`, `Local.skipped`), même logique que le poste classique ; test de régression du clic au centre du SOS capot fermé dans la vraie scène (`stage.test.ts`, vraie pièce de `panel.ts`).
 - **Vérifié** : `npm run check` vert ; le test SOS échoue si le capot redevient `glass` (essayé) ; un test dessine l'écran du carnet à sa vraie taille et vérifie que chaque bouton y tient.
 - **Constat** : le « clic au centre du SOS capot fermé touche le bouton » noté par S028 était déjà corrigé par S027 (capot opaque, 3754626) ; la note datait d'avant.
 - **Pas fait** : « Pas fait » sous une tâche à valeur (4 boutons empilés ne tiennent pas sur l'écran ; reste au poste classique).
+
+## Heure du Namib et bout en bout — 2026-12-04 02h55
+
+- **Fait** (PR #50) : la coque, la mission, la carte, le casino et le ciel 3D lisent l'heure du Namib (`localTime`, `localHour` du domaine), comme le verdict et le terminal ; plus d'heure du navigateur.
+- **Vérifié** : `vitest run` vert sous `TZ=Europe/Paris`, `UTC` et `America/New_York` ; `SITE_URL=…/~paped/NuitInfo/ npm run e2e` : 13/13 vert contre le site en ligne (encore la version de S003, avant le premier dépôt automatique).
+- **Constat** : après le transfert du dépôt, SonarCloud ne lisait plus les PR (« Something went wrong while trying to get the pullrequest ») ; réparé par Stéban (accès de l'app GitHub SonarQube Cloud au dépôt, liaison du projet).
+- **Plus tard** : relancer `npm run e2e` après le premier dépôt automatique.
