@@ -23,12 +23,14 @@
   min-width: var(--target-min);
   padding: var(--space-2) var(--space-4);
   font: inherit;
-  font-size: var(--text-md);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--color-on-accent);
   background: var(--color-accent);
-  border: 2px solid var(--color-accent);
-  border-radius: 0.25rem;
+  border: var(--border) solid var(--color-accent);
+  border-radius: 0;
   cursor: pointer;
 }
 
