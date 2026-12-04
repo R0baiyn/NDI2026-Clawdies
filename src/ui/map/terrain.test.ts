@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   boundsOf,
+  cameraAround,
   cameraPose,
   createDunes,
-  gridTriangles,
-  gridVertices,
   heightGrid,
   pathVertices,
   seededRng,
@@ -12,6 +11,9 @@ import {
   toScene,
   toView,
   VERTICAL_EXAGGERATION,
+  VOXEL_STEP,
+  voxelColumns,
+  voxelSize,
 } from './terrain';
 
 const SAMPLES = [
@@ -80,13 +82,6 @@ describe('heightGrid', () => {
   });
 });
 
-describe('gridTriangles', () => {
-  it('pose deux triangles par case', () => {
-    expect(gridTriangles(2, 2)).toEqual([0, 2, 1, 1, 2, 3]);
-    expect(gridTriangles(4, 3)).toHaveLength(3 * 2 * 6);
-  });
-});
-
 describe('toScene', () => {
   it('place le plancher à zéro et exagère la hauteur', () => {
     expect(toScene({ x: 1, z: 2 }, 850, 600)).toEqual([1, 0.25 * VERTICAL_EXAGGERATION, 2]);
@@ -110,10 +105,23 @@ describe('toView', () => {
 });
 
 describe('sommets 3D', () => {
-  it('aplatit la grille en x, y, z', () => {
+  it('dresse une colonne de voxels par point, en paliers, jamais vide', () => {
     const grid = heightGrid(({ x }) => 600 + x * 250, { minX: 0, maxX: 1, minZ: 0, maxZ: 1 }, 2, 2);
+    const columns = voxelColumns(grid);
+    const heights = [columns[1], columns[4], columns[7], columns[10]] as number[];
 
-    expect(gridVertices(grid)).toEqual([0, 0, 0, 1, VERTICAL_EXAGGERATION / 4, 0, 0, 0, 1, 1, VERTICAL_EXAGGERATION / 4, 1]);
+    expect(columns).toHaveLength(4 * 3);
+    expect(heights[0]).toBeCloseTo(VOXEL_STEP);
+    expect(heights[1]).toBeCloseTo(VOXEL_STEP * (Math.round(VERTICAL_EXAGGERATION / 4 / VOXEL_STEP) + 1));
+    for (const height of heights) expect(Math.abs(height / VOXEL_STEP - Math.round(height / VOXEL_STEP))).toBeLessThan(1e-9);
+  });
+
+  it('donne aux voxels le pas le plus fin de la grille', () => {
+    expect(voxelSize({ minX: 0, maxX: 4, minZ: 0, maxZ: 1 }, 5, 3)).toBe(0.5);
+  });
+
+  it('cadre la caméra au sud d’un point pour suivre la position', () => {
+    expect(cameraAround(1, 2, 4)).toEqual({ position: [1, 2.4, 5], target: [1, 0, 2] });
   });
 
   it('pose le chemin juste au-dessus du relief', () => {

@@ -111,19 +111,6 @@ export function heightGrid(elevation: Elevation, bounds: Bounds, columns: number
   };
 }
 
-/** Indices des triangles d'une grille (deux par case), pour la géométrie 3D. */
-export function gridTriangles(columns: number, rows: number): number[] {
-  const indices: number[] = [];
-  for (let row = 0; row < rows - 1; row++) {
-    for (let column = 0; column < columns - 1; column++) {
-      const topLeft = row * columns + column;
-      const bottomLeft = topLeft + columns;
-      indices.push(topLeft, bottomLeft, topLeft + 1, topLeft + 1, bottomLeft, bottomLeft + 1);
-    }
-  }
-  return indices;
-}
-
 /** Exagération verticale de la 3D : les dunes restent lisibles à l'échelle du raid. */
 export const VERTICAL_EXAGGERATION = 4;
 
@@ -140,9 +127,23 @@ export function toView(point: LocalPoint, bounds: Bounds, width: number, height:
   return [offsetX + (point.x - bounds.minX) * scale, offsetY + (point.z - bounds.minZ) * scale];
 }
 
-/** Sommets 3D (x, y, z à plat) de la grille de relief, prêts pour une géométrie. */
-export function gridVertices(grid: HeightGrid): number[] {
-  return grid.points.flatMap((point, index) => toScene(point, grid.altitudes[index] as number, grid.minAltitude));
+/** Hauteur d'une marche de voxel, en unités de scène : le relief se lit en paliers. */
+export const VOXEL_STEP = 0.04;
+
+/**
+ * Colonnes de voxels (D-035) : une par point de la grille, sa hauteur arrondie au palier
+ * (au moins une marche, pour que le sol reste plein). À plat : x, hauteur, z.
+ */
+export function voxelColumns(grid: HeightGrid): number[] {
+  return grid.points.flatMap((point, index) => {
+    const [x, y, z] = toScene(point, grid.altitudes[index] as number, grid.minAltitude);
+    return [x, Math.max(1, Math.round(y / VOXEL_STEP) + 1) * VOXEL_STEP, z];
+  });
+}
+
+/** Côté d'un voxel : l'écart entre deux points de la grille (le plus petit des deux axes). */
+export function voxelSize(bounds: Bounds, columns: number, rows: number): number {
+  return Math.min((bounds.maxX - bounds.minX) / (columns - 1), (bounds.maxZ - bounds.minZ) / (rows - 1));
 }
 
 /** Hauteur de la trace au-dessus du sable, en unités de scène : visible sans flotter. */
@@ -161,10 +162,14 @@ export interface CameraPose {
   readonly target: [number, number, number];
 }
 
+/** Caméra au sud d'un point, à `span` km de recul : sert à suivre la position en mode simulation. */
+export function cameraAround(x: number, z: number, span: number): CameraPose {
+  return { position: [x, span * 0.6, z + span * 0.75], target: [x, 0, z] };
+}
+
 /** Caméra au sud du terrain, en surplomb : soleil et ombres lisibles, nord au fond. */
 export function cameraPose(bounds: Bounds): CameraPose {
   const centerX = (bounds.minX + bounds.maxX) / 2;
   const centerZ = (bounds.minZ + bounds.maxZ) / 2;
-  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-  return { position: [centerX, span * 0.6, centerZ + span * 0.75], target: [centerX, 0, centerZ] };
+  return cameraAround(centerX, centerZ, Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ));
 }

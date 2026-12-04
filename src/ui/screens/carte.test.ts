@@ -5,9 +5,10 @@ import type { TrackState } from '../../domain/track';
 import { createMemoryStore } from '../../store/memory-store';
 import type { MapView } from '../map/scene';
 import { isUiScreen } from '../screen';
-import { canShow3D, formatDuration, screen, trackFigures } from './carte';
+import type { Fix, GeoWatch } from '../geo';
+import { canShow3D, carteScreen, clampTo, formatDuration, formatFix, screen, trackFigures } from './carte';
 
-const view: MapView = { setPosition: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+const view: MapView = { setPosition: vi.fn(), setCamera: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
 const createMapView = vi.fn((): MapView => view);
 vi.mock('../map/scene', () => ({ createMapView }));
 
@@ -15,9 +16,9 @@ const NBSP = String.fromCodePoint(0xa0);
 /** Instants en heure du Namib (UTC+2), celle du verdict et du terminal. */
 const AT_14H = Date.UTC(2026, 11, 3, 12, 5);
 
-function mount(mission: Mission = MISSION): { root: HTMLElement; cleanup: () => void } {
+function mount(mission: Mission = MISSION, carte = screen): { root: HTMLElement; cleanup: () => void } {
   const root = document.createElement('div');
-  const cleanup = screen.mount(root, {
+  const cleanup = carte.mount(root, {
     store: createMemoryStore({ now: () => AT_14H }),
     mission,
     rng: () => 0.5,
@@ -174,12 +175,13 @@ describe('vue 3D', () => {
 
     expect(root.querySelector('.carte__map')?.textContent).toContain('Chargement');
     await vi.waitFor(() => expect(root.querySelector('[data-testid="carte-3d"]')).not.toBeNull());
-    const [, data] = createMapView.mock.calls[0] as unknown as [HTMLCanvasElement, { terrain: number[]; path: number[] }];
-    expect(data.terrain).toHaveLength(72 * 48 * 3);
+    const [, data] = createMapView.mock.calls[0] as unknown as [HTMLCanvasElement, { voxels: number[]; voxelSize: number; path: number[] }];
+    expect(data.voxels).toHaveLength(60 * 40 * 3);
+    expect(data.voxelSize).toBeGreaterThan(0);
     expect(data.path).toHaveLength(MISSION.gpsTrace.length * 3);
     expect(view.resize).toHaveBeenCalledWith(360, 240);
     expect(view.setPosition).toHaveBeenCalled();
-    expect(root.querySelector('figcaption')?.textContent).toContain('relief exagéré ×4');
+    expect(root.querySelector('figcaption')?.textContent).toContain('relief en voxels exagéré ×4');
 
     globalThis.dispatchEvent(new Event('resize'));
     expect(view.resize).toHaveBeenCalledTimes(2);
@@ -258,5 +260,109 @@ describe('formats', () => {
       `Montée 121${NBSP}m`,
       `Descente 80${NBSP}m`,
     ]);
+  });
+});
+
+/** GPS simulé : le test envoie les relevés ou l'erreur quand il veut. */
+function fakeGps() {
+  let send: ((fix: Fix) => void) | undefined;
+  let fail: ((message: string) => void) | undefined;
+  const stop = vi.fn();
+  const watch: GeoWatch = (onFix, onError) => {
+    send = onFix;
+    fail = onError;
+    return stop;
+  };
+  return { watch, stop, send: (fix: Fix) => send?.(fix), fail: (message: string) => fail?.(message) };
+}
+
+const MONTPELLIER: Fix = { lat: 43.61, lon: 3.87, accuracy: 12, heading: null };
+/** 500 m plus au nord : la position doit monter sur la carte. */
+const NORTH: Fix = { ...MONTPELLIER, lat: 43.6145, heading: 0 };
+const query = (root: HTMLElement, id: string): HTMLElement | null => root.querySelector(`[data-testid="${id}"]`);
+
+describe('position réelle', () => {
+  it('affiche les coordonnées et la précision, puis permet la simulation', () => {
+    const gps = fakeGps();
+    const { root, cleanup } = mount(MISSION, carteScreen(gps.watch));
+    const toggle = query(root, 'carte-simulation');
+
+    expect(query(root, 'carte-position')?.textContent).toBe('Recherche du GPS…');
+    expect(toggle?.hasAttribute('disabled')).toBe(true);
+    gps.send(NORTH);
+
+    expect(query(root, 'carte-position')?.textContent).toBe(formatFix(NORTH));
+    expect(query(root, 'carte-position')?.dataset.state).toBe('fix');
+    expect(query(root, 'carte-accuracy')?.textContent).toBe(`Précision ±${NBSP}12${NBSP}m · cap 0°`);
+    expect(toggle?.hasAttribute('disabled')).toBe(false);
+    cleanup();
+    expect(gps.stop).toHaveBeenCalledOnce();
+  });
+
+  it('dit pourquoi la position manque', () => {
+    const gps = fakeGps();
+    const { root } = mount(MISSION, carteScreen(gps.watch));
+
+    gps.fail('Position refusée.');
+
+    expect(query(root, 'carte-position')?.textContent).toBe('Position refusée.');
+    expect(query(root, 'carte-position')?.dataset.state).toBe('message');
+    expect(query(root, 'carte-simulation')?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('en simulation, part du camp et suit chaque mètre marché ; sans simulation, le rejeu reprend', () => {
+    const gps = fakeGps();
+    const { root } = mount(MISSION, carteScreen(gps.watch));
+    const marker = root.querySelector('.carte__marker');
+    const at = (): (string | null | undefined)[] => [marker?.getAttribute('cx'), marker?.getAttribute('cy')];
+    const replay = at();
+    const camp = [root.querySelector('.carte__camp')].map((rect) => [
+      String(Number(rect?.getAttribute('x')) + 5),
+      String(Number(rect?.getAttribute('y')) + 5),
+    ])[0];
+    gps.send(MONTPELLIER);
+    const toggle = query(root, 'carte-simulation');
+
+    toggle?.click();
+    expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(at().map(Number)).toEqual(camp?.map(Number));
+
+    gps.send(NORTH);
+    expect(Number(at()[1])).toBeLessThan(Number(camp?.[1]));
+
+    toggle?.click();
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    expect(at()).toEqual(replay);
+  });
+
+  it('en 3D, la caméra suit la position puis revient à la vue d’ensemble', async () => {
+    withWebGL();
+    reducedMotion(false);
+    const gps = fakeGps();
+    const { root } = mount(MISSION, carteScreen(gps.watch));
+    await vi.waitFor(() => expect(root.querySelector('[data-testid="carte-3d"]')).not.toBeNull());
+    gps.send(MONTPELLIER);
+
+    query(root, 'carte-simulation')?.click();
+    expect(view.setCamera).toHaveBeenCalledTimes(1);
+    query(root, 'carte-simulation')?.click();
+
+    expect(view.setCamera).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('outils de position', () => {
+  it.each([
+    [{ lat: 43.61, lon: 3.87 }, `43,61000°${NBSP}N · 3,87000°${NBSP}E`],
+    [{ lat: -24.73, lon: -15.29 }, `24,73000°${NBSP}S · 15,29000°${NBSP}O`],
+  ])('écrit %o au mètre près', (point, text) => {
+    expect(formatFix({ ...point, accuracy: 5, heading: null })).toBe(text);
+  });
+
+  it('garde un point dans le cadre de la carte', () => {
+    const bounds = { minX: -1, maxX: 1, minZ: -2, maxZ: 2 };
+
+    expect(clampTo(bounds, { x: 5, z: -9 })).toEqual({ x: 1, z: -2 });
+    expect(clampTo(bounds, { x: 0.5, z: 0.5 })).toEqual({ x: 0.5, z: 0.5 });
   });
 });

@@ -66,6 +66,7 @@
   --color-hero-text: var(--cream-100);
   --color-hero-muted: var(--cream-300);
   --color-hero-accent: var(--ember-400);
+  --color-terrain: #c8a46e; /* sable des voxels de la carte, jamais du texte */
 }
 
 /* Sombre (nuit) : encre, texte crème, carte héros crème */
@@ -88,6 +89,7 @@
   --color-hero-text: var(--ink-950);
   --color-hero-muted: var(--ink-700);
   --color-hero-accent: var(--ember-700);
+  --color-terrain: #8a7354;
 }
 
 /* Fatigue : sombre, contraste maximal, tout plus gros, détails masqués (voir [data-detail]) */
@@ -111,6 +113,7 @@
   --color-hero-text: #000;
   --color-hero-muted: var(--ink-700);
   --color-hero-accent: var(--ember-700);
+  --color-terrain: #8a7354;
 }
 
 /* En mode fatigue, un écran marque ses éléments secondaires avec `data-detail` : ils disparaissent. */

@@ -45,6 +45,8 @@ declare module 'three' {
 
   export class Matrix4 {
     readonly elements: number[];
+    makeScale(x: number, y: number, z: number): this;
+    setPosition(x: number, y: number, z: number): this;
   }
 
   export class Vector2 {
@@ -215,6 +217,15 @@ declare module 'three' {
 
   export class PointsMaterial extends Material {
     constructor(parameters: MaterialParameters);
+  }
+
+  export class InstancedMesh extends Object3D {
+    constructor(geometry: BufferGeometry, material: Material, count: number);
+    readonly geometry: BufferGeometry;
+    readonly count: number;
+    readonly instanceMatrix: BufferAttribute & { needsUpdate: boolean };
+    setMatrixAt(index: number, matrix: Matrix4): void;
+    getMatrixAt(index: number, matrix: Matrix4): void;
   }
 
   export class Mesh extends Object3D {
