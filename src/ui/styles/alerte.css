@@ -105,16 +105,21 @@
 .sos__button {
   min-width: var(--target-min);
   padding: 0 var(--space-4);
-  border-radius: calc(var(--target-min) * 0.75);
+  border-radius: 0;
 }
 
 .sos__secondary {
   min-height: var(--target-min);
   padding: 0 var(--space-3);
-  border: var(--rule-strong);
+  border: var(--border) solid var(--color-text);
+  border-radius: 0;
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   cursor: pointer;
 }
 
