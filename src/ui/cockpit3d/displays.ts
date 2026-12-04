@@ -1,0 +1,168 @@
+/**
+ * Le contenu des écrans du tableau de bord (D-032, D-033), sans DOM ni three : de l'état
+ * partagé et de l'heure vers ce que chaque écran montre, et d'un bouton d'écran pressé vers
+ * l'action du store. Textes courts ; rien de ce qu'un instrument 3D montre déjà (risque,
+ * verdict, jauges, statut du QG, silence, voyant de la porte, durée et moyen du raid).
+ */
+import { checkGate } from '../../domain/gate';
+import { localHour, nextTask, overdueTasks } from '../../domain/tasks';
+import { hqReport } from '../../domain/vigilance';
+import { toLocal } from '../../domain/track';
+import { formatPoint, formatTime } from '../screens/qg';
+import { VALUE_STEPS } from '../screens/tache';
+import { windowText } from '../screens/verdict';
+import { type CommandOf, type Inputs, planOf, verdictOf } from './bindings';
+import type { DisplayContent, DisplayLine, DisplayTone } from './contract';
+
+const text = (value: string, options: Omit<Extract<DisplayLine, { kind: 'text' }>, 'kind' | 'text'> = {}): DisplayLine => ({
+  kind: 'text',
+  text: value,
+  ...options,
+});
+const button = (control: string, label: string, tone?: DisplayTone): DisplayLine =>
+  tone ? { kind: 'button', control, label, tone } : { kind: 'button', control, label };
+const RULE: DisplayLine = { kind: 'rule' };
+
+const DEFAULT_STEP = { step: 1, start: 0 };
+/** Raisons du statut QG montrées sur la radio : l'écran tient quatre lignes de plus. */
+const HQ_REASONS_SHOWN = 2;
+
+function verdictScreen(inputs: Inputs): DisplayContent {
+  const verdict = verdictOf(inputs);
+  return {
+    title: 'Verdict',
+    lines: [...verdict.reasons.map((reason) => text(reason)), RULE, text(windowText(verdict, localHour(inputs.now)), { tone: 'dim' })],
+  };
+}
+
+/** La valeur en cours de saisie pour cette tâche, ou sa valeur de départ. */
+function draftOf({ state, local }: Inputs, taskId: string, unit: string): number {
+  if (local.draft?.taskId === taskId) return local.draft.value;
+  return state.taskValues[taskId] ?? (VALUE_STEPS[unit] ?? DEFAULT_STEP).start;
+}
+
+function taskScreen(inputs: Inputs): DisplayContent {
+  const next = nextTask(inputs.state, inputs.mission.gauges);
+  const overdue = overdueTasks(inputs.state, inputs.now);
+  // Le nombre seulement : la liste ne tiendrait pas sous la tâche ; le terminal et le poste classique la donnent.
+  const late = overdue.length > 0 ? [text(`En retard : ${overdue.length} tâche${overdue.length > 1 ? 's' : ''}.`, { tone: 'warn', size: 'small' })] : [];
+  if (!next) return { title: 'Tâches', lines: [text('Toutes les tâches du jour sont faites.', { tone: 'ok' }), ...late] };
+  const { task, reason } = next;
+  const unit = task.unit ?? '';
+  const proof: DisplayLine[] =
+    task.proof === 'value'
+      ? [
+          text(`${draftOf(inputs, task.id, unit)} ${unit}`.trim(), { size: 'title', align: 'center' }),
+          button('submit', 'Valider', 'ok'),
+          button('minus', '−'),
+          button('plus', '+'),
+        ]
+      : [button('done', 'Fait', 'ok')];
+  return {
+    title: task.title,
+    lines: [
+      ...(reason === 'gauge' ? [text('Jauge basse : priorité', { tone: 'warn', size: 'small' })] : []),
+      text(task.gesture, { size: 'small' }),
+      ...proof,
+      ...late,
+    ],
+  };
+}
+
+/** La trace GPS du dernier raid, ramenée dans un carré de 0 à 1 (nord en haut), camp marqué. */
+function mapScreen({ mission }: Inputs): DisplayContent {
+  const origin = mission.camp.position;
+  const points = [origin, ...mission.gpsTrace].map((point) => toLocal(origin, point));
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ z }) => -z);
+  const [minX, minY] = [Math.min(...xs), Math.min(...ys)];
+  const span = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY) || 1;
+  const fit = (x: number, y: number): [number, number] => [(x - minX) / span, (y - minY) / span];
+  const path = points.slice(1).map((_, index) => fit(xs[index + 1], ys[index + 1]));
+  const [campX, campY] = fit(xs[0], ys[0]);
+  return {
+    title: 'Carte du raid',
+    lines: [
+      { kind: 'plot', height: 0.75, path, marks: [{ x: campX, y: campY, label: mission.camp.name, tone: 'ok' }] },
+      text(`${mission.gpsTrace.length} points GPS`, { size: 'small', tone: 'dim' }),
+    ],
+  };
+}
+
+function gateScreen(inputs: Inputs): DisplayContent {
+  const { outing } = inputs.state;
+  if (outing.active) {
+    return { title: 'Porte de sortie', lines: [text('Sortie en cours.', { tone: 'warn' }), button('back', 'Je suis rentré', 'ok')] };
+  }
+  const check = checkGate(inputs.mission, planOf(inputs));
+  // Seulement ce qui manque : l'écran est petit, la liste complète reste au poste classique.
+  const missing = check.lines.filter((line) => !line.ok).map((line) => text(`✕ ${line.label} : manquant`, { tone: 'alert' }));
+  const reason = check.lines.find((line) => !line.ok)?.reason;
+  return {
+    title: 'Porte de sortie',
+    lines: reason
+      ? [...missing, text(reason, { tone: 'alert', size: 'small' })]
+      : [text('✓ Paquetage complet.', { tone: 'ok' }), button('go', 'Je sors', 'ok')],
+  };
+}
+
+function hqScreen({ state, now, mission }: Inputs): DisplayContent {
+  const report = hqReport(state, now);
+  const lastPoint = mission.gpsTrace.at(-1) ?? mission.camp.position;
+  return {
+    title: `Liaison ${mission.hq}`,
+    lines: [
+      ...report.reasons.slice(0, HQ_REASONS_SHOWN).map((reason) => text(reason, { tone: 'warn', size: 'small' })),
+      text(`Dernier signe de vie : ${formatTime(state.lastSignOfLife)}`),
+      text(`Position : ${formatPoint(lastPoint)}`, { size: 'small' }),
+      RULE,
+      text(state.hqMessage ? `Message : ${state.hqMessage}` : 'Aucun message du QG.', { tone: state.hqMessage ? 'normal' : 'dim' }),
+    ],
+  };
+}
+
+/** Le contenu de chaque écran, par identifiant (`DisplaySlot.id`). */
+export const DISPLAY_CONTENTS: Readonly<Record<string, (inputs: Inputs) => DisplayContent>> = {
+  center: verdictScreen,
+  tache: taskScreen,
+  carte: mapScreen,
+  porte: gateScreen,
+  qg: hqScreen,
+};
+
+/** Change la valeur en cours de saisie de la prochaine tâche. */
+const step =
+  (direction: 1 | -1): CommandOf =>
+  (inputs) => {
+    const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
+    if (task?.proof !== 'value') return null;
+    const unit = task.unit ?? '';
+    const value = Math.max(0, draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step);
+    return { local: { ...inputs.local, draft: { taskId: task.id, value } } };
+  };
+
+/** Les boutons dessinés sur les écrans, par écran puis par commande. */
+export const DISPLAY_COMMANDS: Readonly<Record<string, Readonly<Record<string, CommandOf>>>> = {
+  tache: {
+    done: ({ state, mission }) => {
+      const task = nextTask(state, mission.gauges)?.task;
+      return task?.proof === 'done' ? { send: { method: 'POST', path: `/taches/${task.id}/fait`, body: {} } } : null;
+    },
+    minus: step(-1),
+    plus: step(1),
+    submit: (inputs) => {
+      const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
+      if (task?.proof !== 'value') return null;
+      const valeur = draftOf(inputs, task.id, task.unit ?? '');
+      return { local: { ...inputs.local, draft: null }, send: { method: 'POST', path: `/taches/${task.id}/valeur`, body: { valeur } } };
+    },
+  },
+  porte: {
+    go: (inputs) => {
+      const plan = planOf(inputs);
+      if (inputs.state.outing.active || checkGate(inputs.mission, plan).blocked) return null;
+      return { send: { method: 'POST', path: '/sortie/depart', body: { duree: plan.duration, mode: plan.mode } } };
+    },
+    back: ({ state }) => (state.outing.active ? { send: { method: 'POST', path: '/sortie/retour', body: {} } } : null),
+  },
+};
