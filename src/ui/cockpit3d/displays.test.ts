@@ -8,6 +8,7 @@ import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
 import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
+import { TASK_VALUE_MAX } from '../../domain/actions';
 import type { Inputs, Local } from './bindings';
 import type { DisplayContent, DisplayLine } from './contract';
 import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
@@ -163,6 +164,13 @@ describe('régressions de la relecture', () => {
     expect(texts(DISPLAY_CONTENTS.porte(inputs(initialState(), local)))[0]).toBe('Porte fermée.');
     expect(texts(DISPLAY_CONTENTS.tache(inputs(initialState(), local)))[0]).not.toBe('Porte fermée.');
     expect(texts(DISPLAY_CONTENTS.qg(inputs(initialState(), local)))[0]).toBe('Liaison perdue : réseau coupé');
+  });
+
+  it('constat 5 : « + » s’arrête à la borne du poste classique (TASK_VALUE_MAX)', () => {
+    const state = stateWithNext('value');
+    const taskId = nextTask(state, MISSION.gauges)?.task.id ?? '';
+    const plus = press('tache', 'plus', inputs(state, { ...LOCAL, draft: { taskId, value: TASK_VALUE_MAX } }));
+    expect(plus?.local?.draft?.value).toBe(TASK_VALUE_MAX);
   });
 
   it('constat 3 : la clé d’annonce de la radio ne bouge pas avec les minutes, mais bouge avec le statut', () => {

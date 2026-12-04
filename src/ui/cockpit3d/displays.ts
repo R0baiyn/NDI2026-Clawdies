@@ -4,6 +4,7 @@
  * l'action du store. Textes courts ; rien de ce qu'un instrument 3D montre déjà (risque,
  * verdict, jauges, statut du QG, silence, voyant de la porte, durée et moyen du raid).
  */
+import { TASK_VALUE_MAX } from '../../domain/actions';
 import { checkGate } from '../../domain/gate';
 import { localHour, nextTask, overdueTasks } from '../../domain/tasks';
 import { hqReport, needsReturnProposal } from '../../domain/vigilance';
@@ -177,7 +178,8 @@ const step =
     const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
     if (task?.proof !== 'value') return null;
     const unit = task.unit ?? '';
-    const value = Math.max(0, draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step);
+    const stepped = draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step;
+    const value = Math.min(TASK_VALUE_MAX, Math.max(0, stepped));
     return { local: { ...inputs.local, draft: { taskId: task.id, value } } };
   };
 
