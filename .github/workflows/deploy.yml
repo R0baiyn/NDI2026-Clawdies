@@ -42,5 +42,11 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           echo '[162.38.222.93]:6666 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJTFi1Casf7ugH94dC1S+ZwzF2qczqgn4TQfs3vN9n6l' > ~/.ssh/known_hosts
       - run: npm run deploy
+      # Le serveur de l'IUT envoie un mauvais certificat intermédiaire (GEANT OV RSA CA 4) ;
+      # les navigateurs vont chercher le bon, pas curl. On ajoute le bon (GEANT TLS RSA 1, certificat
+      # public de l'adresse « CA Issuers » du site, valable jusqu'en 2039) aux racines du système :
+      # il reste vérifié, car il doit être signé par l'une d'elles.
       - name: Vérifier le site en ligne
-        run: curl -sSf --max-time 10 -o /dev/null "$SITE_URL"
+        run: |
+          cat /etc/ssl/certs/ca-certificates.crt .github/certs/geant-tls-rsa-1.pem > "$RUNNER_TEMP/ca.pem"
+          curl -sSf --max-time 10 --cacert "$RUNNER_TEMP/ca.pem" -o /dev/null "$SITE_URL"
