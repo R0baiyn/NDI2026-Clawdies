@@ -33,6 +33,9 @@ export interface ActionSpec {
 export const HQ_MESSAGE_MAX_LENGTH = 60;
 export const TASK_VALUE_MAX = 9999;
 export const SCORE_MAX = 100;
+/** Bornes de la position partagée, en centièmes de degré. */
+export const LAT100_MAX = 9000;
+export const LON100_MAX = 18000;
 
 const NOW = { now: true } as const;
 const score = { field: 'score', min: 0, max: SCORE_MAX } as const;
@@ -99,6 +102,22 @@ export const ACTIONS: Readonly<Record<string, ActionSpec>> = {
     path: '/sos/annuler',
     params: {},
     set: { 'sos.active': { const: false } },
+  },
+  positionShare: {
+    method: 'POST',
+    path: '/qg/position',
+    params: {},
+    set: {
+      'position.lat100': { field: 'lat', min: -LAT100_MAX, max: LAT100_MAX },
+      'position.lon100': { field: 'lon', min: -LON100_MAX, max: LON100_MAX },
+      'position.at': NOW,
+    },
+  },
+  positionStop: {
+    method: 'POST',
+    path: '/qg/position/retirer',
+    params: {},
+    set: { 'position.lat100': { const: null }, 'position.lon100': { const: null }, 'position.at': { const: null } },
   },
   reflexesScore: {
     method: 'POST',

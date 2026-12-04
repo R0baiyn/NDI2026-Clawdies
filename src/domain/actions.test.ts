@@ -132,3 +132,27 @@ describe('textes reçus', () => {
     expect(applied(post('/qg/message', { texte: '🌵'.repeat(60) })).hqMessage).toHaveLength(120);
   });
 });
+
+describe('position partagée avec le QG', () => {
+  it('garde la position en centièmes de degré, avec l’heure', () => {
+    const state = applied(post('/qg/position', { lat: '4361', lon: '387' }));
+
+    expect(state.position).toEqual({ lat100: 4361, lon100: 387, at: NOW });
+    expect(isSharedState(state)).toBe(true);
+  });
+
+  it.each([
+    ['latitude hors du globe', { lat: 9001, lon: 0 }],
+    ['longitude hors du globe', { lat: 0, lon: -18001 }],
+    ['position trop précise', { lat: '43.6123', lon: 3 }],
+    ['champ manquant', { lat: 1 }],
+  ])('refuse une %s', (_label, body) => {
+    expect(applyAction(initialState(), post('/qg/position', body), NOW).ok).toBe(false);
+  });
+
+  it('s’efface quand l’explorateur arrête le partage', () => {
+    const shared = applied(post('/qg/position', { lat: -2473, lon: 1529 }));
+
+    expect(applied(post('/qg/position/retirer'), shared).position).toEqual({ lat100: null, lon100: null, at: null });
+  });
+});
