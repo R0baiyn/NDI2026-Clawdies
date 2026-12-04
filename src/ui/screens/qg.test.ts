@@ -80,6 +80,23 @@ describe('écran statut QG', () => {
     expect(text('hq-life')).toBe('12:06');
   });
 
+  it('montre la position partagée par l’explorateur à la place de la trace', () => {
+    const state = allDone(NOW - MINUTE);
+    state.position = { lat100: -2450, lon100: 1520, at: NOW };
+    const { root, text } = setup(state);
+
+    expect(text('hq-gps')).toBe('24,5000° S 15,2000° E');
+    expect(root.textContent).toContain('Position partagée');
+  });
+
+  it('signale un SOS actif, et rien sans SOS', () => {
+    const state = allDone(NOW - MINUTE);
+    expect(setup(state).text('hq-sos')).toBeUndefined();
+
+    state.sos = { active: true, at: NOW - MINUTE };
+    expect(setup(state).text('hq-sos')).toBe('SOS reçu à 12:06');
+  });
+
   it('affiche le message du QG comme du texte, jamais comme du HTML', () => {
     const { root, text } = setup({ ...allDone(NOW), hqMessage: '<b>Rentrez</b> avant 18 h' });
 
