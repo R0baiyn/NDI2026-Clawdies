@@ -9,7 +9,7 @@ import { hqReport, SILENCE_AFTER_MS, SLOW_AFTER_MS, type HqStatus } from '../../
 import { dial, type DialZone } from '../instruments/dial';
 import { lamp, type LampState } from '../instruments/lamp';
 import { h, type UiScreen } from '../screen';
-import '../styles/tache.css';
+import '../styles/qg.css';
 
 const coordinate = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
@@ -78,8 +78,26 @@ export const screen: UiScreen = {
       view.replaceChildren(
         h(
           'p',
+          { class: 'figure figure--xl qg__minutes', 'data-testid': 'hq-minutes' },
+          report.silentForMs === null ? '—' : `${Math.floor(report.silentForMs / 60_000)} MIN`,
+        ),
+        h('p', { class: 'label' }, 'Depuis le dernier signe'),
+        h(
+          'p',
           { class: 'qg__status', 'data-status': report.status, 'data-testid': 'hq-status', role: 'status' },
           report.status,
+        ),
+        h(
+          'a',
+          { class: 'card qg__card', href: '#reflexes' },
+          h('span', { class: 'label' }, 'Test'),
+          h('span', { class: 'qg__card-title' }, 'Jeu des réflexes'),
+          h('span', {}, 'Trente secondes pour rester éveillé.'),
+        ),
+        h(
+          'button',
+          { type: 'button', class: 'button button--primary', 'data-testid': 'hq-sign' },
+          'Envoyer un signe de vie',
         ),
         h('div', { class: 'qg__lamps', 'data-testid': 'hq-lamps' }, ...statusLamps(report.status)),
         silenceDial(report.silentForMs) ?? '',
@@ -113,6 +131,12 @@ export const screen: UiScreen = {
       );
     };
 
+    view.addEventListener('click', (event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.dataset.testid === 'hq-sign') {
+        void store.send({ method: 'POST', path: '/qg/signe', body: {} });
+      }
+    });
     render(store.getState());
     return store.subscribe((event) => {
       if (event.kind === 'state') render(event.state);

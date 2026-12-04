@@ -55,7 +55,7 @@ export const screen: UiScreen = {
     };
 
     const button = (label: string, onClick: () => void, attributes: Record<string, string> = {}): HTMLButtonElement => {
-      const element = h('button', { type: 'button', class: 'big-button', ...attributes }, label);
+      const element = h('button', { type: 'button', class: 'button', ...attributes }, label);
       element.addEventListener('click', onClick);
       return element;
     };
@@ -64,7 +64,7 @@ export const screen: UiScreen = {
       const { step, start } = VALUE_STEPS[task.unit ?? ''] ?? DEFAULT_STEP;
       if (draft?.taskId !== task.id) draft = { taskId: task.id, value: state.taskValues[task.id] ?? start };
       const current = draft;
-      const output = h('output', { class: 'stepper__value readout', 'aria-live': 'polite', 'data-testid': 'task-value' });
+      const output = h('output', { class: 'figure figure--xl stepper__value readout', 'aria-live': 'polite', 'data-testid': 'task-value' });
       const show = (): void => {
         output.textContent = `${current.value} ${task.unit ?? ''}`.trim();
       };
@@ -80,7 +80,7 @@ export const screen: UiScreen = {
         output,
         button('+', change(step), { 'aria-label': `Plus ${step} ${task.unit ?? ''}`.trim(), 'data-testid': 'task-plus' }),
         button('Valider', () => void succeed(task, `/taches/${task.id}/valeur`, { valeur: current.value }), {
-          class: 'big-button big-button--primary stepper__submit',
+          class: 'button button--primary stepper__submit',
           'data-testid': 'task-submit',
         }),
       );
@@ -96,7 +96,7 @@ export const screen: UiScreen = {
         task.proof === 'value'
           ? valueProof(task, state)
           : button('Fait', () => void succeed(task, `/taches/${task.id}/fait`), {
-              class: 'big-button big-button--primary',
+              class: 'button button--primary',
               'data-testid': 'task-done',
             }),
         button('Pas fait', () => void skip(task), { 'data-detail': '', 'data-testid': 'task-skip' }),
@@ -118,7 +118,12 @@ export const screen: UiScreen = {
       view.replaceChildren(
         next
           ? taskCard(next.task, next.reason, state)
-          : h('p', { class: 'task__all-done', 'data-testid': 'task-none' }, 'Tout est fait pour aujourd’hui.'),
+          : h(
+              'section',
+              { class: 'card task__all-done' },
+              h('p', { 'data-testid': 'task-none' }, 'Tout est fait pour aujourd’hui.'),
+              h('p', { class: 'task__all-done-note' }, 'Rien d’autre à cocher avant demain.'),
+            ),
         h('p', { class: 'task__error', role: 'alert', 'data-testid': 'task-error' }, error),
         h('div', { 'data-detail': '' }, campGaugesPanel(campGauges(state, mission.gauges))),
       );

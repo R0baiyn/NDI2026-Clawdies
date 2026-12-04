@@ -105,6 +105,19 @@ describe('écran statut QG', () => {
     expect(text('hq-life')).toBe('12:07');
   });
 
+  it('affiche les minutes et envoie un signe de vie', async () => {
+    const { store, root, text } = setup(allDone(null));
+
+    expect(text('hq-minutes')).toBe('—');
+    expect(root.querySelector('a[href="#reflexes"]')?.textContent).toContain('Jeu des réflexes');
+    root.querySelector<HTMLButtonElement>('[data-testid="hq-sign"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(store.getState().lastSignOfLife).toBe(NOW);
+    expect(text('hq-status')).toBe('OK');
+    expect(text('hq-minutes')).toBe('0 MIN');
+  });
+
   it('se désabonne au démontage', async () => {
     const { store, cleanup, text } = setup(initialState());
 
