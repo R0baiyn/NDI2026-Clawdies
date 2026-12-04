@@ -365,3 +365,10 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : `npm run check` vert (90 fichiers, 2077 tests) ; `npm run build` : cockpit dans le morceau `mount-*.js` + `scene-*.js` chargés à la demande ; à l'œil (`php -S -t dist`) à 1440×900 et 1920×1080 : scène, 5 écrans remplis, clic sur bouton d'écran (citerne −10 L), SOS capot puis bouton → envoyé, « Poste classique » → panneaux → « Retour au cockpit », console sans erreur ; clavier seul : Tab tourne la tête vers la commande, Entrée règle la durée et le formulaire suit.
 - **Pas fait** : « Pas fait » d'une tâche n'est pas sur l'écran (au poste classique) ; les 7 contrôles du verdict et le paquetage complet restent au poste classique.
 - **Plus tard** : dans la scène, un clic au centre du SOS capot fermé touche le bouton (attendu : le capot) — à voir avec S026 / S027 ; 🧑 révisions de rendu de Dimitri.
+
+## Déploiement automatique — 2026-12-04 01h40
+
+- **Fait** : `.github/workflows/deploy.yml` (push sur `main` + lancement manuel : `npm ci --ignore-scripts`, clé SSH du secret `DEPLOY_SSH_KEY`, clé du serveur épinglée, `npm run deploy`, `curl` de la racine), actions épinglées par SHA comme `ci.yml`. Mise en place de la clé dans `Docs/DEPLOIEMENT.md`, D-034, lignes d'AGENTS.md.
+- **Vérifié** : clé ed25519 du serveur relevée par `ssh-keyscan` et identique au `known_hosts` d'un poste qui dépose déjà ; `scoring.py` du dépôt Haingue filtre les runs par nom (« TPS Challenge … ») ; `npm run check` vert.
+- **Pas fait** : premier dépôt automatique jamais lancé (le secret n'existe pas encore) ; injoignabilité possible du port 6666 depuis les runners GitHub, à constater au premier run.
+- **Plus tard** : lancer `npm run e2e` après le dépôt si le premier run passe.

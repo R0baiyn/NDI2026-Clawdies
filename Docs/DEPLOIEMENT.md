@@ -15,7 +15,23 @@ setfacl -R -m u:www-data:rwx,d:u:www-data:rwx ~/public_html/NuitInfo/etat
 
 `etat/` doit rester inscriptible par le serveur web : c'est là que `etat.json` est créé au premier `POST`. Si une écriture échoue, c'est un problème de droits (`getfacl`), pas de code.
 
-## Déposer
+## Déposer automatiquement (D-034)
+
+`.github/workflows/deploy.yml` construit et dépose le site à chaque push sur `main`, puis vérifie que la racine répond. On peut aussi le lancer à la main : onglet Actions → « Déploiement sur le serveur de l'IUT » → « Run workflow ». Un seul dépôt tourne à la fois ; les pushes arrivés pendant ce temps se résument au dernier. Un échec ici ne touche pas au score Toyota.
+
+Il lit la clé privée dans le secret `DEPLOY_SSH_KEY` ; la clé publique du serveur (ed25519, port 6666) est épinglée dans le workflow. Mise en place, une seule fois, par un humain :
+
+```
+ssh-keygen -t ed25519 -N "" -C "deploiement-github" -f deploy_key
+```
+
+1. Ajouter le contenu de `deploy_key.pub` au compte `paped`, précédé de `restrict ` (ni terminal ni redirection, `scp` marche toujours) : `ssh paped@162.38.222.93 -p 6666`, puis une ligne `restrict ssh-ed25519 AAAA… deploiement-github` dans `~/.ssh/authorized_keys`.
+2. Mettre la clé privée dans le secret du dépôt : `gh secret set DEPLOY_SSH_KEY < deploy_key`.
+3. Effacer `deploy_key` et `deploy_key.pub` du poste.
+
+Pour couper le déploiement automatique : retirer la ligne de `authorized_keys` (ou le secret).
+
+## Déposer à la main
 
 Depuis ce dépôt (clé SSH installée sur le serveur, sinon le mot de passe est demandé **dans ton terminal**, jamais à une IA) :
 
