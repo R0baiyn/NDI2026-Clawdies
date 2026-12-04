@@ -27,7 +27,7 @@ import type { Instrument } from './contract';
 
 const NOW = Date.UTC(2026, 11, 4, 8, 0);
 const PLAN: OutingPlan = { duration: '2h', mode: 'pied' };
-const READY: Local = { plan: PLAN, sosArmed: false, draft: null, error: null, offline: null };
+const READY: Local = { plan: PLAN, sosArmed: false, draft: null, skipped: [], error: null, offline: null };
 const ARMED: Local = { ...READY, sosArmed: true };
 
 const inputs = (state: SharedState = initialState(), local: Local = READY, now = NOW): Inputs => ({

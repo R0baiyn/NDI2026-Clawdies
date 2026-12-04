@@ -50,8 +50,15 @@ function draftOf({ state, local }: Inputs, taskId: string, unit: string): number
   return state.taskValues[taskId] ?? (VALUE_STEPS[unit] ?? DEFAULT_STEP).start;
 }
 
+/** La tâche proposée, en sautant celles passées par « Pas fait » ; toutes passées, on repart du début (comme le poste classique). */
+function currentTask({ state, mission, local }: Inputs): ReturnType<typeof nextTask> {
+  const tasksDone = { ...state.tasksDone };
+  for (const id of local.skipped) tasksDone[id] = true;
+  return nextTask({ ...state, tasksDone }, mission.gauges) ?? nextTask(state, mission.gauges);
+}
+
 function taskScreen(inputs: Inputs): DisplayContent {
-  const next = nextTask(inputs.state, inputs.mission.gauges);
+  const next = currentTask(inputs);
   const overdue = overdueTasks(inputs.state, inputs.now);
   // Le nombre seulement : la liste ne tiendrait pas sous la tâche ; le terminal et le poste classique la donnent.
   const late = overdue.length > 0 ? [text(`En retard : ${overdue.length} tâche${overdue.length > 1 ? 's' : ''}.`, { tone: 'warn', size: 'small' })] : [];
@@ -66,7 +73,8 @@ function taskScreen(inputs: Inputs): DisplayContent {
           button('minus', '−'),
           button('plus', '+'),
         ]
-      : [button('done', 'Fait', 'ok')];
+      : // « Pas fait » seulement ici : sous une tâche à valeur, un 4e bouton ne tient plus sur l'écran du carnet.
+        [button('done', 'Fait', 'ok'), button('skip', 'Pas fait')];
   return {
     title: task.title,
     lines: [
@@ -175,7 +183,7 @@ export const DISPLAY_ANNOUNCE_KEYS: Readonly<Record<string, (inputs: Inputs) => 
 const step =
   (direction: 1 | -1): CommandOf =>
   (inputs) => {
-    const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
+    const task = currentTask(inputs)?.task;
     if (task?.proof !== 'value') return null;
     const unit = task.unit ?? '';
     const stepped = draftOf(inputs, task.id, unit) + direction * (VALUE_STEPS[unit] ?? DEFAULT_STEP).step;
@@ -186,14 +194,22 @@ const step =
 /** Les boutons dessinés sur les écrans, par écran puis par commande. */
 export const DISPLAY_COMMANDS: Readonly<Partial<Record<string, Readonly<Partial<Record<string, CommandOf>>>>>> = {
   tache: {
-    done: ({ state, mission }) => {
-      const task = nextTask(state, mission.gauges)?.task;
+    done: (inputs) => {
+      const task = currentTask(inputs)?.task;
       return task?.proof === 'done' ? { send: { method: 'POST', path: `/taches/${task.id}/fait`, body: {} } } : null;
+    },
+    skip: (inputs) => {
+      const task = currentTask(inputs)?.task;
+      if (task?.proof !== 'done') return null;
+      const { skipped } = inputs.local;
+      // Déjà passée : toutes l'étaient et l'écran est reparti du début, on recommence le tour.
+      const next = skipped.includes(task.id) ? [task.id] : [...skipped, task.id];
+      return { local: { ...inputs.local, skipped: next }, send: { method: 'POST', path: `/taches/${task.id}/defait`, body: {} } };
     },
     minus: step(-1),
     plus: step(1),
     submit: (inputs) => {
-      const task = nextTask(inputs.state, inputs.mission.gauges)?.task;
+      const task = currentTask(inputs)?.task;
       if (task?.proof !== 'value') return null;
       const valeur = draftOf(inputs, task.id, task.unit ?? '');
       return { local: { ...inputs.local, draft: null }, send: { method: 'POST', path: `/taches/${task.id}/valeur`, body: { valeur } } };
