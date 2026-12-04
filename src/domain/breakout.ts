@@ -87,6 +87,8 @@ export interface Input {
 export interface GameOptions {
   /** Tâches en retard, une brique chacune ; par défaut toutes celles de la mission. */
   readonly lateTaskIds?: readonly string[];
+  /** Briques déjà placées : les composants du site, mesurés par l'écran. */
+  readonly bricks?: readonly Brick[];
 }
 
 /** Dureté d'une brique d'heure d'après la température du sol : 1, 2 ou 3 coups. */
@@ -129,7 +131,7 @@ export function createGame(mission: Mission, rng: Rng, options: GameOptions = {}
       .filter((task) => late.includes(task.id))
       .map((task): [string, BrickKind, number] => [`tache-${task.id}`, 'task', 1]),
   ];
-  const bricks = specs.map(([id, kind, hp], index) => placeBrick(index, id, kind, hp));
+  const bricks = options.bricks ? [...options.bricks] : specs.map(([id, kind, hp], index) => placeBrick(index, id, kind, hp));
   return {
     bricks,
     paddleX: FIELD / 2,

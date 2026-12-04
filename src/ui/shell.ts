@@ -8,6 +8,7 @@ import { intervalTicker, type Ticker } from '../store/http-store';
 import { localHour } from '../domain/tasks';
 import { chooseMode, MODE_LABELS } from './mode';
 import { h, isUiScreen, type ScreenContext, type UiScreen } from './screen';
+import { rememberReturn } from './site-break';
 import { NOT_FOUND_TITLE, renderNotFound } from './screens/introuvable';
 import { PLUS_ID, plusScreen } from './plus';
 import { tabIcon } from './tab-icons';
@@ -72,7 +73,11 @@ export function createNavLinks(screens: readonly UiScreen[]): {
   markCurrent(id: string | undefined): void;
 } {
   const link = (screen: UiScreen): HTMLAnchorElement => {
-    const anchor = h('a', { href: `#${screen.id}` }, h('span', { class: 'tabs__label' }, TAB_LABELS[screen.id] ?? screen.label));
+    const anchor = h(
+      'a',
+      { href: `#${screen.id}`, 'data-breakable': '', 'data-break-id': `onglet-${screen.id}` },
+      h('span', { class: 'tabs__label' }, TAB_LABELS[screen.id] ?? screen.label),
+    );
     const icon = tabIcon(screen.id);
     if (icon) anchor.prepend(icon);
     return anchor;
@@ -116,7 +121,14 @@ export function mountStatusBar(context: ScreenContext, ticker: Ticker): { readon
   });
   const stopTicker = ticker(update, CLOCK_TICK_MS);
   return {
-    element: h('header', { class: 'status-bar' }, h('p', { class: 'status-bar__brand' }, APP_TITLE), clock, modeLabel, day),
+    element: h(
+      'header',
+      { class: 'status-bar', 'data-breakable': '', 'data-break-id': 'bandeau' },
+      h('p', { class: 'status-bar__brand' }, APP_TITLE),
+      clock,
+      modeLabel,
+      day,
+    ),
     destroy() {
       unsubscribe();
       stopTicker();
@@ -135,7 +147,7 @@ export interface ScreenView {
 
 /** La zone où passent les écrans un par un. */
 export function createScreenView(context: ScreenContext, className: string): ScreenView {
-  const title = h('h1', { class: 'screen__title', id: 'screen-title', tabindex: '-1' });
+  const title = h('h1', { class: 'screen__title', id: 'screen-title', tabindex: '-1', 'data-breakable': '', 'data-break-id': 'titre-ecran' });
   const body = h('div', { class: 'screen__body' });
   let shown: UiScreen | undefined;
   let unmount = (): void => undefined;
@@ -163,6 +175,28 @@ export function createScreenView(context: ScreenContext, className: string): Scr
   };
 }
 
+/** Demande à l'écran Réflexes de lancer le casse-site. Le bouton vit dans la coque, pas dans le jeu. */
+export function requestSiteBreak(): void {
+  const start = (): void => {
+    window.dispatchEvent(new Event('namib-casser'));
+  };
+  if (location.hash === '#reflexes') {
+    start();
+    return;
+  }
+  rememberReturn();
+  window.addEventListener('hashchange', start, { once: true });
+  location.hash = '#reflexes';
+}
+
+function breakLauncher(): HTMLElement {
+  const start = h('button', { type: 'button', class: 'site-break', 'data-testid': 'site-break' }, 'Casser');
+  const quit = h('button', { type: 'button', class: 'site-quit', 'data-testid': 'site-quit' }, 'Quitter');
+  start.addEventListener('click', requestSiteBreak);
+  quit.addEventListener('click', () => window.dispatchEvent(new Event('namib-quitter')));
+  return h('div', { class: 'site-break-controls' }, start, quit);
+}
+
 export function mountShell({
   root,
   context,
@@ -187,6 +221,7 @@ export function mountShell({
       { class: 'device' },
       statusBar.element,
       slots.sos,
+      breakLauncher(),
       view.main,
       h('nav', { class: 'tabs', 'aria-label': 'Écrans' }, h('ul', {}, ...nav.items)),
       slots.mascot,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MISSION, type Mission, type PackItemId } from './mission';
-import { checkGate, GATE_ITEMS } from './gate';
+import { checkGate, GATE_ITEMS, lowChargeReason } from './gate';
 import type { OutingPlan } from './risk';
 import { OUTING_DURATIONS, OUTING_MODES } from './state';
 
@@ -15,6 +15,15 @@ const FOUR_DAYS: OutingPlan = { duration: '4j', mode: 'qrx16' };
 function lineOf(mission: Mission, plan: OutingPlan, id: PackItemId) {
   return checkGate(mission, plan).lines.find((line) => line.id === id);
 }
+
+describe('lowChargeReason', () => {
+  it('reste silencieux à 20 % ou sans mesure, et alerte en dessous', () => {
+    expect(lowChargeReason(null)).toBeNull();
+    expect(lowChargeReason(20)).toBeNull();
+    expect(lowChargeReason(19)).toBe('Batterie du téléphone à 19 %.');
+    expect(lowChargeReason(19, 'Lampe')).toBe('Lampe à 19 %.');
+  });
+});
 
 describe('checkGate', () => {
   it('renvoie la liste courte, dans l’ordre', () => {
@@ -80,6 +89,25 @@ describe('checkGate', () => {
       gate.lines.forEach((line) => expect(line.ok).toBe(line.id !== id || muleCarries));
     },
   );
+
+  it('une charge sous 20 % bloque le départ sans changer les lignes du paquetage', () => {
+    const gate = checkGate(FULL, FOUR_DAYS, [
+      { label: 'Téléphone', percent: 19 },
+      { label: 'Lampe', percent: 20 },
+      { label: 'Radio', percent: null },
+      { label: '  ', percent: 0 },
+    ]);
+
+    expect(gate.lines.map((line) => line.id)).toEqual([...GATE_ITEMS]);
+    expect(gate.lines.every((line) => line.ok)).toBe(true);
+    expect(gate.blocked).toBe(true);
+    expect(gate.charges).toEqual([{ label: 'Téléphone', reason: 'Téléphone à 19 %.' }]);
+  });
+
+  it('sans charge passée, le contrôle reste celui du paquetage seul', () => {
+    expect(checkGate(FULL, FOUR_DAYS).charges).toEqual([]);
+    expect(checkGate(FULL, FOUR_DAYS).blocked).toBe(false);
+  });
 
   it('un équipement absent du paquetage est rouge, nommé par son identifiant', () => {
     const line = lineOf({ ...FULL, pack: FULL.pack.filter((item) => item.id !== 'trousse') }, FOUR_DAYS, 'trousse');

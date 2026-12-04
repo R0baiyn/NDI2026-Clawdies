@@ -91,6 +91,13 @@ export const ACTIONS: Readonly<Record<string, ActionSpec>> = {
     params: {},
     set: { hqMessage: { field: 'texte', maxLength: HQ_MESSAGE_MAX_LENGTH } },
   },
+  /** Ne change aucune clé : applyAction pose quand même le signe de vie. */
+  signOfLife: {
+    method: 'POST',
+    path: '/qg/signe',
+    params: {},
+    set: {},
+  },
   sos: {
     method: 'POST',
     path: '/sos',

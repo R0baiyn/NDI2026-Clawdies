@@ -41,6 +41,7 @@ describe('applyAction, cas valides', () => {
     ],
     ['retour de sortie', post('/sortie/retour'), (s) => s.outing.active, false],
     ['message du QG', post('/qg/message', { texte: '  Orage à 17 h, restez au camp.  ' }), (s) => s.hqMessage, 'Orage à 17 h, restez au camp.'],
+    ['signe de vie', post('/qg/signe'), (s) => s.lastSignOfLife, NOW],
     ['SOS', post('/sos'), (s) => s.sos, { active: true, at: NOW }],
     ['annulation du SOS', post('/sos/annuler'), (s) => s.sos.active, false],
     ['score de réflexes', post('/vigilance/reflexes', { score: '87' }), (s) => s.vigilance.reflexes, 87],

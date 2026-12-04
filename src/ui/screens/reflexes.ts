@@ -14,6 +14,7 @@ import {
   type Canvas2D,
 } from '../breakout-view';
 import { h, type ScreenContext, type UiScreen } from '../screen';
+import { brokenIds, componentBricks, markBroken, restoreSite, returnFromBreak } from '../site-break';
 import '../styles/reflexes.css';
 
 /** Résolution interne du canvas, en pixels (le CSS l'étire à la largeur de l'écran). */
@@ -38,7 +39,7 @@ function button(testId: string, text: string): HTMLButtonElement {
 }
 
 function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenContext, deps: ReflexesDeps): () => void {
-  const start = button('reflexes-start', 'Commencer la partie');
+  const start = button('reflexes-start', 'Casser');
   const skip = button('reflexes-skip', 'Passer le test sans jouer');
   const pause = button('reflexes-pause', 'Pause');
   const restart = button('reflexes-restart', 'Rejouer');
@@ -59,12 +60,19 @@ function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenCo
     h(
       'p',
       {},
-      `Trente secondes pour casser le mur de votre journée : une brique par heure, plus dure quand le sol chauffe, et une par tâche en retard. Le score dit à ${mission.hq} si vos réflexes tiennent ; sous 50, le cockpit passe en mode fatigue.`,
+      `Trente secondes pour casser les composants du site : boutons, cartes, chiffres, onglets. Chaque coup fend la pièce pour de vrai. Le score dit à ${mission.hq} si vos réflexes tiennent ; sous 50, l'écran passe en mode fatigue.`,
     ),
     h('p', { 'data-detail': '' }, 'Flèches ou A et D, souris ou doigt sur le terrain. Échap : pause.'),
     h('div', { class: 'reflexes__actions' }, start, skip),
   );
-  const play = h('section', { class: 'reflexes__play', 'aria-label': 'Partie en cours', hidden: '' }, hud, canvas, pause);
+  const pieces = h(
+    'div',
+    { class: 'reflexes__pieces', 'aria-label': 'Composants du site' },
+    h('button', { type: 'button', class: 'button button--primary', 'data-breakable': '', 'data-break-id': 'bouton-depart' }, 'Je sors'),
+    h('p', { class: 'figure figure--xl', 'data-breakable': '', 'data-break-id': 'chiffre-qg' }, '4 MIN'),
+    h('p', { class: 'card card--alert', 'data-breakable': '', 'data-break-id': 'ligne-sac' }, 'Foulard'),
+  );
+  const play = h('section', { class: 'reflexes__play', 'aria-label': 'Partie en cours', hidden: '' }, pieces, hud, canvas, pause);
   const result = h('div', { class: 'reflexes__actions', hidden: '' }, restart);
   root.append(intro, play, status, result);
 
@@ -97,6 +105,7 @@ function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenCo
 
   async function finish(current: Game): Promise<void> {
     stopLoop();
+    restoreSite();
     show('done');
     const score = reflexScore(current);
     const summary = `Partie finie : ${current.broken} briques sur ${current.totalBricks}, ${current.lost} balles perdues. Score de réflexes : ${score} sur 100.`;
@@ -108,18 +117,41 @@ function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenCo
 
   function frame(dtMs: number): void {
     if (phase !== 'playing' || !game) return;
+    const before = game.bricks;
     game = step(game, { move: move(game.paddleX) }, dtMs);
+    markBroken(brokenIds(before, game.bricks));
     view?.draw(game, dtMs);
     drawHud(game);
     if (game.status !== 'playing') void finish(game);
   }
 
+  function overlay(on: boolean): void {
+    document.querySelector('.device')?.classList.toggle('is-breaking', on);
+  }
+
+  function quit(): void {
+    if (phase !== 'playing' && phase !== 'paused') return;
+    stopLoop();
+    game = null;
+    restoreSite();
+    show('intro');
+    status.textContent = 'Partie quittée. Le site est intact.';
+    returnFromBreak();
+  }
+
   function begin(): void {
+    restoreSite();
+    overlay(true);
+    play.hidden = false;
+    const box = canvas.getBoundingClientRect();
+    const bricks = componentBricks(box, [...document.querySelectorAll<HTMLElement>('[data-breakable]')]);
+    const onSite = bricks.length > 0;
+    if (!onSite) overlay(false);
     const late = overdueTasks(store.getState(), now()).map((task) => task.id);
-    game = createGame(mission, rng, { lateTaskIds: late });
+    game = createGame(mission, rng, onSite ? { bricks } : { lateTaskIds: late });
     const reducedMotion = deps.reducedMotion();
     const context = deps.canvasContext(canvas);
-    view = context && createBreakoutView(context, { mission, palette: readPalette(canvas), reducedMotion });
+    view = context && createBreakoutView(context, { mission, palette: readPalette(canvas), reducedMotion, showBricks: !onSite });
     view?.draw(game, 0);
     drawHud(game);
     keys.left = keys.right = false;
@@ -160,7 +192,11 @@ function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenCo
     if (document.hidden) setPaused(true);
   };
 
+  const onBreak = (): void => begin();
+  const onQuit = (): void => quit();
   start.addEventListener('click', begin);
+  window.addEventListener('namib-casser', onBreak);
+  window.addEventListener('namib-quitter', onQuit);
   restart.addEventListener('click', begin);
   skip.addEventListener('click', () => {
     show('done');
@@ -176,10 +212,13 @@ function mountReflexes(root: HTMLElement, { store, mission, rng, now }: ScreenCo
 
   return () => {
     stopLoop();
+    restoreSite();
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('keyup', onKey);
     window.removeEventListener('blur', onBlur);
     document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('namib-casser', onBreak);
+    window.removeEventListener('namib-quitter', onQuit);
   };
 }
 

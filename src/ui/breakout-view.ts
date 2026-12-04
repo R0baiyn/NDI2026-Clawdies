@@ -91,6 +91,8 @@ export interface ViewOptions {
   readonly palette: Palette;
   /** `prefers-reduced-motion` : ni secousse ni éclats, seulement un contour qui s'efface. */
   readonly reducedMotion: boolean;
+  /** Les briques sont les composants déjà à l'écran : on ne dessine que la balle et la raquette. */
+  readonly showBricks?: boolean;
 }
 
 export interface BreakoutView {
@@ -104,7 +106,7 @@ function brickColor(brick: Brick, palette: Palette): string {
   return brick.hp === 2 ? palette.warn : palette.accent;
 }
 
-export function createBreakoutView(context: Canvas2D, { mission, palette, reducedMotion }: ViewOptions): BreakoutView {
+export function createBreakoutView(context: Canvas2D, { mission, palette, reducedMotion, showBricks = true }: ViewOptions): BreakoutView {
   const scale = context.canvas.width / FIELD;
   let previous: readonly Brick[] = [];
   let debris: Debris[] = [];
@@ -153,15 +155,19 @@ export function createBreakoutView(context: Canvas2D, { mission, palette, reduce
 
       context.save();
       context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-      context.fillStyle = palette.bg;
-      rect(0, 0, FIELD, FIELD);
-      if (shaking) context.translate(SHAKE * scale, -SHAKE * scale);
+      if (showBricks) {
+        context.fillStyle = palette.bg;
+        rect(0, 0, FIELD, FIELD);
+      }
+      if (shaking && showBricks) context.translate(SHAKE * scale, -SHAKE * scale);
       context.font = `700 ${Math.round(2.6 * scale)}px Bahnschrift, 'Arial Narrow', sans-serif`;
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.lineWidth = Math.max(1, scale / 2);
-      game.bricks.forEach(drawBrick);
-      debris.forEach(drawDebris);
+      if (showBricks) {
+        game.bricks.forEach(drawBrick);
+        debris.forEach(drawDebris);
+      }
       context.fillStyle = palette.text;
       rect(game.paddleX - PADDLE_WIDTH / 2, PADDLE_Y, PADDLE_WIDTH, PADDLE_HEIGHT);
       context.beginPath();

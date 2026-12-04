@@ -2,9 +2,10 @@
  * Porte de sortie : choisir durée et mode, voir d'un regard ce qui manque,
  * et ne partir que si tout est vert. Les règles et les phrases viennent de `checkGate`.
  */
-import { checkGate, type GateCheck, type GateLine } from '../../domain/gate';
-import type { Mission } from '../../domain/mission';
-import { OUTING_LABELS, type OutingPlan } from '../../domain/risk';
+import { checkGate, type ChargeAlert, type DeviceCharge, type GateCheck, type GateLine } from '../../domain/gate';
+import { batteryPercent, bluetoothPort, pairBattery, readGear, readStoredCharge, storeCharge, storeGear } from '../power';
+import type { Mission, PackItemId } from '../../domain/mission';
+import { batteryNeeded, OUTING_LABELS, radioNeeded, waterNeeded, type OutingPlan } from '../../domain/risk';
 import { OUTING_DURATIONS, OUTING_MODES, type Outing, type OutingDuration, type OutingMode } from '../../domain/state';
 import { bearingTo, compass, farthestPoint } from '../instruments/compass';
 import { lamp } from '../instruments/lamp';
@@ -31,7 +32,7 @@ function choiceGroup<T extends string>(
   onPick: (value: T) => void,
 ): { element: HTMLElement; select: (value: T) => void } {
   const buttons = values.map((value) => {
-    const button = h('button', { type: 'button', class: 'porte__choice', 'data-testid': `${name}-${value}` }, labels[value]);
+    const button = h('button', { type: 'button', class: 'button porte__choice', 'data-testid': `${name}-${value}` }, labels[value]);
     button.addEventListener('click', () => onPick(value));
     return button;
   });
@@ -47,14 +48,68 @@ function choiceGroup<T extends string>(
   return { element, select };
 }
 
-function gateItem(line: GateLine): HTMLElement {
+const GEAR_PRESETS = ['Radio', 'Lampe', 'Batterie'] as const;
+
+function slug(label: string): string {
+  const ascii = label.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return ascii.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'equipement';
+}
+
+function cleanLabel(value: string): string {
+  return value.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40);
+}
+
+function batteryCaption(phone: number | null, settled: boolean): string {
+  if (phone !== null) return `Téléphone : ${phone} %.`;
+  return settled ? 'non mesurable sur ce navigateur' : 'Mesure en cours.';
+}
+
+function chargeItem(alert: ChargeAlert): HTMLElement {
   return h(
     'li',
-    { class: 'porte__line', 'data-ok': String(line.ok), 'data-testid': `porte-ligne-${line.id}` },
+    { class: 'porte__line card card--alert', 'data-ok': 'false', 'data-testid': `porte-charge-${slug(alert.label)}` },
+    h('span', { class: 'porte__mark', 'aria-hidden': 'true' }, '✕'),
+    h('span', { class: 'porte__item' }, alert.label),
+    h('span', { class: 'porte__sr' }, ' : charge basse.'),
+    h('span', { class: 'porte__reason' }, alert.reason),
+  );
+}
+
+/** Niveau qui rend la ligne verte pour ce raid ; 1 pour un équipement pris ou non. */
+function takenLevel(id: PackItemId, plan: OutingPlan): number {
+  if (id === 'eau') return waterNeeded(plan);
+  if (id === 'radio') return radioNeeded(plan);
+  if (id === 'batterie') return batteryNeeded(plan);
+  return 1;
+}
+
+/** Le scénario, avec les cases cochées ou décochées par l'explorateur. */
+function missionWithChecks(mission: Mission, plan: OutingPlan, checks: ReadonlyMap<PackItemId, boolean>): Mission {
+  if (checks.size === 0) return mission;
+  return {
+    ...mission,
+    pack: mission.pack.map((item) => {
+      const checked = checks.get(item.id);
+      if (checked === undefined) return item;
+      return { ...item, level: checked ? Math.max(item.level, takenLevel(item.id, plan)) : 0 };
+    }),
+  };
+}
+
+function gateItem(line: GateLine, onToggle: (id: PackItemId) => void): HTMLElement {
+  const button = h(
+    'button',
+    { type: 'button', class: 'porte__check', 'aria-pressed': String(line.ok) },
     h('span', { class: 'porte__mark', 'aria-hidden': 'true' }, line.ok ? '✓' : '✕'),
     h('span', { class: 'porte__item' }, line.label),
     h('span', { class: 'porte__sr' }, line.ok ? ' : pris.' : ' : manquant.'),
     line.reason ? h('span', { class: 'porte__reason' }, line.reason) : '',
+  );
+  button.addEventListener('click', () => onToggle(line.id));
+  return h(
+    'li',
+    { class: line.ok ? 'porte__line' : 'porte__line card card--alert', 'data-ok': String(line.ok), 'data-testid': `porte-ligne-${line.id}` },
+    button,
   );
 }
 
@@ -80,21 +135,47 @@ export const screen: UiScreen = {
   mount(root, { store, mission }) {
     const plan: { duration: OutingDuration; mode: OutingMode } = { duration: OUTING_DURATIONS[0], mode: OUTING_MODES[0] };
 
+    const heading = h('h2', { id: 'porte-liste', class: 'figure figure--xl', 'data-testid': 'porte-score' }, 'Sac');
+    const batteryNote = h('p', { class: 'porte__battery', 'data-testid': 'porte-batterie' });
     const list = h('ul', { class: 'porte__list', 'aria-labelledby': 'porte-liste' });
+    const checks = new Map<PackItemId, boolean>();
+    let phone = readStoredCharge(globalThis.localStorage);
+    let gear = readGear(globalThis.localStorage);
+    const batteryApi = (navigator as Navigator & { getBattery?: () => Promise<{ level: number }> }).getBattery;
+    let batterySettled = typeof batteryApi !== 'function';
+    const deviceCharges = (): DeviceCharge[] => [
+      { label: 'Téléphone', percent: phone },
+      ...gear.map((item) => ({ label: item.label, percent: item.percent })),
+    ];
+    const segments = h('div', { class: 'segments', 'data-testid': 'porte-segments', role: 'img' });
     const figure = h('figure', { class: 'porte__figure', 'data-detail': '' });
     const blocking = h('p', { id: 'porte-blocage', class: 'porte__blocking', 'data-testid': 'porte-blocage' });
     const message = h('p', { class: 'porte__message', role: 'status', 'data-testid': 'porte-message' });
-    const go = h('button', { type: 'button', class: 'porte__go', 'data-testid': 'porte-depart' }, 'Je sors');
-    const back = h('button', { type: 'button', class: 'porte__go', 'data-testid': 'porte-retour' }, 'Je suis rentré');
+    const go = h('button', { type: 'button', class: 'button button--primary', 'data-testid': 'porte-depart' }, 'Je sors');
+    const back = h('button', { type: 'button', class: 'button button--primary', 'data-testid': 'porte-retour' }, 'Je suis rentré');
     const lights = h('div', { class: 'porte__lights', 'data-testid': 'porte-voyant' });
     const summary = h('p', { class: 'porte__summary readout', 'data-testid': 'porte-en-sortie' });
 
     const update = (): void => {
       durations.select(plan.duration);
       modes.select(plan.mode);
-      const check = checkGate(mission, plan satisfies OutingPlan);
-      const reason = blockingReason(check);
-      list.replaceChildren(...check.lines.map(gateItem));
+      const gateMission = missionWithChecks(mission, plan, checks);
+      const check = checkGate(gateMission, plan satisfies OutingPlan, deviceCharges());
+      const reason = blockingReason(check) ?? check.charges?.[0]?.reason ?? null;
+      list.replaceChildren(
+        ...check.lines.map((line) => gateItem(line, (id) => {
+          checks.set(id, !line.ok);
+          update();
+        })),
+        ...(check.charges ?? []).map(chargeItem),
+      );
+      const ready = check.lines.filter((line) => line.ok).length;
+      heading.textContent = `Sac · ${ready} / ${check.lines.length}`;
+      batteryNote.textContent = batteryCaption(phone, batterySettled);
+      segments.replaceChildren(
+        ...check.lines.map((line) => h('span', { class: 'segments__cell', 'data-ok': String(line.ok) })),
+      );
+      segments.setAttribute('aria-label', `${ready} sur ${check.lines.length}`);
       figure.replaceChildren(silhouette(check));
       lights.replaceChildren(
         check.blocked ? lamp('Porte', 'alert', 'fermée') : lamp('Porte', 'on', 'ouverte'),
@@ -119,7 +200,8 @@ export const screen: UiScreen = {
       { class: 'porte__plan', 'aria-labelledby': 'porte-liste' },
       durations.element,
       modes.element,
-      h('h2', { id: 'porte-liste', class: 'porte__heading' }, 'Paquetage'),
+      heading,
+      segments,
       list,
       figure,
       blocking,
@@ -139,7 +221,9 @@ export const screen: UiScreen = {
       message.textContent = result.ok ? '' : result.error;
     };
     go.addEventListener('click', () => {
-      if (!checkGate(mission, plan).blocked) void send('/sortie/depart', { duree: plan.duration, mode: plan.mode });
+      if (!checkGate(missionWithChecks(mission, plan, checks), plan, deviceCharges()).blocked) {
+        void send('/sortie/depart', { duree: plan.duration, mode: plan.mode });
+      }
     });
     back.addEventListener('click', () => void send('/sortie/retour', {}));
 
@@ -150,6 +234,105 @@ export const screen: UiScreen = {
 
     const raidCompass = lastRaidCompass(mission);
     if (raidCompass) raidCompass.setAttribute('data-detail', '');
+    const manual = h('input', {
+      type: 'number',
+      min: '0',
+      max: '100',
+      inputmode: 'numeric',
+      'aria-label': 'Charge du téléphone, en pourcentage',
+      'data-testid': 'porte-charge-input',
+    });
+    manual.addEventListener('change', () => {
+      const percent = Number(manual.value);
+      if (!Number.isInteger(percent) || percent < 0 || percent > 100) return;
+      phone = percent;
+      storeCharge(globalThis.localStorage, percent);
+      update();
+    });
+    const labelSelect = h(
+      'select',
+      { 'aria-label': 'Étiquette de l’équipement', 'data-testid': 'porte-etiquette' },
+      ...GEAR_PRESETS.map((name) => h('option', { value: name }, name)),
+      h('option', { value: '' }, 'Autre'),
+    );
+    const custom = h('input', {
+      type: 'text',
+      maxlength: '40',
+      'aria-label': 'Nom de l’équipement',
+      'data-testid': 'porte-etiquette-libre',
+      hidden: '',
+    });
+    labelSelect.addEventListener('change', () => {
+      if (labelSelect.value === '') custom.removeAttribute('hidden');
+      else custom.setAttribute('hidden', '');
+    });
+    const gearPercent = h('input', {
+      type: 'number',
+      min: '0',
+      max: '100',
+      inputmode: 'numeric',
+      'aria-label': 'Pourcentage de l’équipement',
+      'data-testid': 'porte-equipement-charge',
+    });
+    const gearStatus = h('p', { class: 'porte__message', role: 'status', 'data-testid': 'porte-equipement' });
+    const remember = (label: string, percent: number): void => {
+      gear = [...gear.filter((item) => item.label !== label), { label, percent }].slice(-8);
+      storeGear(globalThis.localStorage, gear);
+      update();
+    };
+    const chosenLabel = (): string => (labelSelect.value === '' ? cleanLabel(custom.value) : labelSelect.value);
+    gearPercent.addEventListener('change', () => {
+      const percent = Number(gearPercent.value);
+      const label = chosenLabel();
+      if (!label || !Number.isInteger(percent) || percent < 0 || percent > 100) return;
+      gearStatus.textContent = '';
+      remember(label, percent);
+    });
+    const pair = h('button', { type: 'button', class: 'button', 'data-testid': 'porte-associer' }, 'Associer un équipement');
+    const port = bluetoothPort(navigator);
+    if (!port) pair.setAttribute('hidden', '');
+    pair.addEventListener('click', () => {
+      const label = chosenLabel();
+      if (!port || !label) {
+        gearStatus.textContent = label ? '' : 'Choisissez une étiquette.';
+        return;
+      }
+      void pairBattery(port).then((measured) => {
+        const typed = Number(gearPercent.value);
+        const percent = measured ?? (Number.isInteger(typed) && typed >= 0 && typed <= 100 ? typed : null);
+        if (percent === null) {
+          gearStatus.textContent = 'Équipement injoignable.';
+          return;
+        }
+        gearStatus.textContent = '';
+        remember(label, percent);
+      });
+    });
+    if (typeof batteryApi === 'function') {
+      void batteryPercent(batteryApi.bind(navigator)).then((percent) => {
+        batterySettled = true;
+        if (percent !== null) {
+          phone = percent;
+          storeCharge(globalThis.localStorage, percent);
+        }
+        update();
+      });
+    }
+    list.after(
+      h(
+        'fieldset',
+        { class: 'porte__group' },
+        h('legend', { class: 'label' }, 'Charges'),
+        batteryNote,
+        h('label', { class: 'label' }, 'Téléphone', manual),
+        labelSelect,
+        custom,
+        gearPercent,
+        pair,
+        gearStatus,
+      ),
+    );
+
     root.append(
       h('section', { class: 'porte__instruments', 'aria-label': 'Instruments' }, lights, raidCompass ?? ''),
       planning,

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { checkGate } from '../../domain/gate';
+import { CHARGE_STORAGE_KEY, GEAR_STORAGE_KEY } from '../power';
 import { MISSION, type Mission } from '../../domain/mission';
 import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
@@ -25,6 +26,13 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const combinations = OUTING_DURATIONS.flatMap((duration) => OUTING_MODES.map((mode) => [duration, mode] as const));
 
 describe('écran porte de sortie', () => {
+  beforeEach(() => {
+    localStorage.removeItem(CHARGE_STORAGE_KEY);
+    localStorage.removeItem(GEAR_STORAGE_KEY);
+    Reflect.deleteProperty(navigator, 'getBattery');
+    Reflect.deleteProperty(navigator, 'bluetooth');
+  });
+
   it('respecte le contrat UiScreen', () => {
     expect(isUiScreen(screen)).toBe(true);
     expect(screen.id).toBe('porte');
@@ -53,6 +61,27 @@ describe('écran porte de sortie', () => {
     expect(get('porte-blocage').textContent).toBe(reason);
     expect(get('porte-ligne-foulard').textContent).toContain(reason);
     expect(root.dataset.blocked).toBe('true');
+  });
+
+  it('coche un élément manquant, puis le départ devient possible', async () => {
+    const { store, get, button } = mount();
+
+    expect(get('porte-ligne-foulard').querySelector('button')?.getAttribute('aria-pressed')).toBe('false');
+    get('porte-ligne-foulard').querySelector('button')?.click();
+
+    expect(get('porte-ligne-foulard').getAttribute('data-ok')).toBe('true');
+    expect(get('porte-score').textContent).toBe('Sac · 6 / 6');
+    expect(button('porte-depart').disabled).toBe(false);
+
+    button('porte-depart').click();
+    await flush();
+    expect(store.getState().outing.active).toBe(true);
+
+    button('porte-retour').click();
+    await flush();
+    get('porte-ligne-foulard').querySelector('button')?.click();
+    expect(get('porte-ligne-foulard').getAttribute('data-ok')).toBe('false');
+    expect(button('porte-depart').disabled).toBe(true);
   });
 
   it('ne part pas quand on force le clic sur un départ bloqué', async () => {
@@ -164,6 +193,85 @@ describe('écran porte de sortie', () => {
 
     expect(compassElement?.hasAttribute('data-detail')).toBe(true);
     expect(compassElement?.querySelector('.compass__readout')?.textContent).toMatch(/^Cap \d+° est/);
+  });
+
+  it('titre le sac et dit quand la batterie du téléphone ne se mesure pas', () => {
+    const { root, get } = mount();
+    const check = checkGate(MISSION, { duration: '2h', mode: 'pied' });
+    const ready = check.lines.filter((line) => line.ok).length;
+
+    expect(get('porte-score').textContent).toBe(`Sac · ${ready} / ${check.lines.length}`);
+    expect(get('porte-segments').getAttribute('aria-label')).toBe(`${ready} sur ${check.lines.length}`);
+    expect(get('porte-batterie').textContent).toBe('non mesurable sur ce navigateur');
+    expect(get('porte-associer').hasAttribute('hidden')).toBe(true);
+    expect(root.querySelector('[data-testid="porte-etiquette-libre"]')?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('une charge sous 20 % devient une ligne rouge et bloque un paquetage vert', async () => {
+    localStorage.setItem(CHARGE_STORAGE_KEY, '12');
+    const { store, get, button } = mount(PACKED);
+
+    expect(get('porte-charge-telephone')?.getAttribute('data-ok')).toBe('false');
+    expect(get('porte-charge-telephone')?.textContent).toContain('Téléphone à 12 %.');
+    expect(get('porte-blocage').textContent).toBe('Téléphone à 12 %.');
+    expect(button('porte-depart').disabled).toBe(true);
+    expect(button('porte-depart').getAttribute('aria-describedby')).toBe('porte-blocage');
+
+    button('porte-depart').disabled = false;
+    button('porte-depart').click();
+    await flush();
+    expect(store.getState().outing.active).toBe(false);
+  });
+
+  it('une saisie manuelle d’équipement sous 20 % s’ajoute au sac', () => {
+    const { get } = mount(PACKED);
+    const select = get<HTMLSelectElement>('porte-etiquette');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    const name = get<HTMLInputElement>('porte-etiquette-libre');
+    expect(name.hasAttribute('hidden')).toBe(false);
+    name.value = 'Gourde';
+    const percent = get<HTMLInputElement>('porte-equipement-charge');
+    percent.value = '5';
+    percent.dispatchEvent(new Event('change'));
+
+    expect(get('porte-charge-gourde')?.textContent).toContain('Gourde à 5 %.');
+    expect(JSON.parse(localStorage.getItem(GEAR_STORAGE_KEY) ?? '[]')).toEqual([{ label: 'Gourde', percent: 5 }]);
+  });
+
+  it('lit la batterie du navigateur quand elle existe', async () => {
+    Object.defineProperty(navigator, 'getBattery', { configurable: true, value: async () => ({ level: 0.5 }) });
+    const { get, button } = mount(PACKED);
+    await flush();
+
+    expect(get('porte-batterie').textContent).toBe('Téléphone : 50 %.');
+    expect(get('porte-charge-telephone')).toBeNull();
+    expect(button('porte-depart').disabled).toBe(false);
+  });
+
+  it('associe un équipement Bluetooth et cache le bouton s’il manque', async () => {
+    const view = new DataView(new Uint8Array([15]).buffer);
+    Object.defineProperty(navigator, 'bluetooth', {
+      configurable: true,
+      value: {
+        requestDevice: async () => ({
+          gatt: {
+            connect: async () => ({
+              getPrimaryService: async () => ({
+                getCharacteristic: async () => ({ readValue: async () => view }),
+              }),
+            }),
+          },
+        }),
+      },
+    });
+    const { get, button } = mount(PACKED);
+
+    expect(button('porte-associer').hasAttribute('hidden')).toBe(false);
+    button('porte-associer').click();
+    await flush();
+
+    expect(get('porte-charge-radio')?.textContent).toContain('Radio à 15 %.');
   });
 
   it('n’affiche pas de compas sans trace GPS', () => {
