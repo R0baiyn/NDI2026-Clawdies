@@ -12,7 +12,8 @@ const createMapView = vi.fn((): MapView => view);
 vi.mock('../map/scene', () => ({ createMapView }));
 
 const NBSP = String.fromCodePoint(0xa0);
-const AT_14H = new Date(2026, 11, 3, 14, 5).getTime();
+/** Instants en heure du Namib (UTC+2), celle du verdict et du terminal. */
+const AT_14H = Date.UTC(2026, 11, 3, 12, 5);
 
 function mount(mission: Mission = MISSION): { root: HTMLElement; cleanup: () => void } {
   const root = document.createElement('div');

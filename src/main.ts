@@ -7,6 +7,7 @@ import './ui/styles/tokens.css';
 import './ui/styles/shell.css';
 import './ui/styles/cockpit.css';
 import { MISSION } from './domain/mission';
+import { localTime } from './domain/tasks';
 import { cryptoRng } from './domain/rng';
 import { createHttpStore } from './store/http-store';
 import { createMemoryStore } from './store/memory-store';
@@ -21,11 +22,8 @@ import { mountSos } from './ui/sos';
 
 const now = (): number => Date.now();
 
-/** Heure locale décimale (14,5 = 14 h 30) : le ciel du décor suit l'heure du désert. */
-const localHour = (): number => {
-  const date = new Date(now());
-  return date.getHours() + date.getMinutes() / 60;
-};
+/** Heure décimale du Namib (14,5 = 14 h 30) : le ciel du décor suit l'heure du désert. */
+const localHour = (): number => localTime(now());
 
 type SceneryModule = typeof import('./ui/cockpit/scenery');
 

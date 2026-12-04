@@ -6,6 +6,7 @@
  */
 import { forecastAt, type GeoPoint, type Mission } from '../../domain/mission';
 import { buildTrack, stateAt, type Track, type TrackState } from '../../domain/track';
+import { localHour } from '../../domain/tasks';
 import {
   boundsOf,
   cameraPose,
@@ -254,7 +255,7 @@ export const screen: UiScreen = {
     slider.addEventListener('input', update);
 
     root.append(
-      weatherLine(mission, new Date(now()).getHours()),
+      weatherLine(mission, localHour(now())),
       figure,
       h(
         'section',

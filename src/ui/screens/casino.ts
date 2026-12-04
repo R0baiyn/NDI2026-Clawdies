@@ -7,6 +7,7 @@ import { campGauges } from '../../domain/camp';
 import { CHIP_KINDS, CHIP_LABELS, placeBet, settleBet, startingChips, type Bet, type ChipKind, type ChipStack } from '../../domain/casino/chips';
 import { assessRisks, OUTING_LABELS, type OutingPlan } from '../../domain/risk';
 import type { SharedState } from '../../domain/state';
+import { localHour } from '../../domain/tasks';
 import { createCardsView } from '../casino/cards-view';
 import { createWheelView } from '../casino/wheel-view';
 import { h, type UiScreen } from '../screen';
@@ -61,7 +62,7 @@ export const screen: UiScreen = {
     );
 
     const wheel = createWheelView({
-      assessments: assessRisks(mission, plan, new Date(now()).getHours()),
+      assessments: assessRisks(mission, plan, localHour(now())),
       rng,
       onSpin: (sector) => {
         const bet: Bet = { kind: kindSelect.value as ChipKind, amount: STAKE };
