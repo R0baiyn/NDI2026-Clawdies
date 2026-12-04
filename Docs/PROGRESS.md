@@ -365,3 +365,10 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 - **Vérifié** : `npm run check` vert (90 fichiers, 2077 tests) ; `npm run build` : cockpit dans le morceau `mount-*.js` + `scene-*.js` chargés à la demande ; à l'œil (`php -S -t dist`) à 1440×900 et 1920×1080 : scène, 5 écrans remplis, clic sur bouton d'écran (citerne −10 L), SOS capot puis bouton → envoyé, « Poste classique » → panneaux → « Retour au cockpit », console sans erreur ; clavier seul : Tab tourne la tête vers la commande, Entrée règle la durée et le formulaire suit.
 - **Pas fait** : « Pas fait » d'une tâche n'est pas sur l'écran (au poste classique) ; les 7 contrôles du verdict et le paquetage complet restent au poste classique.
 - **Plus tard** : dans la scène, un clic au centre du SOS capot fermé touche le bouton (attendu : le capot) — à voir avec S026 / S027 ; 🧑 révisions de rendu de Dimitri.
+
+## Restes du cockpit 3D — 2026-12-04 02h30
+
+- **Fait** : « Pas fait » sur l'écran du carnet de tâches (`displays.ts`, `Local.skipped`), même logique que le poste classique ; test de régression du clic au centre du SOS capot fermé dans la vraie scène (`stage.test.ts`, vraie pièce de `panel.ts`).
+- **Vérifié** : `npm run check` vert ; le test SOS échoue si le capot redevient `glass` (essayé) ; un test dessine l'écran du carnet à sa vraie taille et vérifie que chaque bouton y tient.
+- **Constat** : le « clic au centre du SOS capot fermé touche le bouton » noté par S028 était déjà corrigé par S027 (capot opaque, 3754626) ; la note datait d'avant.
+- **Pas fait** : « Pas fait » sous une tâche à valeur (4 boutons empilés ne tiennent pas sur l'écran ; reste au poste classique).
