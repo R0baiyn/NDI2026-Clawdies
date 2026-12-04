@@ -177,7 +177,9 @@ export function createScreenView(context: ScreenContext, className: string): Scr
 
 /** Demande à l'écran Réflexes de lancer le casse-site. Le bouton vit dans la coque, pas dans le jeu. */
 export function requestSiteBreak(): void {
-  const start = (): void => window.dispatchEvent(new Event('namib-casser'));
+  const start = (): void => {
+    window.dispatchEvent(new Event('namib-casser'));
+  };
   if (location.hash === '#reflexes') {
     start();
     return;
