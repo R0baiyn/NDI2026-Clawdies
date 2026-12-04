@@ -21,12 +21,15 @@ import type { CockpitValues } from './panel';
 
 /**
  * Ce que le cockpit garde pour lui : le raid envisagé, le capot du SOS levé, la valeur en cours
- * de saisie, la dernière action refusée (et l'écran qui la montre), la liaison perdue.
+ * de saisie, les tâches passées par « Pas fait », la dernière action refusée (et l'écran qui la montre),
+ * la liaison perdue.
  */
 export interface Local {
   readonly plan: OutingPlan;
   readonly sosArmed: boolean;
   readonly draft: { readonly taskId: string; readonly value: number } | null;
+  /** Tâches passées : l'écran propose la suivante ; quand toutes le sont, il repart de la première. */
+  readonly skipped: readonly string[];
   readonly error: { readonly display: string; readonly message: string } | null;
   readonly offline: string | null;
 }

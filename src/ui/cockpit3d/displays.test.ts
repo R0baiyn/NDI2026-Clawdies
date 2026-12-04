@@ -12,9 +12,11 @@ import { TASK_VALUE_MAX } from '../../domain/actions';
 import type { Inputs, Local } from './bindings';
 import type { DisplayContent, DisplayLine } from './contract';
 import { DISPLAY_ANNOUNCE_KEYS, DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
+import { DISPLAYS } from './panel';
+import { drawScreen, screenSize, type ScreenContext } from './screen';
 
 const NOW = Date.UTC(2026, 11, 4, 6, 0);
-const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null, error: null, offline: null };
+const LOCAL: Local = { plan: { duration: '2h', mode: 'pied' }, sosArmed: false, draft: null, skipped: [], error: null, offline: null };
 const inputs = (state: SharedState = initialState(), local: Local = LOCAL, now = NOW): Inputs => ({ state, now, mission: MISSION, local });
 
 /** Mission au paquetage complet pour un raid de 2 h : la porte s'ouvre. */
@@ -45,13 +47,13 @@ describe('contenu des écrans', () => {
     expect(texts(content)).toEqual([...verdict.reasons, windowText(verdict, localHour(NOW))]);
   });
 
-  it('tâche faite d’un geste : son titre, son geste et un bouton « Fait »', () => {
+  it('tâche faite d’un geste : son titre, son geste, « Fait » et « Pas fait »', () => {
     const state = stateWithNext('done');
     const task = nextTask(state, MISSION.gauges)?.task;
     const content = DISPLAY_CONTENTS.tache(inputs(state));
     expect(content.title).toBe(task?.title);
     expect(texts(content)).toContain(task?.gesture);
-    expect(buttons(content)).toEqual(['done']);
+    expect(buttons(content)).toEqual(['done', 'skip']);
   });
 
   it('tâche à valeur : la valeur en cours et les boutons − + Valider', () => {
@@ -61,6 +63,17 @@ describe('contenu des écrans', () => {
     const content = DISPLAY_CONTENTS.tache(inputs(state));
     expect(texts(content)).toContain(`${start} ${task?.unit ?? ''}`.trim());
     expect(buttons(content)).toEqual(['submit', 'minus', 'plus']);
+  });
+
+  it.each(['done', 'value'] as const)('tâche (%s) en retard : chaque bouton tient sur l’écran du carnet et y est dessiné', (proof) => {
+    const slot = DISPLAYS.find((display) => display.id === 'tache');
+    if (!slot) throw new Error('écran tache attendu');
+    // Contexte 2D muet : seule compte la place réservée à chaque ligne.
+    const context = { measureText: (text: string) => ({ width: text.length * 8 }) };
+    const silent = new Proxy(context, { get: (target, key) => (key in target ? target[key as 'measureText'] : () => undefined) });
+    const content = DISPLAY_CONTENTS.tache(inputs(stateWithNext(proof), LOCAL, Date.UTC(2026, 11, 4, 20, 0)));
+    const drawn = drawScreen(silent as unknown as ScreenContext, screenSize(...slot.size), content).map((rect) => rect.control);
+    expect(drawn).toEqual(buttons(content));
   });
 
   it('tâches : en retard en fin de journée, toutes faites à la fin', () => {
@@ -120,6 +133,39 @@ describe('boutons des écrans', () => {
     const id = nextTask(state, MISSION.gauges)?.task.id;
     expect(press('tache', 'done', inputs(state))).toEqual({ send: { method: 'POST', path: `/taches/${id}/fait`, body: {} } });
     expect(press('tache', 'done', inputs(stateWithNext('value')))).toBeNull();
+  });
+
+  it('« Pas fait » envoie l’action « défait » et passe à la tâche « Fait » suivante ; toutes passées, on repart du début', () => {
+    const doneTasks = MISSION.tasks.filter((task) => task.proof === 'done');
+    const state = stateWithNext('done');
+    let local = LOCAL;
+    const seen: string[] = [];
+    for (let turn = 0; turn < doneTasks.length; turn += 1) {
+      const title = DISPLAY_CONTENTS.tache(inputs(state, local)).title;
+      const task = MISSION.tasks.find((candidate) => candidate.title === title);
+      if (task?.proof !== 'done') break;
+      seen.push(task.id);
+      const result = press('tache', 'skip', inputs(state, local));
+      expect(result?.send).toEqual({ method: 'POST', path: `/taches/${task.id}/defait`, body: {} });
+      local = result?.local ?? local;
+    }
+    expect(seen.length).toBeGreaterThan(1);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(local.skipped).toEqual(seen);
+  });
+
+  it('« Pas fait » repart du début quand la tâche montrée était déjà passée', () => {
+    const state = stateWithNext('done');
+    const first = nextTask(state, MISSION.gauges)?.task.id ?? '';
+    const everything = { ...LOCAL, skipped: MISSION.tasks.map((task) => task.id) };
+    expect(DISPLAY_CONTENTS.tache(inputs(state, everything)).title).toBe(DISPLAY_CONTENTS.tache(inputs(state)).title);
+    expect(press('tache', 'skip', inputs(state, everything))?.local?.skipped).toEqual([first]);
+  });
+
+  it('« Pas fait » ne fait rien sur une tâche à valeur ni quand tout est fait', () => {
+    const done = { ...initialState(), tasksDone: Object.fromEntries(MISSION.tasks.map((task) => [task.id, true])) };
+    expect(press('tache', 'skip', inputs(done))).toBeNull();
+    expect(press('tache', 'skip', inputs(stateWithNext('value')))).toBeNull();
   });
 
   it('− et + changent la valeur en cours, Valider l’envoie et la remet à zéro', () => {

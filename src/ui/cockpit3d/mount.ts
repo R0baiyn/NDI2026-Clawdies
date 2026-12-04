@@ -69,7 +69,7 @@ export function mountCockpit3d(
   const cockpit = shell.slots.scenery.parentElement;
   if (shell.layout !== 'cockpit' || !cockpit) return null;
 
-  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null, error: null, offline: null };
+  let local: Local = { plan: DEFAULT_PLAN, sosArmed: false, draft: null, skipped: [], error: null, offline: null };
   const inputs = (): Inputs => {
     const state = context.store.getState();
     local = settleLocal(state, local);
