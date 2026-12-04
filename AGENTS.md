@@ -80,7 +80,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 |---|---|---|
 | `.claude/skills/verify/SKILL.md` | commandes, règles de test, règles de revue | S000 |
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
-| Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
+| Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête, seulement si `git status` montre des changements | S000 |
 | `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
 | Tests du DOM (`happy-dom`) | écrans web : `// @vitest-environment happy-dom` en tête du fichier de test, modèle `src/ui/shell.test.ts` | S005 |
 | `server/server.test.ts` | intégration PHP : construit le site, lance `php -S`, compare octet pour octet à `renderScreen` et à `applyAction` ; obligatoire si `REQUIRE_PHP=1` (CI), ignoré sinon sans `php` | S002 |

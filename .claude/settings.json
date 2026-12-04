@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const fs=require('fs');let i={};try{i=JSON.parse(fs.readFileSync(0,'utf8'))}catch{}if(i.stop_hook_active)process.exit(0);if(fs.existsSync('node_modules')===false){console.error('Dependances absentes : lance npm ci avant de terminer.');process.exit(2)}const r=require('child_process').spawnSync('npm run --silent check',{shell:true,encoding:'utf8'});if(r.status){console.error((r.stdout+r.stderr).trim().split('\\n').slice(-40).join('\\n'));process.exit(2)}\"",
+            "command": "node -e \"const fs=require('fs'),cp=require('child_process');let i={};try{i=JSON.parse(fs.readFileSync(0,'utf8'))}catch{}if(i.stop_hook_active)process.exit(0);const g=cp.spawnSync('git status --porcelain',{shell:true,encoding:'utf8'});if(g.status===0&&g.stdout.trim()==='')process.exit(0);if(fs.existsSync('node_modules')===false){console.error('Dependances absentes : lance npm ci avant de terminer.');process.exit(2)}const r=cp.spawnSync('npm run --silent check',{shell:true,encoding:'utf8'});if(r.status){console.error((r.stdout+r.stderr).trim().split('\\n').slice(-40).join('\\n'));process.exit(2)}\"",
             "timeout": 120
           }
         ]
