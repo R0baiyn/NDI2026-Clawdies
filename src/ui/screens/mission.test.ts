@@ -74,6 +74,8 @@ describe('écran mission', () => {
     const weak = mount({ ...MISSION, robots: [{ ...mule, battery: LOW_BATTERY - 1 }, sensor] });
 
     expect(weak.querySelector('[data-testid="robot-QrX16"] .battery')?.getAttribute('data-low')).toBe('true');
+    expect(weak.querySelector('[data-testid="robot-QrX16"]')?.getAttribute('data-low')).toBe('true');
+    expect(weak.querySelector('[data-testid="robot-CH2019"]')?.getAttribute('data-low')).toBe('false');
   });
 
   it('calcule la météo d’une heure absente des prévisions', () => {

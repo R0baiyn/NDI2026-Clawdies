@@ -1,4 +1,4 @@
-/** Fiche du jour : jour de mission, météo de l'heure, état des robots. */
+/** Fiche du jour en cartes (D-035) : jour de mission en carte héros, météo de l'heure, état des robots. */
 import { forecastAt, type Robot } from '../../domain/mission';
 import { localHour } from '../../domain/tasks';
 import { h, type UiScreen } from '../screen';
@@ -13,9 +13,9 @@ const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const withUnit = (value: number, unit: string): string => `${decimal.format(value)}${NBSP}${unit}`;
 
 function reading(label: string, value: string, detail = false): HTMLElement {
-  const attributes: Record<string, string> = { class: 'readings__item' };
+  const attributes: Record<string, string> = { class: 'card readings__item' };
   if (detail) attributes['data-detail'] = '';
-  return h('div', attributes, h('dt', { class: 'label' }, label), h('dd', { class: 'readout' }, value));
+  return h('div', attributes, h('dt', { class: 'label' }, label), h('dd', { class: 'figure' }, value));
 }
 
 function robotItem(robot: Robot): HTMLElement {
@@ -23,7 +23,7 @@ function robotItem(robot: Robot): HTMLElement {
   bar.style.setProperty('--level', `${robot.battery}%`);
   return h(
     'li',
-    { class: 'robots__item', 'data-testid': `robot-${robot.id}` },
+    { class: 'card robots__item', 'data-testid': `robot-${robot.id}`, 'data-low': String(robot.battery < LOW_BATTERY) },
     h('p', { class: 'robots__name' }, robot.id),
     h('p', { class: 'robots__status' }, robot.status),
     h('p', { class: 'robots__role', 'data-detail': '' }, robot.role),
@@ -47,23 +47,23 @@ export const screen: UiScreen = {
     root.append(
       h(
         'div',
-        { class: 'mission__day' },
+        { class: 'card card--hero mission__day' },
         h('p', { class: 'label' }, 'Jour de mission'),
         h(
           'p',
-          { class: 'mission__day-value readout', 'data-testid': 'mission-day' },
-          h('span', { class: 'mission__day-number' }, String(mission.day)),
-          ` / ${mission.totalDays}`,
+          { class: 'figure figure--xl', 'data-testid': 'mission-day' },
+          String(mission.day),
+          h('span', { class: 'figure__unit' }, ` / ${mission.totalDays}`),
         ),
         h('p', { class: 'label', 'data-detail': '' }, `${mission.camp.name} · QG ${mission.hq}`),
       ),
       h(
         'section',
         { 'aria-labelledby': 'mission-weather' },
-        h('h2', { id: 'mission-weather', class: 'mission__heading' }, `Météo de ${hour}${NBSP}h`),
+        h('h2', { id: 'mission-weather', class: 'label mission__heading' }, `Météo de ${hour}${NBSP}h`),
         h(
           'dl',
-          { class: 'readings' },
+          { class: 'cards readings' },
           reading('Air', withUnit(weather.airTemp, '°C')),
           reading('Sol', withUnit(weather.groundTemp, '°C')),
           reading('Orage', withUnit(weather.stormRisk, '%')),
@@ -74,8 +74,8 @@ export const screen: UiScreen = {
       h(
         'section',
         { 'aria-labelledby': 'mission-robots' },
-        h('h2', { id: 'mission-robots', class: 'mission__heading' }, 'Robots'),
-        h('ul', { class: 'robots' }, ...mission.robots.map(robotItem)),
+        h('h2', { id: 'mission-robots', class: 'label mission__heading' }, 'Robots'),
+        h('ul', { class: 'cards robots' }, ...mission.robots.map(robotItem)),
       ),
     );
     return () => undefined;
