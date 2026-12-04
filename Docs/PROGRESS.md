@@ -370,5 +370,6 @@ S022 (préparation) : S011 doit se recaler (`then:` → `show:` dans ses écrans
 
 - **Fait** : `.github/workflows/deploy.yml` (push sur `main` + lancement manuel : `npm ci --ignore-scripts`, clé SSH du secret `DEPLOY_SSH_KEY`, clé du serveur épinglée, `npm run deploy`, `curl` de la racine), actions épinglées par SHA comme `ci.yml`. Mise en place de la clé dans `Docs/DEPLOIEMENT.md`, D-034, lignes d'AGENTS.md.
 - **Vérifié** : clé ed25519 du serveur relevée par `ssh-keyscan` et identique au `known_hosts` d'un poste qui dépose déjà ; `scoring.py` du dépôt Haingue filtre les runs par nom (« TPS Challenge … ») ; `npm run check` vert.
-- **Pas fait** : premier dépôt automatique jamais lancé (le secret n'existe pas encore) ; injoignabilité possible du port 6666 depuis les runners GitHub, à constater au premier run.
+- **Mis en place** : clé ed25519 dédiée créée, partie privée dans le secret `DEPLOY_SSH_KEY` puis effacée du poste, partie publique ajoutée au compte `paped` avec `restrict` (sortie `cle-ajoutee`). Le dépôt est revenu chez `StebanSchrader` après un transfert qui coupait le lien SonarCloud des PR ; le secret a suivi.
+- **Pas fait** : premier dépôt automatique jamais lancé (au premier push sur `main`) ; port 6666 peut-être injoignable depuis les runners GitHub, à constater.
 - **Plus tard** : lancer `npm run e2e` après le dépôt si le premier run passe.
