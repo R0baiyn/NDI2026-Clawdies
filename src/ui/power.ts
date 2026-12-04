@@ -112,3 +112,28 @@ export async function readBluetoothCharge(device: BatteryDevice): Promise<number
     return null;
   }
 }
+
+export const PACK_STORAGE_KEY = 'namib121.sac';
+
+/** Cases du sac cochées ou décochées à la main, gardées sur l'appareil ; une liste illisible est ignorée. */
+export function readPackChecks<T extends string>(storage: Pick<Storage, 'getItem'> | undefined, ids: readonly T[]): Map<T, boolean> {
+  const checks = new Map<T, boolean>();
+  const raw = storage?.getItem(PACK_STORAGE_KEY) ?? null;
+  if (raw === null) return checks;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return checks;
+  }
+  if (typeof parsed !== 'object' || parsed === null) return checks;
+  for (const id of ids) {
+    const value: unknown = (parsed as Record<string, unknown>)[id];
+    if (typeof value === 'boolean') checks.set(id, value);
+  }
+  return checks;
+}
+
+export function storePackChecks(storage: Pick<Storage, 'setItem'>, checks: ReadonlyMap<string, boolean>): void {
+  storage.setItem(PACK_STORAGE_KEY, JSON.stringify(Object.fromEntries(checks)));
+}

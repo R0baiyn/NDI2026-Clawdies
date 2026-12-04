@@ -6,11 +6,14 @@ import {
   pairBattery,
   readBluetoothCharge,
   readGear,
+  readPackChecks,
   readStoredCharge,
   storeCharge,
   storeGear,
+  storePackChecks,
   CHARGE_STORAGE_KEY,
   GEAR_STORAGE_KEY,
+  PACK_STORAGE_KEY,
 } from './power';
 
 describe('charge du téléphone', () => {
@@ -87,5 +90,28 @@ describe('charge du téléphone', () => {
     expect(bluetoothPort({ bluetooth: port })).toBe(port);
     expect(await pairBattery(port)).toBe(9);
     expect(await pairBattery({ requestDevice: async () => Promise.reject(new Error('refus')) })).toBeNull();
+  });
+});
+
+describe('cases du sac', () => {
+  const memory = (initial: string | null) => {
+    const stored = new Map<string, string>();
+    if (initial !== null) stored.set(PACK_STORAGE_KEY, initial);
+    return { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value) };
+  };
+
+  it('relit les cases gardées et ignore les identifiants inconnus', () => {
+    const storage = memory(null);
+    expect(readPackChecks(storage, ['foulard', 'eau'])).toEqual(new Map());
+    storePackChecks(storage, new Map([['foulard', true], ['inconnu', true]]));
+    expect(readPackChecks(storage, ['foulard', 'eau'])).toEqual(new Map([['foulard', true]]));
+  });
+
+  it.each(['pas du json', 'null', '{"foulard":"oui"}'])('ignore une liste illisible : %s', (raw) => {
+    expect(readPackChecks(memory(raw), ['foulard'])).toEqual(new Map());
+  });
+
+  it('se passe de stockage', () => {
+    expect(readPackChecks(undefined, ['foulard'])).toEqual(new Map());
   });
 });

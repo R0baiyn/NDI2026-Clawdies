@@ -3,7 +3,17 @@
  * et ne partir que si tout est vert. Les règles et les phrases viennent de `checkGate`.
  */
 import { checkGate, type ChargeAlert, type DeviceCharge, type GateCheck, type GateLine } from '../../domain/gate';
-import { batteryPercent, bluetoothPort, pairBattery, readGear, readStoredCharge, storeCharge, storeGear } from '../power';
+import {
+  batteryPercent,
+  bluetoothPort,
+  pairBattery,
+  readGear,
+  readPackChecks,
+  readStoredCharge,
+  storeCharge,
+  storeGear,
+  storePackChecks,
+} from '../power';
 import type { Mission, PackItemId } from '../../domain/mission';
 import { batteryNeeded, OUTING_LABELS, radioNeeded, waterNeeded, type OutingPlan } from '../../domain/risk';
 import { OUTING_DURATIONS, OUTING_MODES, type Outing, type OutingDuration, type OutingMode } from '../../domain/state';
@@ -138,7 +148,7 @@ export const screen: UiScreen = {
     const heading = h('h2', { id: 'porte-liste', class: 'figure figure--xl', 'data-testid': 'porte-score' }, 'Sac');
     const batteryNote = h('p', { class: 'porte__battery', 'data-testid': 'porte-batterie' });
     const list = h('ul', { class: 'porte__list', 'aria-labelledby': 'porte-liste' });
-    const checks = new Map<PackItemId, boolean>();
+    const checks = readPackChecks(globalThis.localStorage, mission.pack.map((item) => item.id));
     let phone = readStoredCharge(globalThis.localStorage);
     let gear = readGear(globalThis.localStorage);
     const batteryApi = (navigator as Navigator & { getBattery?: () => Promise<{ level: number }> }).getBattery;
@@ -165,6 +175,7 @@ export const screen: UiScreen = {
       list.replaceChildren(
         ...check.lines.map((line) => gateItem(line, (id) => {
           checks.set(id, !line.ok);
+          storePackChecks(globalThis.localStorage, checks);
           update();
         })),
         ...(check.charges ?? []).map(chargeItem),

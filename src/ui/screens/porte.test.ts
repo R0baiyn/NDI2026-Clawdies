@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { checkGate } from '../../domain/gate';
-import { CHARGE_STORAGE_KEY, GEAR_STORAGE_KEY } from '../power';
+import { CHARGE_STORAGE_KEY, GEAR_STORAGE_KEY, PACK_STORAGE_KEY } from '../power';
 import { MISSION, type Mission } from '../../domain/mission';
 import { OUTING_DURATIONS, OUTING_MODES } from '../../domain/state';
 import { createMemoryStore } from '../../store/memory-store';
@@ -29,6 +29,7 @@ describe('écran porte de sortie', () => {
   beforeEach(() => {
     localStorage.removeItem(CHARGE_STORAGE_KEY);
     localStorage.removeItem(GEAR_STORAGE_KEY);
+    localStorage.removeItem(PACK_STORAGE_KEY);
     Reflect.deleteProperty(navigator, 'getBattery');
     Reflect.deleteProperty(navigator, 'bluetooth');
   });
@@ -36,6 +37,16 @@ describe('écran porte de sortie', () => {
   it('respecte le contrat UiScreen', () => {
     expect(isUiScreen(screen)).toBe(true);
     expect(screen.id).toBe('porte');
+  });
+
+  it('garde une case cochée quand on quitte puis rouvre le sac', () => {
+    const first = mount();
+    first.get('porte-ligne-foulard').querySelector('button')?.click();
+    first.cleanup();
+
+    const again = mount();
+    expect(again.get('porte-ligne-foulard').getAttribute('data-ok')).toBe('true');
+    expect(again.get('porte-score').textContent).toBe('Sac · 6 / 6');
   });
 
   it.each(combinations)('suit le domaine pour %s, %s', (duration, mode) => {
