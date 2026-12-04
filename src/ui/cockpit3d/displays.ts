@@ -6,11 +6,12 @@
  */
 import { checkGate } from '../../domain/gate';
 import { localHour, nextTask, overdueTasks } from '../../domain/tasks';
-import { hqReport } from '../../domain/vigilance';
+import { hqReport, needsReturnProposal } from '../../domain/vigilance';
 import { toLocal } from '../../domain/track';
 import { formatPoint, formatTime } from '../screens/qg';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
+import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
 import { type CommandOf, type Inputs, planOf, verdictOf } from './bindings';
 import type { DisplayContent, DisplayLine, DisplayTone } from './contract';
 
@@ -24,8 +25,8 @@ const button = (control: string, label: string, tone?: DisplayTone): DisplayLine
 const RULE: DisplayLine = { kind: 'rule' };
 
 const DEFAULT_STEP = { step: 1, start: 0 };
-/** Raisons du statut QG montrées sur la radio : l'écran tient quatre lignes de plus. */
-const HQ_REASONS_SHOWN = 2;
+/** Lignes d'alerte de la radio du QG (SOS, proposition de retour, raisons du statut) : l'écran tient quatre lignes de plus. */
+const HQ_ALERTS_SHOWN = 2;
 
 function verdictScreen(inputs: Inputs): DisplayContent {
   const verdict = verdictOf(inputs);
@@ -109,10 +110,15 @@ function gateScreen(inputs: Inputs): DisplayContent {
 function hqScreen({ state, now, mission }: Inputs): DisplayContent {
   const report = hqReport(state, now);
   const lastPoint = mission.gpsTrace.at(-1) ?? mission.camp.position;
+  const alerts = [
+    ...(state.sos.active ? [text(SOS_SENT_TEXT, { tone: 'alert' })] : []),
+    ...(needsReturnProposal(state, now) ? [text(RETURN_TEXT, { tone: 'alert' })] : []),
+    ...report.reasons.map((reason) => text(reason, { tone: 'warn', size: 'small' })),
+  ];
   return {
     title: `Liaison ${mission.hq}`,
     lines: [
-      ...report.reasons.slice(0, HQ_REASONS_SHOWN).map((reason) => text(reason, { tone: 'warn', size: 'small' })),
+      ...alerts.slice(0, HQ_ALERTS_SHOWN),
       text(`Dernier signe de vie : ${formatTime(state.lastSignOfLife)}`),
       text(`Position : ${formatPoint(lastPoint)}`, { size: 'small' }),
       RULE,

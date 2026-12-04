@@ -20,7 +20,8 @@ export const DESTINATION_LABELS: Readonly<Record<(typeof RETURN_DESTINATIONS)[nu
   helisurface: 'à l’hélisurface',
 };
 
-const RETURN_TEXT = `QrX16 propose le retour ${RETURN_DESTINATIONS.map((id) => DESTINATION_LABELS[id]).join(' ou ')}.`;
+export const SOS_SENT_TEXT = 'SOS envoyé au QG.';
+export const RETURN_TEXT = `QrX16 propose le retour ${RETURN_DESTINATIONS.map((id) => DESTINATION_LABELS[id]).join(' ou ')}.`;
 
 function button(text: string, testId: string, className: string, onClick: () => void): HTMLButtonElement {
   const element = h('button', { type: 'button', class: className, 'data-testid': testId }, text);
@@ -39,7 +40,7 @@ export function mountSos(slot: HTMLElement, { store, now }: ScreenContext, ticke
   const controls = (sosActive: boolean): HTMLElement[] => {
     if (sosActive) {
       return [
-        h('p', { class: 'sos__status', role: 'status', 'data-testid': 'sos-status' }, 'SOS envoyé au QG.'),
+        h('p', { class: 'sos__status', role: 'status', 'data-testid': 'sos-status' }, SOS_SENT_TEXT),
         button('Annuler le SOS', 'sos-cancel', 'sos__secondary', () => send(SOS_CANCEL_REQUEST)),
       ];
     }

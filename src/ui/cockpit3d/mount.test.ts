@@ -171,7 +171,8 @@ describe('cockpit 3D', () => {
     await store.send({ method: 'POST', path: '/sos', body: {} });
     expect(fake.poses.get('sos')).toEqual(face('sent'));
     await Promise.resolve();
-    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toBe('Appel au QG : sent');
+    // Constat 1 : le SOS envoyé est dit, sur l'instrument et sur la radio du QG.
+    expect(cockpit.querySelector('.cockpit3d__live')?.textContent).toMatch(/^Appel au QG : sent Écran qg : Liaison .*SOS envoyé au QG\./);
 
     clock = NOW + 5 * 60_000;
     tick();

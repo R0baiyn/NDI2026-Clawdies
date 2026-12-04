@@ -7,6 +7,7 @@ import { decideRaid } from '../../domain/verdict';
 import { hqReport, SILENCE_AFTER_MS } from '../../domain/vigilance';
 import { VALUE_STEPS } from '../screens/tache';
 import { windowText } from '../screens/verdict';
+import { RETURN_TEXT, SOS_SENT_TEXT } from '../sos';
 import type { Inputs, Local } from './bindings';
 import type { DisplayContent, DisplayLine } from './contract';
 import { DISPLAY_COMMANDS, DISPLAY_CONTENTS } from './displays';
@@ -101,7 +102,8 @@ describe('contenu des écrans', () => {
   it('QG : raisons du statut, dernier signe, message', () => {
     const state: SharedState = { ...initialState(), lastSignOfLife: NOW - SILENCE_AFTER_MS, hqMessage: 'Tempête au nord' };
     const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
-    expect(lines[0]).toMatch(/^Aucun signe de vie depuis/);
+    expect(lines[0]).toBe(RETURN_TEXT);
+    expect(lines[1]).toMatch(/^Aucun signe de vie depuis/);
     const slow: SharedState = { ...initialState(), lastSignOfLife: null, vigilance: { reflexes: 10, cards: 10 } };
     const report = hqReport(slow, Date.UTC(2026, 11, 4, 20, 0));
     expect(report.reasons.length).toBeGreaterThan(2);
@@ -145,5 +147,14 @@ describe('boutons des écrans', () => {
     const away: SharedState = { ...initialState(), outing: { active: true, duration: '2h', mode: 'pied', startedAt: NOW } };
     expect(press('porte', 'back', inputs(away))).toEqual({ send: { method: 'POST', path: '/sortie/retour', body: {} } });
     expect(press('porte', 'go', inputs(away))).toBeNull();
+  });
+});
+
+describe('régressions de la relecture', () => {
+  it('constat 1 : la radio du QG montre le SOS envoyé et la proposition de retour (textes du bouton SOS)', () => {
+    const at = NOW - 10 * 60_000;
+    const state: SharedState = { ...initialState(), sos: { active: true, at }, lastSignOfLife: at };
+    const lines = texts(DISPLAY_CONTENTS.qg(inputs(state)));
+    expect(lines.slice(0, 2)).toEqual([SOS_SENT_TEXT, RETURN_TEXT]);
   });
 });
