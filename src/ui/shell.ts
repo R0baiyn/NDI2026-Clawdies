@@ -9,6 +9,8 @@ import { localHour } from '../domain/tasks';
 import { chooseMode, MODE_LABELS } from './mode';
 import { h, isUiScreen, type ScreenContext, type UiScreen } from './screen';
 import { NOT_FOUND_TITLE, renderNotFound } from './screens/introuvable';
+import { PLUS_ID, plusScreen } from './plus';
+import { tabIcon } from './tab-icons';
 
 /** Emplacements remplis hors de la coque : bouton SOS, mascotte, alerte plein écran. */
 export const SLOT_NAMES = ['sos', 'mascot', 'alert'] as const;
@@ -17,6 +19,12 @@ export type SlotName = (typeof SLOT_NAMES)[number];
 /** Rafraîchissement de l'horloge et du mode. */
 export const CLOCK_TICK_MS = 30_000;
 export const APP_TITLE = 'Namib 121';
+
+/** Les écrans de la barre du bas, dans l'ordre (D-035) ; les autres passent par « Plus ». */
+export const MAIN_TABS: readonly string[] = ['verdict', 'porte', 'qg', 'carte'];
+
+/** Libellés courts de la barre, là où celui de l'écran est trop long pour un téléphone. */
+export const TAB_LABELS: Readonly<Record<string, string>> = { verdict: 'Cockpit', porte: 'Sac', qg: 'QG' };
 export { NOT_FOUND_TITLE };
 
 export interface ShellOptions {
@@ -26,6 +34,8 @@ export interface ShellOptions {
   /** Par défaut, les écrans de `./screens/` ; affichés par ordre puis identifiant. */
   readonly screens?: readonly UiScreen[];
   readonly ticker?: Ticker;
+  /** Écrans de la barre du bas ; par défaut `MAIN_TABS`. */
+  readonly tabs?: readonly string[];
 }
 
 export interface Shell {
@@ -56,12 +66,18 @@ export function createSlots(): Record<SlotName, HTMLElement> {
   return { sos: slot('sos'), mascot: slot('mascot'), alert: slot('alert') };
 }
 
-/** Liens de navigation, un par écran ; `markCurrent` marque celui de l'écran affiché. */
+/** Liens de navigation, un par écran, avec icône et libellé court ; `markCurrent` marque celui de l'écran affiché. */
 export function createNavLinks(screens: readonly UiScreen[]): {
   readonly items: HTMLLIElement[];
   markCurrent(id: string | undefined): void;
 } {
-  const links = new Map(screens.map((screen) => [screen.id, h('a', { href: `#${screen.id}` }, screen.label)]));
+  const link = (screen: UiScreen): HTMLAnchorElement => {
+    const anchor = h('a', { href: `#${screen.id}` }, h('span', { class: 'tabs__label' }, TAB_LABELS[screen.id] ?? screen.label));
+    const icon = tabIcon(screen.id);
+    if (icon) anchor.prepend(icon);
+    return anchor;
+  };
+  const links = new Map(screens.map((screen) => [screen.id, link(screen)]));
   return {
     items: [...links.values()].map((link) => h('li', {}, link)),
     markCurrent(id) {
@@ -86,6 +102,7 @@ function formatClock(time: number): string {
 export function mountStatusBar(context: ScreenContext, ticker: Ticker): { readonly element: HTMLElement; destroy(): void } {
   const clock = h('p', { class: 'status-bar__clock' });
   const modeLabel = h('p', { class: 'status-bar__mode', 'data-testid': 'mode' });
+  const day = h('p', { class: 'status-bar__day' }, `Jour ${context.mission.day} / ${context.mission.totalDays}`);
   const update = (): void => {
     const now = context.now();
     const mode = chooseMode(localHour(now), context.store.getState().vigilance);
@@ -99,7 +116,7 @@ export function mountStatusBar(context: ScreenContext, ticker: Ticker): { readon
   });
   const stopTicker = ticker(update, CLOCK_TICK_MS);
   return {
-    element: h('header', { class: 'status-bar' }, h('p', { class: 'status-bar__brand' }, APP_TITLE), clock, modeLabel),
+    element: h('header', { class: 'status-bar' }, h('p', { class: 'status-bar__brand' }, APP_TITLE), clock, modeLabel, day),
     destroy() {
       unsubscribe();
       stopTicker();
@@ -146,11 +163,22 @@ export function createScreenView(context: ScreenContext, className: string): Scr
   };
 }
 
-export function mountShell({ root, context, screens: unsorted = discoverScreens(), ticker = intervalTicker }: ShellOptions): Shell {
-  const screens = sortScreens(unsorted);
+export function mountShell({
+  root,
+  context,
+  screens: unsorted = discoverScreens(),
+  ticker = intervalTicker,
+  tabs = MAIN_TABS,
+}: ShellOptions): Shell {
+  const sorted = sortScreens(unsorted);
+  const bar = tabs.flatMap((id) => sorted.find((screen) => screen.id === id) ?? []);
+  const others = sorted.filter((screen) => !bar.includes(screen));
+  const plus = others.length > 0 ? [plusScreen(others)] : [];
+  const screens = [...bar, ...others, ...plus];
+  const home = bar[0] ?? sorted[0];
   const statusBar = mountStatusBar(context, ticker);
   const view = createScreenView(context, 'screen');
-  const nav = createNavLinks(screens);
+  const nav = createNavLinks([...bar, ...plus]);
   const slots = createSlots();
 
   root.replaceChildren(
@@ -158,8 +186,8 @@ export function mountShell({ root, context, screens: unsorted = discoverScreens(
       'div',
       { class: 'device' },
       statusBar.element,
-      view.main,
       slots.sos,
+      view.main,
       h('nav', { class: 'tabs', 'aria-label': 'Écrans' }, h('ul', {}, ...nav.items)),
       slots.mascot,
       slots.alert,
@@ -167,10 +195,11 @@ export function mountShell({ root, context, screens: unsorted = discoverScreens(
   );
 
   const render = (): void => {
-    const id = currentHashId() || screens[0]?.id;
+    const id = currentHashId() || home?.id;
     const screen = screens.find((candidate) => candidate.id === id);
-    nav.markCurrent(screen?.id);
-    view.show(screen, screens[0]);
+    const inBar = screen && (bar.includes(screen) || screen.id === PLUS_ID);
+    nav.markCurrent(inBar ? screen.id : screen && PLUS_ID);
+    view.show(screen, home);
   };
 
   const onHashChange = (): void => {

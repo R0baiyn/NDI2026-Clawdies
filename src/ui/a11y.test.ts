@@ -109,9 +109,16 @@ describe('accessibilité des écrans', () => {
     expect(html).toContain('name="viewport" content="width=device-width, initial-scale=1"');
   });
 
-  it('un onglet par écran, tous atteignables au clavier', () => {
+  it('chaque écran est atteignable : par un onglet ou par l’écran « Plus »', async () => {
+    const reachable = new Set([...document.querySelectorAll('nav a')].map((link) => link.getAttribute('href')));
+    await go('plus');
+    for (const link of document.querySelectorAll('main .plus a')) reachable.add(link.getAttribute('href'));
+    expect(screens.filter(({ id }) => !reachable.has(`#${id}`)).map(({ id }) => id)).toEqual([]);
+  });
+
+  it('les onglets sont nommés et atteignables au clavier', () => {
     const tabs = [...document.querySelectorAll('nav a')];
-    expect(tabs).toHaveLength(screens.length);
+    expect(tabs.length).toBeGreaterThan(0);
     for (const tab of tabs) {
       expect(accessibleName(tab)).not.toBe('');
       expect(tab.getAttribute('tabindex')).toBeNull();

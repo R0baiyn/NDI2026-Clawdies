@@ -21,9 +21,10 @@ describe('main', () => {
 
     await import('./main');
 
-    expect(root.querySelector('nav a[href="#mission"]')).not.toBeNull();
-    // L'accueil est le premier écran de la navigation (aujourd'hui Tâche, S010).
-    expect(root.querySelector('main h1')?.textContent).toBe(root.querySelector('nav a')?.textContent);
+    expect(root.querySelector('nav a[href="#verdict"]')).not.toBeNull();
+    // L'accueil est le premier onglet de la barre : le verdict (D-035).
+    expect(root.querySelector('main h1')?.textContent).toBe('Verdict');
+    expect(root.querySelector('nav a')?.getAttribute('aria-current')).toBe('page');
   });
 
   it('ne fait rien sans élément #app', async () => {
