@@ -5,37 +5,34 @@
  * `--space-*`, `--text-*` et `--target-min`, jamais une couleur en dur.
  */
 :root {
-  /* Matières du Namib */
-  --sand-50: #faf3e6;
-  --sand-100: #f1e3c8;
-  --sand-300: #dcb57c;
-  --dune-500: #c4622d;
-  --dune-700: #8e3e14;
-  --rock-950: #110f0d;
-  --rock-900: #1c1916;
-  --rock-800: #2a2520;
-  --rock-600: #4f463c;
-  --rock-400: #958878; /* 5,1:1 sur --rock-900 (le texte atténué de nuit lisait 4,4:1 en #8a7d6d) */
+  /* Matières de la direction visuelle (D-035, maquettes de Docs/refonte-ui/) */
+  --cream-100: #ece5d8;
+  --cream-300: #a89f92; /* 7:1 sur --ink-950 */
+  --ink-950: #161412;
+  --ink-700: #5c5449; /* 5,9:1 sur --cream-100 */
+  --ember-700: #b3361a; /* accent de jour : 4,8:1 sur la crème, dans les deux sens */
+  --ember-400: #f26b3f; /* accent de nuit : 6:1 sur l'encre */
+  --ember-300: #ff7a4d; /* accent de fatigue : 8:1 sur le noir */
   --sky-700: #1f5578;
   --sky-300: #8cc2e6;
   --signal-ok-day: #2f6b2a;
   --signal-ok-night: #8fcf7f;
   --signal-warn-day: #8a5a00;
   --signal-warn-night: #f0b443;
-  --signal-danger-day: #a3231b;
-  --signal-danger-night: #ff8a7a;
 
-  /* Typographie d'instrument de bord : polices système, rien à télécharger */
-  --font-instrument: 'Bahnschrift', 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --font-readout: 'Bahnschrift', 'DIN Alternate', ui-monospace, 'Cascadia Mono', monospace;
+  /* Polices système, rien à télécharger : une grotesque grasse, des chiffres à chasse fixe */
+  --font-instrument: 'Inter', 'Segoe UI', 'Helvetica Neue', Roboto, Arial, system-ui, sans-serif;
+  --font-readout: var(--font-instrument);
   --scale: 1;
-  --text-xs: calc(0.75rem * var(--scale));
+  --text-xs: calc(0.6875rem * var(--scale));
   --text-sm: calc(0.875rem * var(--scale));
   --text-md: calc(1rem * var(--scale));
   --text-lg: calc(1.375rem * var(--scale));
   --text-xl: calc(2rem * var(--scale));
-  --text-xxl: calc(3rem * var(--scale));
+  --text-xxl: calc(3.25rem * var(--scale));
+  --text-giant: calc(4.5rem * var(--scale));
   --tracking-label: 0.12em;
+  --weight-figure: 800;
 
   /* Espacements et cibles */
   --space-1: 0.25rem;
@@ -44,63 +41,76 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
-  --target-min: 44px;
-  --rule: 1px solid var(--color-rule);
+  --target-min: 48px;
+  --border: 1.5px;
+  --rule: var(--border) solid var(--color-rule);
   --rule-strong: 2px solid var(--color-text);
   --duration-theme: 300ms;
 
-  /* Thème jour (par défaut) : sable clair, encre de roche, contraste fort */
-  --color-bg: var(--sand-100);
-  --color-surface: var(--sand-50);
-  --color-text: var(--rock-950);
-  --color-muted: var(--rock-600);
-  --color-rule: var(--sand-300);
-  --color-accent: var(--dune-700);
-  --color-on-accent: var(--sand-50);
+  /* Clair (jour) : crème, encre, carte héros à l'encre */
+  --color-bg: var(--cream-100);
+  --color-surface: var(--cream-100);
+  --color-text: var(--ink-950);
+  --color-muted: var(--ink-700);
+  --color-rule: var(--ink-950);
+  --color-accent: var(--ember-700);
+  --color-on-accent: var(--cream-100);
   --color-info: var(--sky-700);
   --color-ok: var(--signal-ok-day);
   --color-warn: var(--signal-warn-day);
-  --color-danger: var(--signal-danger-day);
+  --color-danger: var(--ember-700);
   --color-focus: var(--sky-700);
-  --color-backdrop: var(--rock-800);
-  --color-frame: var(--rock-900);
+  --color-backdrop: var(--cream-100);
+  --color-frame: var(--ink-950);
+  --color-hero-bg: var(--ink-950);
+  --color-hero-text: var(--cream-100);
+  --color-hero-muted: var(--cream-300);
+  --color-hero-accent: var(--ember-400);
 }
 
-/* Nuit : fond de roche, encre sable atténuée, accent ambré qui ménage la vision nocturne */
+/* Sombre (nuit) : encre, texte crème, carte héros crème */
 :root[data-mode='night'] {
-  --color-bg: var(--rock-950);
-  --color-surface: var(--rock-900);
-  --color-text: var(--sand-100);
-  --color-muted: var(--rock-400);
-  --color-rule: var(--rock-600);
-  --color-accent: var(--signal-warn-night);
-  --color-on-accent: var(--rock-950);
+  --color-bg: var(--ink-950);
+  --color-surface: var(--ink-950);
+  --color-text: var(--cream-100);
+  --color-muted: var(--cream-300);
+  --color-rule: var(--cream-300);
+  --color-accent: var(--ember-400);
+  --color-on-accent: var(--ink-950);
   --color-info: var(--sky-300);
   --color-ok: var(--signal-ok-night);
   --color-warn: var(--signal-warn-night);
-  --color-danger: var(--signal-danger-night);
+  --color-danger: var(--ember-400);
   --color-focus: var(--sky-300);
-  --color-backdrop: #000;
-  --color-frame: var(--rock-800);
+  --color-backdrop: var(--ink-950);
+  --color-frame: var(--cream-300);
+  --color-hero-bg: var(--cream-100);
+  --color-hero-text: var(--ink-950);
+  --color-hero-muted: var(--ink-700);
+  --color-hero-accent: var(--ember-700);
 }
 
-/* Fatigue : contraste maximal, tout plus gros, détails masqués (voir [data-detail]) */
+/* Fatigue : sombre, contraste maximal, tout plus gros, détails masqués (voir [data-detail]) */
 :root[data-mode='fatigue'] {
   --scale: 1.3;
   --color-bg: #000;
-  --color-surface: var(--rock-950);
+  --color-surface: #000;
   --color-text: #fff6e0;
-  --color-muted: var(--sand-300);
-  --color-rule: var(--rock-600);
-  --color-accent: #ffc35a;
+  --color-muted: var(--cream-300);
+  --color-rule: #fff6e0;
+  --color-accent: var(--ember-300);
   --color-on-accent: #000;
   --color-info: var(--sky-300);
   --color-ok: var(--signal-ok-night);
-  --color-warn: #ffc35a;
-  --color-danger: var(--signal-danger-night);
-  --color-focus: #ffc35a;
+  --color-warn: var(--signal-warn-night);
+  --color-danger: var(--ember-300);
+  --color-focus: var(--signal-warn-night);
   --color-backdrop: #000;
-  --color-frame: var(--rock-800);
+  --color-frame: var(--cream-300);
+  --color-hero-bg: #fff6e0;
+  --color-hero-text: #000;
+  --color-hero-muted: var(--ink-700);
+  --color-hero-accent: var(--ember-700);
 }
 
 /* En mode fatigue, un écran marque ses éléments secondaires avec `data-detail` : ils disparaissent. */
