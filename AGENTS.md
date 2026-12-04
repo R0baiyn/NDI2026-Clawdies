@@ -45,6 +45,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 - **Commandes** : installer `npm ci` · lancer `npm run dev` · tout vérifier `npm run check` · construire `npm run build`. Déploiement : `npm run deploy` · bout en bout contre le site en ligne : `SITE_URL=<adresse> npm run e2e`.
 - **Défis** (détails et critères dans PLAN.md) : Toyota « Développez façon TPS » (01) · CGI « All in sur l'expérience utilisateur » (06) · Capgemini « Casse-site » (07) · Othila « curl-moi ça » (04) · CESI « Faire revenir une mascotte d'antan » (05).
 - **Score Toyota** : Quality Gate vert 20, maintenabilité A 15, sécurité A 10, couverture ≥ 60 % 10, zéro vulnérabilité haute ou critique 5, progression 20, redressements 10, régularité des commits 10. Éligible seulement avec ≥ 20 commits sur la nuit et le gate vert à la fin. Classement : https://haingue.github.io/nuitdelinfo2026/
+- **Barème réel** (`scoring/scoring.py` du dépôt Haingue, relevé toutes les 15 min environ, lu le 4 décembre) : les 60 points de qualité sont acquis (gate, A, A, couverture, dépendances) ; la progression est plafonnée à 4,67 (calculée depuis notre premier relevé, à 53/60) ; il reste à tenir la **régularité** (piège 5), le **+5** si aucun run Toyota n'a échoué parmi les 100 derniers runs du dépôt, et à éviter le **−5** si le dernier relevé est plus bas que le précédent. Les redressements exigeraient de casser `main` exprès : on n'y joue pas. L'alerte `githubactions:S7637` sur le fichier d'appel Toyota est passée en « Accept » dans SonarCloud (le fichier ne peut pas changer) : ne pas la rouvrir.
 - **Quality Gate réel** (lu après le premier scan vert) : sur le nouveau code, notes de fiabilité, de sécurité et de maintenabilité à A, duplication ≤ 3 %, 100 % des points chauds revus. La couverture globale vue par SonarCloud inclut les fichiers de config à la racine (`eslint.config.js`, `vite.config.ts`), comptés comme non couverts.
 
 ## 3. Règles de code
@@ -64,9 +65,9 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 1. **SonarCloud scanne tout le dépôt, tests compris.** Pas de `// NOSONAR`, pas de `sonar-project.properties`, pas de dossier nommé `model`, `dto`, `entity` ou `vendor` (exclus du scan, donc tricherie).
 2. **`Math.random()` est interdit** (point chaud de sécurité qui fait tomber le gate) : passe par `Rng` de `src/domain/rng.ts`.
 3. **Couverture du nouveau code ≥ 80 %** et duplication ≤ 3 %, **jugées PR par PR** sur les seules lignes nouvelles. Sur une PR, le PHP est mesuré par ses tests d'intégration (Xdebug, D-020) ; sur `main`, le scan Toyota ne lit pas ce rapport et compte le PHP à zéro, donc une PR qui en ajoute doit toujours apporter au moins quatre fois plus de TypeScript testé. Le code impossible à tester (WebGL, canvas) reste dans des adaptateurs très fins ; dans les tests, `it.each` plutôt que des blocs copiés.
-4. **Un run rouge sur `main` passe avant tout** : on arrête, on corrige en moins de 30 minutes, on ne pousse rien d'autre entre-temps.
-5. **Régularité** : des commits à chaque heure de la nuit, en nombre comparable d'une heure à l'autre. Pas de squash, pas de gros lot final.
-6. **Gel à 7h15** : après, uniquement des corrections. Dernier push sur `main` avant 7h40 : le dernier scan doit être vert et sans régression.
+4. **Un run rouge sur `main` passe avant tout** : on arrête, on corrige en moins de 30 minutes, on ne pousse rien d'autre entre-temps. Un seul run Toyota en échec coûte le bonus de +5.
+5. **Régularité (10 pts)** : la note mesure l'égalité du nombre de commits de `main` entre les heures où il y en a (heure d'auteur, depuis le 3 décembre 12h). Cible : **35 à 50 commits par heure, chaque heure jusqu'à 7h40** ; une heure creuse coûte plus qu'un commit en plus ne rapporte. Seuls les commits arrivés sur `main` comptent : petits commits réels (un test, une correction, un écran), PR fusionnées au fil de l'eau, pas de squash, pas de gros lot final. Jamais de commit vide ni de date d'auteur modifiée : c'est de la triche, et Toyota archive l'historique à chaque run.
+6. **Gel à 7h15** : après, uniquement des corrections. Remplir l'heure de 7h tôt ; dernier push ou fusion sur `main` avant 7h40, puis **plus rien, même après 8h** (le classement compte tous les commits sans heure de fin, et une heure presque vide fait baisser la note). Le dernier scan doit être vert et sans régression.
 7. **curl** : chaque écran répond en moins de 10 s, 80 colonnes au plus, UTF-8, aucune balise HTML, aucune authentification. Sous Windows, tester avec `curl.exe`.
 8. **L'envoi de données au serveur est public et sans mot de passe** : valider par liste blanche, borner les tailles, ne jamais renvoyer une saisie brute vers le terminal (retirer les caractères de contrôle).
 9. Aucun argent réel dans le casino, aucune mascotte reprise d'une œuvre existante, aucun contenu choquant.
@@ -79,7 +80,7 @@ Ne jamais modifier : `.github/workflows/appeler-tps-challenge.yml` (fichier Toyo
 |---|---|---|
 | `.claude/skills/verify/SKILL.md` | commandes, règles de test, règles de revue | S000 |
 | `.claude/skills/code-principles/SKILL.md` | KISS, DRY, SOLID : signes de violation et d'excès | S000 |
-| Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête | S000 |
+| Hook Stop (`.claude/settings.json`) | `npm run check` quand une session Claude s'arrête, seulement si `git status` montre des changements | S000 |
 | `.github/workflows/ci.yml` | types, lint, tests, couverture et Quality Gate SonarCloud sur chaque PR | S000 |
 | Tests du DOM (`happy-dom`) | écrans web : `// @vitest-environment happy-dom` en tête du fichier de test, modèle `src/ui/shell.test.ts` | S005 |
 | `server/server.test.ts` | intégration PHP : construit le site, lance `php -S`, compare octet pour octet à `renderScreen` et à `applyAction` ; obligatoire si `REQUIRE_PHP=1` (CI), ignoré sinon sans `php` | S002 |
